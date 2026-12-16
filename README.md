@@ -4,7 +4,7 @@
 
 **Type:** Mobile App
 
-**Status:** In development (v0.1 built, not yet hosted)
+**Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
 **Current version:** v0.3
 
@@ -111,7 +111,6 @@ Rules:
 
 ## Open items
 
-- [ ] Create the empty public repo ironbytetools/shift-buddy so it can be pushed and published
 - [ ] Export prototype data with the snippet in docs/prototype-export.md and import it
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
 - [ ] Run one shift in airplane mode on the iPhone
