@@ -1,0 +1,648 @@
+(function () {
+  var M = window.WSHModel, X = window.WSHMigrate, DB = window.WSHDB;
+  var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
+  var BACKUP_DAYS = 7;
+  var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
+  var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false;
+  var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function icon(name, size) { return '<svg class="icon icon-' + (size || "md") + '" aria-hidden="true"><use href="' + ICONS + name + '"/></svg>'; }
+  function now() { return Date.now(); }
+  function buzz(n) { try { if (navigator.vibrate) navigator.vibrate(n); } catch (e) {} }
+  function clock(ms) { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function dayLabel(ms) { return new Date(ms).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); }
+
+  function toast(msg, kind) {
+    kind = kind || "info";
+    var ic = { success: "i-check-circle", warning: "i-warning", danger: "i-x-circle", info: "i-info" }[kind];
+    var el = document.createElement("div");
+    el.className = "toast t-" + kind;
+    el.setAttribute("role", "status");
+    el.innerHTML = icon(ic) + '<div class="t-body"><div class="t-title">' + esc(msg) + "</div></div>";
+    var r = $("toasts");
+    while (r.firstChild) r.removeChild(r.firstChild);
+    r.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
+  }
+
+  function enqueue(fn) {
+    writeQ = writeQ.then(fn).then(function () {
+      if (saveFailed) { saveFailed = false; renderBanners(); }
+    }, function (e) {
+      saveFailed = true; renderBanners(); console.error(e);
+    });
+    return writeQ;
+  }
+
+  var MIRROR = "shift-hub-live-mirror";
+
+  function mirror(state, t) {
+    try { localStorage.setItem(MIRROR, JSON.stringify({ t: t, state: state })); } catch (e) {}
+  }
+
+  function readMirror() {
+    try { var m = JSON.parse(localStorage.getItem(MIRROR)); return m && m.state ? m : null; } catch (e) { return null; }
+  }
+
+  function save() {
+    var copy = JSON.parse(JSON.stringify(L)), t = now();
+    mirror(copy, t);
+    return enqueue(function () { return db.saveLive(copy, t); });
+  }
+
+  function push() { undo.push(M.snapshot(L)); if (undo.length > 150) undo.shift(); }
+
+  function sortedShifts(arch) {
+    return shifts.filter(function (s) { return arch ? !!s.archivedAt : !s.archivedAt; }).sort(function (a, b) { return b.endedAt - a.endedAt; });
+  }
+
+  function segText(segs) {
+    return segs.map(function (s) { var r = M.rng(s); return "Lot " + esc(s.lot) + ": " + (r ? r + " (" + s.n + ")" : s.n); }).join("  ·  ");
+  }
+
+  function trailerRow(t, extra) {
+    return '<div class="m-li"><div class="m-li-main"><b>Trailer ' + t.trailer + '</b><div class="m-muted">' + segText(t.segs) + '</div></div><div class="m-li-side"><b>' + M.fmt(t.dur) + '</b><div class="m-muted">' + t.total + " pallets" + (t.note ? " · " + esc(t.note) : "") + "</div>" + (extra || "") + "</div></div>";
+  }
+
+  function statusBadge(sh) {
+    if (sh.status === "discarded") return '<span class="badge warning">' + icon("i-folder", "sm") + "Discarded</span>";
+    if (sh.status === "imported-live") return '<span class="badge info">' + icon("i-upload-simple", "sm") + "Imported unfinished shift</span>";
+    if (sh.conflictOf) return '<span class="badge info">' + icon("i-copy", "sm") + "Imported copy</span>";
+    if (sh.source === "prototype") return '<span class="badge">' + icon("i-upload-simple", "sm") + "From prototype</span>";
+    return "";
+  }
+
+  function shiftCard(sh) {
+    var open = openShift === sh.id;
+    var h = '<div class="card m-shift"><button class="m-shift-hd" data-sh="' + esc(sh.id) + '" aria-expanded="' + open + '"><div><div class="m-shift-d">' + dayLabel(sh.endedAt) + '</div><div class="m-muted">' + clock(sh.startedAt || sh.endedAt) + " – " + clock(sh.endedAt) + "  ·  " + sh.trailers.length + " trailers  ·  avg " + M.fmt(sh.avgMs) + '</div></div><div class="m-shift-big"><b>' + sh.pallets + "</b><span>pallets</span></div></button>";
+    var b = statusBadge(sh);
+    if (b) h += '<div class="m-shift-badges">' + b + "</div>";
+    if (open) {
+      h += '<div class="m-shift-dt">';
+      sh.trailers.slice().reverse().forEach(function (t) { h += trailerRow(t); });
+      if (sh.open) h += '<div class="m-li"><div class="m-li-main"><b>Trailer ' + sh.open.trailer + '</b><div class="m-muted">' + segText(sh.open.segs) + '</div></div><div class="m-li-side"><b>open</b><div class="m-muted">' + sh.open.cnt + " pallets · unfinished</div></div></div>";
+      var lp = (sh.lots || []).filter(function (l) { return (sh.lotUsed || {})[l] > 0; }).map(function (l) { return esc(l) + " (" + sh.lotUsed[l] + ")"; });
+      if (lp.length) h += '<p class="m-muted">Lots run: ' + lp.join("  ·  ") + "</p>";
+      h += '<p class="m-muted">Checklist: pre ' + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  post " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</p>";
+      h += '<div class="m-btnrow"><button class="btn m-action" data-ex="' + esc(sh.id) + '">' + icon("i-download-simple") + "Export CSV</button>";
+      if (sh.archivedAt) h += '<button class="btn m-action" data-restore="' + esc(sh.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button>";
+      else h += '<button class="btn btn-danger m-action" data-arch="' + esc(sh.id) + '">' + icon("i-folder") + "Archive</button>";
+      h += "</div></div>";
+    }
+    return h + "</div>";
+  }
+
+  function render() {
+    var st = M.stats(L.log);
+    $("cnt").textContent = L.cnt;
+    $("tsz").textContent = L.tsz;
+    $("trn").textContent = L.trailer;
+    $("trsub").textContent = L.cnt + " of " + L.tsz + " loaded";
+    var nx = M.peekNext(L, L.lotLabel);
+    $("lotbtn").classList.toggle("need", L.needLot);
+    $("add1").classList.toggle("warn", L.needLot);
+    if (L.needLot) {
+      $("lotn").textContent = "?";
+      $("lotsub").innerHTML = icon("i-warning", "sm") + "Lot needed: " + esc(L.lotLabel) + " is full";
+      $("lotsub2").textContent = "Tap to enter the next lot";
+      $("addb").textContent = "LOT?";
+      $("addsub").textContent = "ENTER NEXT LOT";
+    } else {
+      $("lotn").textContent = L.lotLabel;
+      $("lotsub").textContent = "Pallet #" + (L.used + 1) + " next  ·  " + (L.lsz - L.used) + " left";
+      $("lotsub2").textContent = "Then: " + (nx || "you'll be asked");
+      $("addb").textContent = "+1";
+      $("addsub").textContent = "PALLET #" + (L.used + 1);
+    }
+    $("togo").textContent = (L.tsz - L.cnt) + " to go";
+    var bar = "", leg = "";
+    L.segs.forEach(function (s, i) {
+      var c = "m-seg-" + (i % 2), r = M.rng(s);
+      bar += '<i class="' + c + '" style="flex-grow:' + s.n + '"></i>';
+      leg += '<span class="' + c + '">Lot ' + esc(s.lot) + " · " + (r || s.n) + "</span>";
+    });
+    if (L.tsz - L.cnt > 0) bar += '<i class="m-seg-empty" style="flex-grow:' + (L.tsz - L.cnt) + '"></i>';
+    $("bar").innerHTML = bar;
+    $("leg").innerHTML = leg || '<span class="m-muted">Tap +1 to start trailer ' + L.trailer + "</span>";
+    $("last").textContent = M.fmt(st.last);
+    $("avg").textContent = M.fmt(st.avg);
+    $("pph").textContent = st.pph && st.sd >= 60000 ? Math.round(st.pph) : "–";
+    $("undo").disabled = !undo.length;
+    $("close").disabled = L.cnt === 0;
+    $("tp").textContent = st.tot + L.cnt;
+    $("g-tr").textContent = L.log.length;
+    $("g-pal").textContent = st.tot + L.cnt;
+    $("g-avg").textContent = M.fmt(st.avg);
+    var h = "";
+    if (!L.log.length) h = '<div class="m-empty">No finished trailers yet</div>';
+    L.log.slice().reverse().forEach(function (t) { h += trailerRow(t, t.end ? '<div class="m-muted">' + clock(t.end) + "</div>" : ""); });
+    $("loglist").innerHTML = h;
+    $("lm-this").hidden = logMode !== "this";
+    $("lm-past").hidden = logMode !== "past";
+    document.querySelectorAll("[data-lm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lm === logMode)); });
+    var live = sortedShifts(false), arch = sortedShifts(true);
+    $("exall").disabled = !live.length;
+    var ph = "";
+    if (!live.length) ph = '<div class="card m-empty">No saved shifts yet. Use End shift on the Setup tab to save one.</div>';
+    live.forEach(function (sh) { ph += shiftCard(sh); });
+    $("pastlist").innerHTML = ph;
+    $("toggle-arch").hidden = !arch.length;
+    $("toggle-arch").innerHTML = icon("i-folder") + (showArch ? "Hide archive" : "Show archive (" + arch.length + ")");
+    $("archlist").hidden = !showArch || !arch.length;
+    $("archlist").innerHTML = showArch ? arch.map(shiftCard).join("") : "";
+    var lh = "";
+    if (!L.lots.length) lh = '<div class="m-empty">No lot list yet. Type your lots above and save.</div>';
+    L.lots.forEach(function (l, i) {
+      var cur = l === L.lotLabel && !L.needLot, u = cur ? L.used : (L.lotUsed[l] || 0), cls = "m-lot", rs = "";
+      if (cur) { cls += " now"; rs = icon("i-caret-right", "sm") + "Now · #" + (L.used + 1) + " next"; }
+      else if (u >= L.lsz) { cls += " done"; rs = icon("i-check", "sm") + "Done"; }
+      else if (u > 0) rs = u + "/" + L.lsz + " loaded";
+      if (!cur && l === nx) { cls += " nx"; rs = icon("i-caret-right", "sm") + (u > 0 ? "Next · " + u + "/" + L.lsz : "Next"); }
+      lh += '<button class="' + cls + '" data-i="' + i + '"><span class="m-lot-ix">' + (i + 1) + '</span><span class="m-lot-lb">' + esc(l) + '</span><span class="m-lot-rs">' + rs + "</span></button>";
+    });
+    $("lotlist").innerHTML = lh;
+    if (document.activeElement !== $("lotta")) $("lotta").value = L.lots.join("\n");
+    [["pre", M.PRE], ["post", M.POST]].forEach(function (p) {
+      var k = p[0], defs = p[1], d = 0, html = "";
+      defs.forEach(function (it) {
+        var c = !!L.checks[k][it[0]];
+        if (c) d++;
+        html += '<label class="check m-check' + (c ? " done" : "") + '"><input type="checkbox" data-k="' + k + '" data-id="' + it[0] + '"' + (c ? " checked" : "") + "><span>" + esc(it[1]) + "</span></label>";
+      });
+      $("l-" + k).innerHTML = html;
+      $("p-" + k).textContent = d + "/" + defs.length;
+    });
+    if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest("#cp-setup")) {
+      $("s-tsz").value = L.tsz; $("s-lsz").value = L.lsz; $("s-tr").value = L.trailer; $("s-lot").value = L.lotLabel; $("s-cnt").value = L.cnt; $("s-used").value = L.used;
+    }
+    $("trend-count").textContent = live.length ? live.length + " saved shift" + (live.length === 1 ? "" : "s") + " on this phone." : "No saved shifts yet.";
+    renderSettings();
+    renderBanners();
+    tick();
+  }
+
+  function tick() { $("el").textContent = L.tStart ? M.fmt(now() - L.tStart) : "0:00"; }
+
+  function daysSince(ms) { return ms ? (now() - ms) / 86400000 : Infinity; }
+
+  function backupDue() {
+    var live = sortedShifts(false);
+    if (!live.length) return false;
+    if (!meta.lastBackupAt) return true;
+    return daysSince(meta.lastBackupAt) >= BACKUP_DAYS || live.some(function (s) { return (s.importedAt || s.endedAt) > meta.lastBackupAt && daysSince(meta.lastBackupAt) >= 1; });
+  }
+
+  function renderBanners() {
+    var h = "", quiet = tool === "counter" && cpane === "count";
+    if (saveFailed) h += banner("danger", "i-x-circle", "Last change was not saved", "The phone refused the write. Keep the app open and back up now from settings.", "");
+    if (swState === "waiting" && !quiet) h += banner("info", "i-arrows-clockwise", "Update ready", "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
+    if (backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
+    $("banners").innerHTML = h;
+  }
+
+  function banner(kind, ic, title, msg, act) {
+    return '<div class="banner ' + kind + '" role="status">' + icon(ic) + '<div class="b-body"><div class="b-title">' + esc(title) + '</div><div class="b-msg">' + esc(msg) + "</div></div>" + (act ? '<div class="b-act">' + act + "</div>" : "") + "</div>";
+  }
+
+  function renderSettings() {
+    $("ver-badge").textContent = "v" + window.APP_VERSION;
+    $("about-ver").textContent = "v" + window.APP_VERSION + " (" + window.BUILD_DATE + ")";
+    $("about-schema").textContent = "v" + (meta.schemaVersion || X.SCHEMA);
+    $("about-sw").innerHTML = swState === "active" || swState === "waiting" ? icon("i-check-circle", "sm") + "Installed for offline use" : swState === "unsupported" ? icon("i-x-circle", "sm") + "Not supported in this browser" : icon("i-clock", "sm") + "Not installed yet";
+    var all = sortedShifts(false).length, ar = sortedShifts(true).length;
+    $("about-shifts").textContent = all + (ar ? " (+" + ar + " archived)" : "");
+    $("backup-status").innerHTML = meta.lastBackupAt ? icon("i-check-circle", "sm") + "Last backup " + new Date(meta.lastBackupAt).toLocaleString() : icon("i-warning", "sm") + "No backup made on this phone yet";
+  }
+
+  function setTool(t) {
+    tool = t;
+    ["counter", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    document.querySelectorAll(".m-tabbar-item").forEach(function (b) { if (b.dataset.tool === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $("tool-title").textContent = $("tool-" + t).dataset.title;
+    if (t === "settings") refreshStorage();
+    render();
+  }
+
+  function setPane(p) {
+    cpane = p;
+    document.querySelectorAll("[data-cp]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.cp === p)); });
+    ["count", "check", "lots", "log", "setup"].forEach(function (k) { $("cp-" + k).hidden = k !== p; });
+    renderBanners();
+  }
+
+  var ovMode = null;
+  function openEdit(mode, o) {
+    ovMode = mode;
+    $("ov-t").textContent = o.title;
+    $("ov-p").textContent = o.sub;
+    $("ov-l1").textContent = o.l1;
+    var i = $("ov-i");
+    i.type = o.num1 ? "number" : "text";
+    i.setAttribute("inputmode", o.num1 ? "numeric" : "text");
+    i.placeholder = o.ph || "";
+    i.value = o.v1;
+    $("ov-w2").hidden = !o.l2;
+    if (o.l2) { $("ov-l2").textContent = o.l2; $("ov-j").value = o.v2; }
+    i.enterKeyHint = o.l2 ? "next" : "done";
+    $("ov-s").textContent = o.ok || "Save";
+    window.DSPanel.open($("dlg-edit"), { opener: document.activeElement });
+    setTimeout(function () { i.focus(); i.select(); }, 60);
+  }
+
+  function askLot() {
+    openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: 1, ok: "Start lot" });
+  }
+
+  function commitEdit() {
+    var v = $("ov-i").value.trim(), pn = parseInt($("ov-j").value, 10);
+    if (!v) return ovMode !== "needlot";
+    if (ovMode === "trailer") {
+      var t = parseInt(v, 10);
+      if (isNaN(t) || t < 1) return true;
+      push(); L.trailer = t;
+    } else if (ovMode === "lot") {
+      push();
+      M.renameLot(L, L.lotLabel, v);
+      if (!isNaN(pn)) L.used = M.clamp(pn - 1, 0, L.lsz - 1);
+      L.lotUsed[L.lotLabel] = L.used;
+    } else if (ovMode === "newlot" || ovMode === "needlot") {
+      push();
+      M.switchLot(L, v, isNaN(pn) ? undefined : pn - 1);
+    }
+    save(); render(); buzz(15);
+    return true;
+  }
+
+  function add(n) {
+    if (L.needLot) { askLot(); return; }
+    push();
+    var r = M.add(L, n, now());
+    save(); render();
+    buzz(r.needLot ? [60, 80, 60] : r.done ? [40, 60, 40] : 12);
+    if (r.needLot) { askLot(); return; }
+    if (r.done && r.rolled) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur) + "  ·  Lot " + L.lotLabel, "success");
+    else if (r.done) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur), "success");
+    else if (r.rolled) toast("Lot full. Now Lot " + L.lotLabel, "info");
+    requestPersist(false);
+  }
+
+  function confirmBox(title, bodyHtml, okLabel, danger) {
+    return new Promise(function (res) {
+      var d = $("dlg-confirm");
+      $("cf-t").textContent = title;
+      $("cf-b").innerHTML = bodyHtml;
+      var ok = $("cf-ok");
+      ok.textContent = okLabel;
+      ok.className = "btn m-action grow " + (danger ? "btn-danger-solid" : "btn-primary");
+      d.returnValue = "";
+      d.onclose = function () { d.onclose = null; res(d.returnValue === "ok"); };
+      window.DSPanel.open(d, { opener: document.activeElement });
+    });
+  }
+
+  function newShiftState() {
+    var nl = M.fresh(L);
+    undo = [];
+    return nl;
+  }
+
+  function closeShift(status) {
+    var t = now();
+    var empty = M.isEmpty(L);
+    var rec = empty ? null : M.toRecord(L, t, status);
+    var nl = newShiftState();
+    return enqueue(function () {
+      if (rec) return db.closeShift(rec, nl, t);
+      return db.saveLive(nl, t);
+    }).then(function () {
+      if (saveFailed) { toast("Could not save. Nothing was cleared.", "danger"); return null; }
+      mirror(nl, t);
+      if (rec) shifts.push(rec);
+      L = nl;
+      render();
+      setPane("lots");
+      return rec;
+    });
+  }
+
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var file = null;
+    try { file = new File([blob], name, { type: type }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file], title: name }).then(function () { return true; }, function (e) {
+        if (e && e.name === "AbortError") return false;
+        return saveLink(blob, name);
+      });
+    }
+    return Promise.resolve(saveLink(blob, name));
+  }
+
+  function saveLink(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    return true;
+  }
+
+  function backupNow() {
+    return db.exportAll().then(function (d) {
+      var t = now();
+      var b = X.buildBackup(d.meta, d.live, d.shifts, d.notes, t, window.APP_VERSION);
+      var name = "shift-buddy-backup-" + M.ymd(t) + ".json";
+      return download(name, JSON.stringify(b, null, 1), "application/json").then(function (ok) {
+        if (!ok) return;
+        meta.lastBackupAt = t;
+        return db.setMeta("lastBackupAt", t).then(function () { render(); toast("Backup saved: " + b.shifts.length + " shifts", "success"); });
+      });
+    }).catch(function (e) { toast("Backup failed: " + e.message, "danger"); });
+  }
+
+  function exportCsv(list, name) {
+    if (!list.length) return;
+    download(name, M.csv(list), "text/csv").then(function (ok) { if (ok) toast("CSV saved", "success"); });
+  }
+
+  function importText(text, sourceName) {
+    var parsed, inc;
+    try { parsed = JSON.parse(text); } catch (e) { toast("That file is not JSON.", "danger"); return Promise.resolve(); }
+    try { inc = X.readIncoming(parsed); } catch (e) { toast(e.message, "danger"); return Promise.resolve(); }
+    var t = now();
+    var adopt = null, liveRec = null, liveKey = inc.live ? X.hash(X.canon(inc.live)) : null;
+    var seenLive = meta.importedLive || [];
+    if (inc.live && !M.isEmpty(inc.live) && seenLive.indexOf(liveKey) < 0) {
+      if (M.isEmpty(L) && !L.lots.length) adopt = inc.live;
+      else liveRec = X.liveRecord(inc.live, t, inc.kind === "hub" ? "hub" : "prototype");
+    }
+    var incoming = inc.shifts.slice();
+    if (liveRec) incoming.push(liveRec);
+    var plan = X.planMerge(shifts, incoming, t);
+    var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
+      "<li>" + icon("i-plus", "sm") + plan.add.length + " shift record" + (plan.add.length === 1 ? "" : "s") + " to add</li>" +
+      "<li>" + icon("i-check", "sm") + plan.same + " already on this phone, skipped</li>" +
+      (plan.conflicts ? "<li>" + icon("i-copy", "sm") + plan.conflicts + " differ from the copy here, added as separate records</li>" : "") +
+      (adopt ? "<li>" + icon("i-caret-right", "sm") + "Unfinished shift becomes your current shift (yours is empty)</li>" : "") +
+      (liveRec ? "<li>" + icon("i-folder", "sm") + "Unfinished shift saved as a record; your current shift is untouched</li>" : "") +
+      "</ul><p>Nothing on this phone is replaced.</p>";
+    if (!plan.add.length && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
+    return confirmBox("Import data", body, "Import", false).then(function (ok) {
+      if (!ok) return;
+      var snap = { id: "import-" + t, kind: "import-log", at: t, source: sourceName, added: plan.add.map(function (r) { return r.id; }), adoptedLive: !!adopt };
+      var seen = (adopt || liveRec) ? seenLive.concat([liveKey]) : seenLive;
+      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: [] }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
+        if (saveFailed) { toast("Import failed. Nothing changed.", "danger"); return; }
+        meta.importedLive = seen;
+        if (adopt) mirror(adopt, t);
+        shifts = shifts.concat(plan.add);
+        if (adopt) { L = adopt; undo = []; }
+        render();
+        toast("Imported " + plan.add.length + " records" + (adopt ? " and your open shift" : ""), "success");
+      });
+    });
+  }
+
+  function refreshStorage() {
+    var el = $("storage-status");
+    if (!navigator.storage || !navigator.storage.persisted) { el.innerHTML = '<p class="m-muted">' + icon("i-info", "sm") + "This browser does not report storage status.</p>"; $("persist-btn").hidden = true; return; }
+    Promise.all([navigator.storage.persisted(), navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null)]).then(function (r) {
+      var p = r[0], e = r[1];
+      el.innerHTML = '<p class="m-status ' + (p ? "ok" : "warn") + '">' + (p ? icon("i-lock", "sm") + "Persistent: the phone will not clear this data on its own" : icon("i-warning", "sm") + "Not persistent yet: the phone may clear data under storage pressure. Back up regularly.") + "</p>" +
+        (e && e.usage != null ? '<p class="m-muted">Using ' + (e.usage / 1024).toFixed(0) + " KB</p>" : "");
+      $("persist-btn").hidden = p;
+    });
+  }
+
+  var persistAsked = false;
+  function requestPersist(force) {
+    if ((persistAsked && !force) || !navigator.storage || !navigator.storage.persist) return Promise.resolve(false);
+    persistAsked = true;
+    return navigator.storage.persist().then(function (g) { if (tool === "settings") refreshStorage(); return g; }, function () { return false; });
+  }
+
+  function legacyLocal() {
+    try {
+      var a = localStorage.getItem(X.PROTO_LIVE), b = localStorage.getItem(X.PROTO_SHIFTS);
+      if (!a && !b) return null;
+      var o = {}; o[X.PROTO_LIVE] = a; o[X.PROTO_SHIFTS] = b;
+      return JSON.stringify(o);
+    } catch (e) { return null; }
+  }
+
+  function bind() {
+    document.querySelectorAll(".m-tabbar-item").forEach(function (b) { b.onclick = function () { setTool(b.dataset.tool); }; });
+    $("open-settings").onclick = function () { setTool(tool === "settings" ? "counter" : "settings"); };
+    document.querySelectorAll("[data-cp]").forEach(function (b) { b.onclick = function () { setPane(b.dataset.cp); }; });
+    $("add1").onclick = function () { add(1); };
+    $("add5").onclick = function () { add(5); };
+    $("undo").onclick = function () {
+      var s = undo.pop(); if (!s) return;
+      L = JSON.parse(s); save(); render(); buzz(15);
+    };
+    $("close").onclick = function () {
+      push();
+      var t = M.closeTrailer(L, now());
+      if (!t) { undo.pop(); return; }
+      save(); render(); buzz([40, 60, 40]);
+      toast("Trailer " + t.trailer + " closed at " + t.total + " pallets", "success");
+    };
+    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailer number", sub: "Set the trailer you are loading now.", l1: "Trailer #", v1: L.trailer, num1: true }); };
+    $("lotbtn").onclick = function () {
+      if (L.needLot) { askLot(); return; }
+      openEdit("lot", { title: "Lot and pallet", sub: "Fix the lot number or the next sticker number.", l1: "Lot number", v1: L.lotLabel, l2: "Next pallet sticker (1-" + L.lsz + ")", v2: L.used + 1 });
+    };
+    $("newlot").onclick = function () {
+      if (L.needLot) { askLot(); return; }
+      var nx = M.peekNext(L, L.lotLabel);
+      openEdit("newlot", { title: "Next lot", sub: "Ends this lot and starts the one below.", l1: "Lot number", v1: nx || "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: nx ? (L.lotUsed[nx] || 0) + 1 : 1, ok: "Start lot" });
+    };
+    $("ov-i").addEventListener("input", function () {
+      if (ovMode === "newlot" || ovMode === "needlot") {
+        var u = L.lotUsed[this.value.trim()];
+        $("ov-j").value = u != null ? Math.min(u, L.lsz - 1) + 1 : 1;
+      }
+    });
+    $("ov-i").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !$("ov-w2").hidden) { e.preventDefault(); $("ov-j").focus(); $("ov-j").select(); }
+    });
+    $("ov-form").addEventListener("submit", function (e) {
+      var v = e.submitter ? e.submitter.value : "ok";
+      if (v === "cancel") return;
+      if (!commitEdit()) { e.preventDefault(); $("ov-i").focus(); }
+    });
+    $("dlg-edit").addEventListener("close", function () { ovMode = null; });
+    $("savelist").onclick = function () {
+      push();
+      var msg = M.saveList(L, $("lotta").value);
+      $("lotta").blur();
+      save(); render(); toast(msg, "success"); buzz(15);
+    };
+    $("lotlist").addEventListener("click", function (e) {
+      var b = e.target.closest("button.m-lot"); if (!b) return;
+      var l = L.lots[parseInt(b.dataset.i, 10)];
+      if (l == null || (l === L.lotLabel && !L.needLot)) return;
+      push(); M.switchLot(L, l); save(); render(); buzz(15);
+      toast("Lot " + l + " now  ·  pallet #" + (L.used + 1) + " next", "info");
+      setPane("count");
+    });
+    $("apply").onclick = function () {
+      function n(id, min) { var x = parseInt($(id).value, 10); return isNaN(x) ? min : Math.max(min, x); }
+      push();
+      M.applySetup(L, { tsz: n("s-tsz", 1), lsz: n("s-lsz", 1), trailer: n("s-tr", 1), lot: $("s-lot").value.trim(), used: n("s-used", 0), cnt: n("s-cnt", 0) }, now());
+      document.activeElement.blur();
+      save(); render(); toast("Saved", "success"); setPane("count");
+    };
+    document.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.k && t.dataset.id) { L.checks[t.dataset.k][t.dataset.id] = t.checked; save(); render(); buzz(8); }
+    });
+    document.querySelectorAll("[data-reset]").forEach(function (b) {
+      b.onclick = function () {
+        confirmBox("Reset " + b.dataset.reset + "-shift checklist?", "<p>Unchecks every item in this list for the current shift.</p>", "Reset checklist", false).then(function (ok) {
+          if (!ok) return; push(); L.checks[b.dataset.reset] = {}; save(); render();
+        });
+      };
+    });
+    $("endshift").onclick = function () {
+      if (M.isEmpty(L)) {
+        confirmBox("Start a new shift?", "<p>Nothing was counted this shift, so there is nothing to save. Your lot list and checklist start fresh.</p>", "Start new shift", false).then(function (ok) { if (ok) closeShift("saved").then(function () { toast("New shift started", "info"); }); });
+        return;
+      }
+      var st = M.stats(L.log);
+      confirmBox("End shift?", "<p>Saves <strong>" + (st.tot + L.cnt) + " pallets</strong> on <strong>" + L.log.length + " trailers</strong>" + (L.cnt ? " plus the open trailer" : "") + " to history, then starts a fresh shift.</p>", "End shift", false).then(function (ok) {
+        if (!ok) return;
+        closeShift("saved").then(function (rec) { if (rec) toast("Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", "success"); });
+      });
+    };
+    $("discard").onclick = function () {
+      if (M.isEmpty(L)) { toast("Nothing counted to discard", "info"); return; }
+      confirmBox("Discard this shift?", "<p>The shift leaves your history and stats but is kept in the archive, where you can restore it.</p>", "Discard shift", true).then(function (ok) {
+        if (!ok) return;
+        closeShift("discarded").then(function (rec) { if (rec) toast("Shift discarded to archive", "info"); });
+      });
+    };
+    document.querySelectorAll("[data-lm]").forEach(function (b) { b.onclick = function () { logMode = b.dataset.lm; render(); }; });
+    $("exall").onclick = function () { exportCsv(sortedShifts(false), "shift-buddy-shifts-" + M.ymd(now()) + ".csv"); };
+    $("export-csv").onclick = $("exall").onclick;
+    $("toggle-arch").onclick = function () { showArch = !showArch; render(); };
+    $("lm-past").addEventListener("click", function (e) {
+      var h = e.target.closest("[data-sh]");
+      if (h) { openShift = openShift === h.dataset.sh ? null : h.dataset.sh; render(); return; }
+      var x = e.target.closest("[data-ex]");
+      if (x) {
+        var sh = shifts.filter(function (s) { return s.id === x.dataset.ex; })[0];
+        if (sh) exportCsv([sh], "shift-buddy-shift-" + M.ymd(sh.endedAt) + ".csv");
+        return;
+      }
+      var a = e.target.closest("[data-arch]");
+      if (a) {
+        confirmBox("Archive this shift?", "<p>It leaves your history and stats. It stays on this phone and in backups, and you can restore it from the archive.</p>", "Archive shift", true).then(function (ok) {
+          if (!ok) return;
+          var t = now();
+          enqueue(function () { return db.updateShift(a.dataset.arch, { archivedAt: t, updatedAt: t }); }).then(function () {
+            if (saveFailed) return;
+            shifts.forEach(function (s) { if (s.id === a.dataset.arch) { s.archivedAt = t; s.updatedAt = t; } });
+            openShift = null; render(); toast("Shift archived", "info");
+          });
+        });
+        return;
+      }
+      var r = e.target.closest("[data-restore]");
+      if (r) {
+        var t2 = now();
+        enqueue(function () { return db.updateShift(r.dataset.restore, { archivedAt: null, updatedAt: t2 }); }).then(function () {
+          if (saveFailed) return;
+          shifts.forEach(function (s) { if (s.id === r.dataset.restore) { s.archivedAt = null; s.updatedAt = t2; } });
+          openShift = null; render(); toast("Shift restored", "success");
+        });
+      }
+    });
+    $("backup-now").onclick = backupNow;
+    $("import-file").addEventListener("change", function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var inp = this;
+      f.text().then(function (txt) { return importText(txt, f.name); }).then(function () { inp.value = ""; });
+    });
+    $("persist-btn").onclick = function () {
+      requestPersist(true).then(function (g) { toast(g ? "The phone will keep this data" : "The phone declined. Installing to the home screen usually fixes this.", g ? "success" : "warning"); refreshStorage(); });
+    };
+    $("banners").addEventListener("click", function (e) {
+      if (e.target.closest("#go-backup")) setTool("settings");
+      if (e.target.closest("#apply-update")) applyUpdate();
+    });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+  }
+
+  function applyUpdate() {
+    if (!waitingSW) return;
+    writeQ.then(function () {
+      navigator.serviceWorker.addEventListener("controllerchange", function () { location.reload(); });
+      waitingSW.postMessage({ type: "skip-waiting" });
+    });
+  }
+
+  function initSW() {
+    if (!("serviceWorker" in navigator)) { swState = "unsupported"; return; }
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      function track(w) {
+        if (!w) return;
+        w.addEventListener("statechange", function () {
+          if (w.state === "installed" && navigator.serviceWorker.controller) { waitingSW = w; swState = "waiting"; render(); }
+          if (w.state === "activated" && !navigator.serviceWorker.controller) { swState = "active"; render(); }
+        });
+      }
+      if (reg.waiting && navigator.serviceWorker.controller) { waitingSW = reg.waiting; swState = "waiting"; }
+      else if (reg.active) swState = "active";
+      track(reg.installing);
+      reg.addEventListener("updatefound", function () { track(reg.installing); });
+      render();
+      setInterval(function () { if (navigator.onLine) reg.update().catch(function () {}); }, 3600000);
+    }).catch(function () { swState = "none"; render(); });
+  }
+
+  function boot() {
+    window.DSPanel.init();
+    bind();
+    setPane("count");
+    return DB.open().then(function (d) {
+      db = d;
+      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts")]);
+    }).then(function (r) {
+      r[0].forEach(function (m) { meta[m.key] = m.value; });
+      shifts = r[2] || [];
+      var first = !meta.schemaVersion;
+      var row = r[1], mir = readMirror(), tasks = [];
+      if (mir && (!row || mir.t > row.updatedAt)) {
+        L = X.normLive(mir.state) || M.fresh();
+        tasks.push(db.saveLive(L, mir.t));
+      } else if (row) L = X.normLive(row.state) || M.fresh();
+      if (first) {
+        meta.schemaVersion = X.SCHEMA; meta.createdAt = now();
+        tasks.push(db.setMeta("schemaVersion", X.SCHEMA), db.setMeta("createdAt", meta.createdAt));
+      }
+      if (meta.lastVersion !== window.APP_VERSION) { meta.lastVersion = window.APP_VERSION; tasks.push(db.setMeta("lastVersion", window.APP_VERSION)); }
+      if (!row && !mir) tasks.push(db.saveLive(L, now()));
+      return Promise.all(tasks).then(function () { return first; });
+    }).then(function (first) {
+      render();
+      setInterval(tick, 1000);
+      if (L.needLot) setTimeout(askLot, 500);
+      var legacy = legacyLocal();
+      if (legacy && !meta.legacyChecked) {
+        meta.legacyChecked = true;
+        db.setMeta("legacyChecked", true);
+        importText(legacy, "prototype data in this browser");
+      }
+      initSW();
+    }).catch(function (e) {
+      $("banners").innerHTML = banner("danger", "i-x-circle", "Could not open the database", e.message + " Data already on this phone is untouched.", "");
+    });
+  }
+
+  window.WSHApp = { importText: importText, state: function () { return L; }, shifts: function () { return shifts; } };
+  boot();
+})();

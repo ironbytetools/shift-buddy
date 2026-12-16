@@ -1,4 +1,4 @@
-# Warehouse Shift Hub
+# Shift Buddy (Warehouse Shift Hub)
 
 **Purpose:** Phone app for tracking trailer and pallet loading during warehouse shifts: trailer counter, trends, and handoff notes. Must work offline.
 
@@ -6,7 +6,7 @@
 
 **Status:** In development (v0.1 built, not yet hosted)
 
-**Current version:** v0.2
+**Current version:** v0.3
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -107,10 +107,11 @@ Rules:
 | none | | Folder created from template |
 | v0.1 | 2026-12-16 | Hub shell, Trailer Counter port, schema v1, backup and import, offline install |
 | v0.2 | 2026-12-16 | Gridiron 1.0.1 from the zip (manifest verified, lint.py passes), DSPanel dialogs |
+| v0.3 | 2026-12-16 | Renamed to Shift Buddy |
 
 ## Open items
 
-- [ ] Approve creating the public repo and GitHub Pages
+- [ ] Create the empty public repo ironbytetools/shift-buddy so it can be pushed and published
 - [ ] Export prototype data with the snippet in docs/prototype-export.md and import it
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
 - [ ] Run one shift in airplane mode on the iPhone
