@@ -1,8 +1,8 @@
 # Build status
 
-**Current version:** v0.2 (2026-12-16)  ·  **Schema:** v1  ·  **Hosted:** not yet (waiting for your go-ahead to push)
+**Current version:** v0.3 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v1  ·  **Hosted:** not yet (waiting for your go-ahead to push)
 
-## What works (v0.1 + v0.2)
+## What works (v0.1 to v0.3)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
 - Trailer Counter: full port of the prototype (count, lots, checks, log, setup, past shifts, CSV).
 - Never overwrite: past-shift delete became Archive with Restore. Discard saves the shift to the archive.
@@ -21,8 +21,8 @@
 - Trends and Handoff Notes are placeholders.
 
 ## Open action items
-1. **You:** OK to create the public repo `ironbytetools/warehouse-shift-hub` and turn on Pages? Nothing has been pushed.
-2. **You:** paste the export snippet into the prototype, save the JSON, and import it in Hub settings.
+1. **You:** OK to create the public repo `ironbytetools/shift-buddy` and turn on Pages? Nothing has been pushed.
+2. **You:** paste the export snippet into the prototype, save the JSON, and import it under Settings (gear icon).
 3. **You:** accept or edit the Gridiron phone-layout proposal (gridiron-proposal-mobile.md).
 4. **You:** after install, run one shift in airplane mode on the iPhone and report anything off.
 5. **You:** pick the next build from roadmap.md.

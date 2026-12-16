@@ -3,6 +3,7 @@
 ## Shipped
 - v0.1 (2026-12-16): hub shell, Trailer Counter port, schema v1, backup and import, offline and update flow.
 - v0.2 (2026-12-16): Gridiron 1.0.1 from the zip (manifest verified, lint.py passes), DSPanel dialogs.
+- v0.3 (2026-12-16): renamed to Shift Buddy (title, home-screen label, export file names).
 
 ## Next (pick list: I build only what you pick)
 - **B. Trends:** average trailer time and pallets per hour by shift and by day of week, trailer-time spread, lots run, checklist completion, best and worst shifts. Uses DSChart with table views. Recommended next.

@@ -1,6 +1,6 @@
 # Getting data out of the prototype
 
-The prototype keeps its data in the Claude artifact's own browser storage (and its cloud copy). The hub runs on GitHub Pages, a different origin, so it cannot read that storage. Paste these two pieces into the prototype once, open it, and tap the new button. It saves one JSON file that the hub imports from Hub settings → Import.
+The prototype keeps its data in the Claude artifact's own browser storage (and its cloud copy). Shift Buddy runs on GitHub Pages, a different origin, so it cannot read that storage. Paste these two pieces into the prototype once, open it, and tap the new button. It saves one JSON file that Shift Buddy imports from Settings (gear icon) → Import.
 
 ## 1. Button
 
@@ -13,7 +13,7 @@ Find this line in the prototype:
 Replace it with:
 
 ```html
-<div class="card cl"><span id="cloud"></span><button id="exall">Export all (CSV)</button><button id="exjson">Export for hub (JSON)</button></div>
+<div class="card cl"><span id="cloud"></span><button id="exall">Export all (CSV)</button><button id="exjson">Export for Shift Buddy (JSON)</button></div>
 ```
 
 ## 2. Script

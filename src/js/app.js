@@ -354,7 +354,7 @@
     return db.exportAll().then(function (d) {
       var t = now();
       var b = X.buildBackup(d.meta, d.live, d.shifts, d.notes, t, window.APP_VERSION);
-      var name = "shift-hub-backup-" + M.ymd(t) + ".json";
+      var name = "shift-buddy-backup-" + M.ymd(t) + ".json";
       return download(name, JSON.stringify(b, null, 1), "application/json").then(function (ok) {
         if (!ok) return;
         meta.lastBackupAt = t;
@@ -382,7 +382,7 @@
     var incoming = inc.shifts.slice();
     if (liveRec) incoming.push(liveRec);
     var plan = X.planMerge(shifts, incoming, t);
-    var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "hub backup" : "prototype data") + ")</p><ul class='m-ul'>" +
+    var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
       "<li>" + icon("i-plus", "sm") + plan.add.length + " shift record" + (plan.add.length === 1 ? "" : "s") + " to add</li>" +
       "<li>" + icon("i-check", "sm") + plan.same + " already on this phone, skipped</li>" +
       (plan.conflicts ? "<li>" + icon("i-copy", "sm") + plan.conflicts + " differ from the copy here, added as separate records</li>" : "") +
@@ -526,7 +526,7 @@
       });
     };
     document.querySelectorAll("[data-lm]").forEach(function (b) { b.onclick = function () { logMode = b.dataset.lm; render(); }; });
-    $("exall").onclick = function () { exportCsv(sortedShifts(false), "shift-hub-shifts-" + M.ymd(now()) + ".csv"); };
+    $("exall").onclick = function () { exportCsv(sortedShifts(false), "shift-buddy-shifts-" + M.ymd(now()) + ".csv"); };
     $("export-csv").onclick = $("exall").onclick;
     $("toggle-arch").onclick = function () { showArch = !showArch; render(); };
     $("lm-past").addEventListener("click", function (e) {
@@ -535,7 +535,7 @@
       var x = e.target.closest("[data-ex]");
       if (x) {
         var sh = shifts.filter(function (s) { return s.id === x.dataset.ex; })[0];
-        if (sh) exportCsv([sh], "shift-hub-shift-" + M.ymd(sh.endedAt) + ".csv");
+        if (sh) exportCsv([sh], "shift-buddy-shift-" + M.ymd(sh.endedAt) + ".csv");
         return;
       }
       var a = e.target.closest("[data-arch]");

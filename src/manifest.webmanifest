@@ -1,6 +1,6 @@
 {
-  "name": "Warehouse Shift Hub",
-  "short_name": "Shift Hub",
+  "name": "Shift Buddy",
+  "short_name": "Shift Buddy",
   "description": "Offline trailer counter, trends and handoff notes for warehouse shifts.",
   "id": "./",
   "start_url": "./",

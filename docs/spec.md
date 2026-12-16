@@ -1,4 +1,4 @@
-# Warehouse Shift Hub: spec
+# Shift Buddy: spec (project folder: Warehouse Shift Hub)
 
 ## What it is
 A phone web app (PWA) with three tools on one local database: Trailer Counter, Trends and Handoff Notes. Hosted on GitHub Pages (ironbytetools), installed to the iPhone home screen, and fully usable with no signal.

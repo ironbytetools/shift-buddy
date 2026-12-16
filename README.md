@@ -1,0 +1,117 @@
+# Warehouse Shift Hub
+
+**Purpose:** Phone app for tracking trailer and pallet loading during warehouse shifts: trailer counter, trends, and handoff notes. Must work offline.
+
+**Type:** Mobile App
+
+**Status:** In development (v0.1 built, not yet hosted)
+
+**Current version:** v0.2
+
+**Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
+
+**Last updated:** 2026-12-16
+
+---
+
+## Folder layout
+
+```
+App Name/
+├── README.md         this file: purpose, status, rules, changelog
+├── Launch.command    double-click to run the newest build
+├── src/              all source code
+├── assets/           images, icons, sounds, fonts, sample data
+├── docs/             specs, notes, design, user guides
+│   └── decisions/    one short file per significant decision
+├── builds/           versioned releases, one subfolder per version
+└── tests/            test files and test data
+```
+
+## Rules for each folder
+
+### src/
+- The working code lives here and nowhere else.
+- One entry point at the top (`main`, `index`, or `app`), supporting modules beside or below it.
+- No build output, no copies of old versions, no scratch files. Old versions belong in `builds/`.
+
+### assets/
+- Everything the app loads or displays that is not code.
+- Subfolders by kind once there are more than a handful of files: `images/`, `audio/`, `data/`, `fonts/`.
+- Keep source artwork (editable originals) separate from the exported files the app actually uses.
+
+### docs/
+- `spec.md`: what the app does, features, and what is out of scope.
+- `notes.md`: running development notes, ideas, and open questions.
+- `decisions/`: one file per decision, named `YYYY-MM-DD-short-title.md`, containing the decision, the options considered, and why this one won.
+- User-facing guides and screenshots also live here.
+
+### builds/
+- One subfolder per released version, named `v1.0`, `v1.1`, `v2.0`.
+- Each version folder holds the shippable output plus a short `CHANGES.md`.
+- Never edit a build after it is made. Fixes go into `src/` and become the next version.
+- The newest version is also recorded in the header of this README.
+
+### tests/
+- Test files mirror the structure of `src/`.
+- Keep sample inputs and expected outputs here, not in `src/`.
+- Record in `docs/notes.md` anything that was verified by hand instead of by an automated test.
+
+## Launcher
+
+`Launch.command` sits at the top of every app folder. Double-click it and it runs the highest version in `builds/` (`v1.10` beats `v1.9`, `v2.0` beats both). It looks inside that version folder for the first match in this order:
+
+1. `*.app`
+2. `run.sh`
+3. `main.py`
+4. `package.json` (runs `npm start`)
+5. `*.jar`
+6. `index.html` (opens in the default browser)
+
+Web apps:
+- `index.html` is opened straight from disk (`file://`). This works for self-contained pages only.
+- Web apps that call Google Sheets, load modules, fetch local files, or hit any API that rejects `file://` origins need a local server. Put a `run.sh` in the build folder that starts one and opens the page, for example `python3 -m http.server 8000 & sleep 1 && open http://localhost:8000`.
+- `run.sh` is checked before `index.html`, so adding it overrides the plain-open behavior automatically.
+
+Rules:
+- Every release in `builds/vX.Y/` must contain one of the entries above, or the launcher reports that nothing launchable was found.
+- If a build needs special startup steps, put them in a `run.sh` inside that version folder.
+- The launcher is identical in every app. Do not customize it per app; adjust `run.sh` instead.
+- If macOS refuses to open it the first time, right-click it, choose Open, then confirm. If it loses its executable bit after a copy or download, run `chmod +x Launch.command` once.
+
+## Development workflow
+
+1. **Plan.** Write or update `docs/spec.md` before building. Record any significant choice in `docs/decisions/`.
+2. **Build.** Work in `src/`. Keep changes small and finish one feature before starting the next.
+3. **Verify.** Run the tests and check the feature by hand against the spec.
+4. **Release.** Copy the working output to `builds/vX.Y/`, make sure it has a launchable entry, write its `CHANGES.md`, and update the version and date in this README. Confirm `Launch.command` opens the new version.
+5. **Record.** Add a line to the changelog below and update Status.
+
+## Versioning
+
+- `v1.0`: first complete, working release.
+- Minor bump (`v1.1`): new feature or improvement, no breaking change.
+- Major bump (`v2.0`): breaking change or major redesign.
+- Bug-fix-only releases bump the minor number too, and `CHANGES.md` says so.
+
+## Naming conventions
+
+- Folders and files inside the app: lowercase with hyphens (`score-board.js`, `user-guide.md`), except `README.md` and `CHANGES.md`.
+- Dates: `YYYY-MM-DD`.
+- Version folders: `vMAJOR.MINOR`.
+
+## Changelog
+
+| Version | Date | Summary |
+|---------|------|---------|
+| none | | Folder created from template |
+| v0.1 | 2026-12-16 | Hub shell, Trailer Counter port, schema v1, backup and import, offline install |
+| v0.2 | 2026-12-16 | Gridiron 1.0.1 from the zip (manifest verified, lint.py passes), DSPanel dialogs |
+
+## Open items
+
+- [ ] Approve creating the public repo and GitHub Pages
+- [ ] Export prototype data with the snippet in docs/prototype-export.md and import it
+- [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
+- [ ] Run one shift in airplane mode on the iPhone
+- [ ] Pick the next build from docs/roadmap.md
