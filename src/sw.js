@@ -8,6 +8,7 @@ var ASSETS = [
   "js/model.js",
   "js/migrate.js",
   "js/trends.js",
+  "js/notes.js",
   "js/db.js",
   "js/app.js",
   "css/gridiron-mobile-proposal.css",

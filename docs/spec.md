@@ -33,10 +33,13 @@ Full port of the prototype: +1 showing the next sticker, +5, Undo, Next lot, Don
 ## Trends (v0.4)
 Range: 7 days, 30 days or all, by shift end time. Only saved shifts that aren't archived count. Pallets per hour = pallets on timed trailers / their total time. Trailer time = average of full trailers (total >= pallets per trailer, not closed early). Day of week = the day the shift started. Spread = histogram of full-trailer minutes with median and the 10th to 90th percentile. Best and worst = top and bottom 3 shifts by pallets per hour (never overlapping). Checklist = share of items done, plus the three most-missed items.
 
+## Handoff Notes (v0.5)
+Note record: id, createdAt, updatedAt, equip (ok, issue or down), equipText, issues, left, snapshot, readAt, archivedAt. The snapshot is taken at save time from the live shift, or from the newest saved shift when the live shift is empty: open trailer, next trailer, current lot and next sticker, lot queue, unchecked items by label, pallets and trailers. The draft autosaves to meta.noteDraft plus a localStorage mirror. At startup the newest non-archived note opens first if it is unread. Import merges notes by content, ignoring readAt.
+
 ## Backup and import
 - Backup: one JSON file `{format: "warehouse-shift-hub-backup", schemaVersion, appVersion, exportedAt, meta, live, shifts, notes}` saved through the iOS share sheet, or as a download where sharing isn't available.
 - Import accepts a hub backup, the prototype export (see prototype-export.md), a raw prototype localStorage dump, or a bare prototype shift list.
 - Merge rules: a record already present is skipped. A record with the same id but different content is added as a separate copy (`conflictOf`). An imported unfinished shift becomes the current shift only when the current shift is empty; otherwise it is saved as a record. Re-importing a file adds nothing.
 
 ## Out of scope so far
-Handoff Notes, sharing notes between people, cloud sync.
+Sharing notes between people, cloud sync.

@@ -175,25 +175,27 @@
     return (h >>> 0).toString(36);
   }
 
-  function contentKey(r) {
+  function contentKey(r, ignore) {
     var c = JSON.parse(JSON.stringify(r));
     delete c.updatedAt; delete c.source; delete c.conflictOf; delete c.importedAt; delete c.archivedAt;
+    (ignore || []).forEach(function (k) { delete c[k]; });
     c.id = String(r.conflictOf || r.id);
     return hash(canon(c));
   }
 
-  function planMerge(existing, incoming, now) {
+  function planMerge(existing, incoming, now, ignore) {
+    var ck = function (r) { return contentKey(r, ignore); };
     var byId = {};
     existing.forEach(function (r) { byId[r.id] = r; });
     var keys = {};
-    existing.forEach(function (r) { keys[(r.conflictOf || r.id) + "|" + contentKey(r)] = 1; });
+    existing.forEach(function (r) { keys[(r.conflictOf || r.id) + "|" + ck(r)] = 1; });
     var add = [], same = 0, conflicts = 0;
     incoming.forEach(function (r) {
-      var k = (r.conflictOf || r.id) + "|" + contentKey(r);
+      var k = (r.conflictOf || r.id) + "|" + ck(r);
       if (keys[k]) { same++; return; }
       if (!byId[r.id]) { var a = Object.assign({}, r, { importedAt: now }); add.push(a); byId[a.id] = a; keys[k] = 1; return; }
       var base = r.conflictOf || r.id;
-      var c = Object.assign({}, r, { id: base + "-c" + contentKey(r), conflictOf: base, importedAt: now });
+      var c = Object.assign({}, r, { id: base + "-c" + ck(r), conflictOf: base, importedAt: now });
       if (byId[c.id]) { same++; return; }
       add.push(c); byId[c.id] = c; keys[k] = 1; conflicts++;
     });

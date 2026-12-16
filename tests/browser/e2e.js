@@ -64,7 +64,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.screenshot({ path: SHOTS + '/03-end-dialog.png' });
   await p.click('#cf-ok');
   await p.waitForTimeout(400);
-  ok('offline: end shift saves record and starts fresh on Lots', !(await p.isHidden('#cp-lots')) && (await p.textContent('#tp')) === '0');
+  ok('offline: end shift saves record and opens a handoff note', await p.isVisible('#nt-compose') && (await p.textContent('#tp')) === '0');
+  await p.click('#nt-cancel');
+  await p.click('.m-tabbar-item[data-tool=counter]');
+  ok('counter waits on Lots for the next shift', !(await p.isHidden('#cp-lots')));
   await p.click('[data-cp=log]'); await p.click('[data-lm=past]');
   await p.click('.m-shift-hd');
   await p.screenshot({ path: SHOTS + '/04-past-shift.png', fullPage: false });
@@ -77,6 +80,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('[data-cp=lots]'); await p.fill('#lotta', 'X1'); await p.click('#savelist'); await p.click('[data-cp=count]');
   await p.tap('#add5');
   await p.click('[data-cp=setup]'); await p.click('#discard'); await p.click('#cf-ok'); await p.waitForTimeout(300);
+  await p.click('.m-tabbar-item[data-tool=counter]');
   await p.click('[data-cp=log]'); await p.click('[data-lm=past]');
   ok('discard goes to archive, not deleted', (await p.textContent('#archlist')).includes('Discarded'), await p.textContent('#archlist'));
   await p.click('#open-settings');

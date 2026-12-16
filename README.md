@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.4
+**Current version:** v0.5
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -109,10 +109,10 @@ Rules:
 | v0.2 | 2026-12-16 | Gridiron 1.0.1 from the zip (manifest verified, lint.py passes), DSPanel dialogs |
 | v0.3 | 2026-12-16 | Renamed to Shift Buddy |
 | v0.4 | 2026-12-16 | Trends |
+| v0.5 | 2026-12-16 | Handoff Notes |
 
 ## Open items
 
-- [ ] Export prototype data with the snippet in docs/prototype-export.md and import it
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
 - [ ] Run one shift in airplane mode on the iPhone
 - [ ] Pick the next build from docs/roadmap.md

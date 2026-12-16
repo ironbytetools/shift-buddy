@@ -84,9 +84,17 @@
     return done(tx);
   };
 
-  DB.prototype.updateShift = function (id, patch) {
-    var tx = this.idb.transaction("shifts", "readwrite");
-    var st = tx.objectStore("shifts");
+  DB.prototype.updateShift = function (id, patch) { return this.updateRecord("shifts", id, patch); };
+
+  DB.prototype.addNote = function (note) {
+    var tx = this.idb.transaction("notes", "readwrite");
+    tx.objectStore("notes").add(note);
+    return done(tx);
+  };
+
+  DB.prototype.updateRecord = function (store, id, patch) {
+    var tx = this.idb.transaction(store, "readwrite");
+    var st = tx.objectStore(store);
     var g = st.get(id);
     g.onsuccess = function () {
       if (!g.result) { tx.abort(); return; }

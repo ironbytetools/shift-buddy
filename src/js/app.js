@@ -1,10 +1,11 @@
 (function () {
-  var M = window.WSHModel, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends;
+  var M = window.WSHModel, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false;
   var trRange = "30", charts = {};
+  var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null;
 
   function $(id) { return document.getElementById(id); }
@@ -181,6 +182,7 @@
     renderSettings();
     renderBanners();
     if (tool === "trends") renderTrends();
+    if (tool === "notes" && noteMode === "list") renderNotes();
     tick();
   }
 
@@ -194,6 +196,96 @@
     var host = $("ch-" + key);
     if (!charts[key]) charts[key] = window.DSChart.create(host, spec);
     else charts[key].update(spec);
+  }
+
+
+  function snapHtml(sn) {
+    if (!sn) return "";
+    var li = [];
+    if (sn.trailer) li.push(icon("i-clock", "sm") + "<span>Trailer " + sn.trailer.trailer + " open: " + sn.trailer.cnt + " of " + sn.trailer.tsz + " loaded</span>");
+    else li.push(icon("i-check", "sm") + "<span>No open trailer. Next is trailer " + sn.nextTrailer + "</span>");
+    if (sn.needLot || !sn.lot) li.push(icon("i-warning", "sm") + "<span>Lot list ran out: next lot number needed</span>");
+    else li.push(icon("i-caret-right", "sm") + "<span>Lot " + esc(sn.lot.lot) + ": pallet #" + sn.lot.next + " next</span>");
+    var q = sn.queue.slice(sn.lot && sn.queue.length && sn.queue[0].lot === sn.lot.lot ? 1 : 0);
+    if (q.length) li.push(icon("i-columns", "sm") + "<span>Lot queue: " + q.map(function (x) { return esc(x.lot) + (x.used ? " (" + x.used + " done)" : ""); }).join(", ") + "</span>");
+    if (sn.unchecked.pre.length) li.push(icon("i-warning", "sm") + "<span>Pre-shift not done: " + sn.unchecked.pre.map(esc).join(", ") + "</span>");
+    if (sn.unchecked.post.length) li.push(icon("i-warning", "sm") + "<span>Post-shift not done: " + sn.unchecked.post.map(esc).join(", ") + "</span>");
+    if (!sn.unchecked.pre.length && !sn.unchecked.post.length) li.push(icon("i-check-circle", "sm") + "<span>All checklist items done</span>");
+    li.push(icon("i-info", "sm") + "<span>" + sn.pallets + " pallets on " + sn.trailers + " finished trailer" + (sn.trailers === 1 ? "" : "s") + (sn.source === "shift" ? " (last saved shift)" : " (shift in progress)") + "</span>");
+    return '<ul class="m-snap">' + li.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+  }
+
+  function equipBadge(k) {
+    var ic = { ok: "i-check-circle", issue: "i-warning", down: "i-x-circle" }[k] || "i-check-circle";
+    return '<span class="m-eq ' + esc(k) + '">' + icon(ic, "sm") + esc(N.equipLabel(k)) + "</span>";
+  }
+
+  function noteCard(n, open, unread) {
+    var h = '<div class="card m-note-card' + (unread ? " unread" : "") + '">';
+    h += '<button data-nt="' + esc(n.id) + '" aria-expanded="' + open + '" class="m-shift-hd m-note-hd"><div><div class="m-shift-d">' + (unread ? icon("i-info", "sm") + " " : "") + "Handoff · " + esc(shiftLabel(n.createdAt)) + '</div><div class="m-muted">' + (n.issues ? esc(n.issues.split("\n")[0]) : "No issues noted") + "</div></div>" + equipBadge(n.equip) + "</button>";
+    if (open) {
+      if (n.equipText) h += '<div class="m-note-sec"><h3>Equipment</h3><p class="m-note-body">' + esc(n.equipText) + "</p></div>";
+      if (n.issues) h += '<div class="m-note-sec"><h3>Issues</h3><p class="m-note-body">' + esc(n.issues) + "</p></div>";
+      if (n.left) h += '<div class="m-note-sec"><h3>What\'s left</h3><p class="m-note-body">' + esc(n.left) + "</p></div>";
+      h += '<div class="m-note-sec"><h3>Status at handoff</h3>' + snapHtml(n.snapshot) + "</div>";
+      h += '<div class="m-btnrow">';
+      if (unread) h += '<button class="btn btn-primary m-action" data-nt-read="' + esc(n.id) + '">' + icon("i-check") + "Mark as read</button>";
+      if (n.archivedAt) h += '<button class="btn m-action" data-nt-restore="' + esc(n.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button>";
+      else h += '<button class="btn btn-danger m-action" data-nt-arch="' + esc(n.id) + '">' + icon("i-folder") + "Archive</button>";
+      h += "</div>";
+    }
+    return h + "</div>";
+  }
+
+  function renderNotes() {
+    $("nt-list").hidden = noteMode !== "list";
+    $("nt-compose").hidden = noteMode !== "compose";
+    if (noteMode === "compose") { $("nt-snap").innerHTML = snapHtml(N.snapshot(L, shifts)); return; }
+    var un = N.latestUnread(notes);
+    $("nt-unread").innerHTML = un ? noteCard(un, true, true) : "";
+    var rest = notes.filter(function (n) { return !n.archivedAt && (!un || n.id !== un.id); }).sort(function (a, b) { return b.createdAt - a.createdAt; });
+    $("nt-hist").innerHTML = rest.length ? rest.map(function (n) { return noteCard(n, ntOpen === n.id, false); }).join("") : (un ? "" : '<div class="card m-empty">No handoff notes yet.' + (draft && !N.isBlank(draft) ? " A draft is waiting." : "") + "</div>");
+    var ar = notes.filter(function (n) { return n.archivedAt; }).sort(function (a, b) { return b.createdAt - a.createdAt; });
+    $("nt-toggle-arch").hidden = !ar.length;
+    $("nt-toggle-arch").innerHTML = icon("i-folder") + (ntShowArch ? "Hide archive" : "Show archive (" + ar.length + ")");
+    $("nt-arch").hidden = !ntShowArch || !ar.length;
+    $("nt-arch").innerHTML = ntShowArch ? ar.map(function (n) { return noteCard(n, ntOpen === n.id, false); }).join("") : "";
+    $("nt-new").innerHTML = icon(draft && !N.isBlank(draft) ? "i-file" : "i-plus") + (draft && !N.isBlank(draft) ? "Continue draft note" : "New handoff note");
+  }
+
+  function openCompose() {
+    draft = draft || N.blankDraft();
+    noteMode = "compose";
+    document.querySelectorAll('#nt-compose input[name=equip]').forEach(function (r) { r.checked = r.value === (draft.equip || "ok"); });
+    $("nt-equip").value = draft.equipText || "";
+    $("nt-issues").value = draft.issues || "";
+    $("nt-left").value = draft.left || "";
+    $("nt-draft-state").textContent = N.isBlank(draft) ? "Drafts save as you type." : "Draft restored. It saves as you type.";
+    renderNotes();
+    $("tool-notes").scrollTop = 0;
+  }
+
+  function readDraft() {
+    var eq = document.querySelector('#nt-compose input[name=equip]:checked');
+    return { equip: eq ? eq.value : "ok", equipText: $("nt-equip").value, issues: $("nt-issues").value, left: $("nt-left").value };
+  }
+
+  function saveDraftSoon() {
+    draft = readDraft();
+    try { localStorage.setItem("shift-buddy-note-draft", JSON.stringify(draft)); } catch (e) {}
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      var d = draft;
+      enqueue(function () { return db.setMeta("noteDraft", d); }).then(function () { if (noteMode === "compose") $("nt-draft-state").textContent = "Draft saved on this phone."; });
+    }, 400);
+  }
+
+  function updateNote(id, patch, msg) {
+    return enqueue(function () { return db.updateRecord("notes", id, patch); }).then(function () {
+      if (saveFailed) return;
+      notes.forEach(function (n) { if (n.id === id) Object.assign(n, patch); });
+      renderNotes(); if (msg) toast(msg, "success");
+    });
   }
 
   function renderTrends() {
@@ -269,6 +361,7 @@
     $("tool-title").textContent = $("tool-" + t).dataset.title;
     if (t === "settings") refreshStorage();
     render();
+    if (t === "notes") renderNotes();
   }
 
   function setPane(p) {
@@ -428,26 +521,29 @@
     var incoming = inc.shifts.slice();
     if (liveRec) incoming.push(liveRec);
     var plan = X.planMerge(shifts, incoming, t);
+    var nplan = X.planMerge(notes, inc.notes.map(N.normNote).filter(Boolean), t, ["readAt"]);
     var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
       "<li>" + icon("i-plus", "sm") + plan.add.length + " shift record" + (plan.add.length === 1 ? "" : "s") + " to add</li>" +
       "<li>" + icon("i-check", "sm") + plan.same + " already on this phone, skipped</li>" +
+      (nplan.add.length ? "<li>" + icon("i-file", "sm") + nplan.add.length + " handoff note" + (nplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (plan.conflicts ? "<li>" + icon("i-copy", "sm") + plan.conflicts + " differ from the copy here, added as separate records</li>" : "") +
       (adopt ? "<li>" + icon("i-caret-right", "sm") + "Unfinished shift becomes your current shift (yours is empty)</li>" : "") +
       (liveRec ? "<li>" + icon("i-folder", "sm") + "Unfinished shift saved as a record; your current shift is untouched</li>" : "") +
       "</ul><p>Nothing on this phone is replaced.</p>";
-    if (!plan.add.length && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
+    if (!plan.add.length && !nplan.add.length && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
     return confirmBox("Import data", body, "Import", false).then(function (ok) {
       if (!ok) return;
       var snap = { id: "import-" + t, kind: "import-log", at: t, source: sourceName, added: plan.add.map(function (r) { return r.id; }), adoptedLive: !!adopt };
       var seen = (adopt || liveRec) ? seenLive.concat([liveKey]) : seenLive;
-      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: [] }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
+      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: nplan.add }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
         if (saveFailed) { toast("Import failed. Nothing changed.", "danger"); return; }
         meta.importedLive = seen;
         if (adopt) mirror(adopt, t);
         shifts = shifts.concat(plan.add);
+        notes = notes.concat(nplan.add);
         if (adopt) { L = adopt; undo = []; }
         render();
-        toast("Imported " + plan.add.length + " records" + (adopt ? " and your open shift" : ""), "success");
+        toast("Imported " + plan.add.length + " shifts" + (nplan.add.length ? ", " + nplan.add.length + " notes" : "") + (adopt ? " and your open shift" : ""), "success");
       });
     });
   }
@@ -561,7 +657,11 @@
       var st = M.stats(L.log);
       confirmBox("End shift?", "<p>Saves <strong>" + (st.tot + L.cnt) + " pallets</strong> on <strong>" + L.log.length + " trailers</strong>" + (L.cnt ? " plus the open trailer" : "") + " to history, then starts a fresh shift.</p>", "End shift", false).then(function (ok) {
         if (!ok) return;
-        closeShift("saved").then(function (rec) { if (rec) toast("Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", "success"); });
+        closeShift("saved").then(function (rec) {
+          if (!rec) return;
+          toast("Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", "success");
+          setTool("notes"); openCompose();
+        });
       });
     };
     $("discard").onclick = function () {
@@ -607,6 +707,37 @@
           openShift = null; render(); toast("Shift restored", "success");
         });
       }
+    });
+    $("nt-new").onclick = openCompose;
+    $("nt-cancel").onclick = function () { saveDraftSoon(); noteMode = "list"; renderNotes(); };
+    $("nt-compose").addEventListener("input", saveDraftSoon);
+    $("nt-compose").addEventListener("change", saveDraftSoon);
+    $("nt-compose").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var t = now(), n = N.build(readDraft(), N.snapshot(L, shifts), t);
+      clearTimeout(draftTimer);
+      enqueue(function () { return db.addNote(n).then(function () { return db.setMeta("noteDraft", null); }); }).then(function () {
+        if (saveFailed) { toast("Note not saved. Your draft is kept.", "danger"); return; }
+        try { localStorage.removeItem("shift-buddy-note-draft"); } catch (err) {}
+        notes.push(n); draft = null; noteMode = "list"; ntOpen = null;
+        renderNotes(); toast("Handoff note saved. It opens first next time.", "success"); buzz(15);
+      });
+    });
+    $("nt-toggle-arch").onclick = function () { ntShowArch = !ntShowArch; renderNotes(); };
+    $("tool-notes").addEventListener("click", function (e) {
+      var h = e.target.closest("[data-nt]");
+      if (h) { var un = N.latestUnread(notes); if (un && un.id === h.dataset.nt) return; ntOpen = ntOpen === h.dataset.nt ? null : h.dataset.nt; renderNotes(); return; }
+      var r = e.target.closest("[data-nt-read]");
+      if (r) { updateNote(r.dataset.ntRead, { readAt: now() }, "Marked as read"); return; }
+      var a = e.target.closest("[data-nt-arch]");
+      if (a) {
+        confirmBox("Archive this note?", "<p>It leaves the list but stays on this phone and in backups. You can restore it.</p>", "Archive note", true).then(function (ok) {
+          if (ok) updateNote(a.dataset.ntArch, { archivedAt: now(), readAt: now() }, "Note archived");
+        });
+        return;
+      }
+      var rs = e.target.closest("[data-nt-restore]");
+      if (rs) updateNote(rs.dataset.ntRestore, { archivedAt: null }, "Note restored");
     });
     $("backup-now").onclick = backupNow;
     $("import-file").addEventListener("change", function () {
@@ -657,10 +788,13 @@
     setPane("count");
     return DB.open().then(function (d) {
       db = d;
-      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts")]);
+      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts"), db.all("notes")]);
     }).then(function (r) {
       r[0].forEach(function (m) { meta[m.key] = m.value; });
       shifts = r[2] || [];
+      notes = (r[3] || []).map(N.normNote).filter(Boolean);
+      draft = meta.noteDraft || null;
+      try { var ld = JSON.parse(localStorage.getItem("shift-buddy-note-draft")); if (ld) draft = ld; } catch (e) {}
       var first = !meta.schemaVersion;
       var row = r[1], mir = readMirror(), tasks = [];
       if (mir && (!row || mir.t > row.updatedAt)) {
@@ -677,7 +811,8 @@
     }).then(function (first) {
       render();
       setInterval(tick, 1000);
-      if (L.needLot) setTimeout(askLot, 500);
+      if (N.latestUnread(notes)) setTool("notes");
+      else if (L.needLot) setTimeout(askLot, 500);
       var legacy = legacyLocal();
       if (legacy && !meta.legacyChecked) {
         meta.legacyChecked = true;
