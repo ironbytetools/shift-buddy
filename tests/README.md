@@ -6,3 +6,4 @@
 - `fixtures/prototype-localstorage.json`: produced by `browser/generate-prototype-fixture.js`, which drives the real prototype in Chrome. Lot numbers are made up.
 - `fixtures/prototype-old-live.json`: hand-built oldest prototype format (numeric lot, no lotLabel, segments without from).
 - `fixtures/prototype-export-snippet.json`: file saved by the prototype export snippet.
+- `fixtures/sample-backup-24-shifts.json`: 24 synthetic shifts for Trends, made by `fixtures/make-sample-backup.js`.

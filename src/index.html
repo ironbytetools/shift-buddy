@@ -113,7 +113,27 @@
     </section>
 
     <section class="m-view m-scroll" id="tool-trends" data-title="Trends" hidden>
-      <div class="banner info"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-info"/></svg><div class="b-body"><div class="b-title">Trends is next</div><div class="b-msg">Your saved shifts are already stored in the format Trends will read. <span id="trend-count"></span></div></div></div>
+      <div class="btn-group m-seg" role="group" aria-label="Date range">
+        <button class="btn" data-tr="7" aria-pressed="false">7 days</button>
+        <button class="btn" data-tr="30" aria-pressed="true">30 days</button>
+        <button class="btn" data-tr="all" aria-pressed="false">All</button>
+      </div>
+      <div class="banner info" id="tr-empty" hidden><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-info"/></svg><div class="b-body"><div class="b-title">No saved shifts in this range</div><div class="b-msg">Trends reads shifts saved with End shift. The shift in progress is not included.</div></div></div>
+      <div class="m-trends" id="tr-body">
+        <div class="m-stats">
+          <div class="m-stat"><b id="tr-shifts">0</b><span>Shifts</span></div>
+          <div class="m-stat"><b id="tr-pallets">0</b><span>Pallets</span></div>
+          <div class="m-stat"><b id="tr-avg">–</b><span>Avg trailer</span></div>
+          <div class="m-stat"><b id="tr-pph">–</b><span>Pallets/hr</span></div>
+        </div>
+        <div id="ch-pph"></div>
+        <div id="ch-time"></div>
+        <div id="ch-dow"></div>
+        <div id="ch-spread"></div>
+        <div class="card"><h2 class="m-h">Best and worst shifts</h2><p class="m-muted">Ranked by pallets per hour.</p><div id="tr-rank"></div></div>
+        <div class="card"><h2 class="m-h">Checklists</h2><div id="tr-checks"></div></div>
+        <div class="card"><h2 class="m-h">Lots</h2><div id="tr-lots"></div></div>
+      </div>
     </section>
 
     <section class="m-view m-scroll" id="tool-notes" data-title="Handoff Notes" hidden>
@@ -176,9 +196,11 @@
 <div class="toast-region m-toasts" id="toasts" popover="manual" aria-live="polite"></div>
 
 <script src="vendor/gridiron-1.0.1/panels.js"></script>
+<script src="vendor/gridiron-1.0.1/charts.js"></script>
 <script src="js/version.js"></script>
 <script src="js/model.js"></script>
 <script src="js/migrate.js"></script>
+<script src="js/trends.js"></script>
 <script src="js/db.js"></script>
 <script src="js/app.js"></script>
 </body>

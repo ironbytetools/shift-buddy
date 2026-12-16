@@ -30,10 +30,13 @@ Changes from the prototype: trailer lists are oldest first; checklists keyed by 
 ## Trailer Counter (v0.1)
 Full port of the prototype: +1 showing the next sticker, +5, Undo, Next lot, Done trailer; lots that fill across trailer boundaries; ordered lot list that blocks counting and asks for the next lot when it runs out; jump to any lot; editable trailer and lot; live timer, last, average and pallets per hour; pre-shift and post-shift checklists; End shift, Discard, Past shifts, CSV export.
 
+## Trends (v0.4)
+Range: 7 days, 30 days or all, by shift end time. Only saved shifts that aren't archived count. Pallets per hour = pallets on timed trailers / their total time. Trailer time = average of full trailers (total >= pallets per trailer, not closed early). Day of week = the day the shift started. Spread = histogram of full-trailer minutes with median and the 10th to 90th percentile. Best and worst = top and bottom 3 shifts by pallets per hour (never overlapping). Checklist = share of items done, plus the three most-missed items.
+
 ## Backup and import
 - Backup: one JSON file `{format: "warehouse-shift-hub-backup", schemaVersion, appVersion, exportedAt, meta, live, shifts, notes}` saved through the iOS share sheet, or as a download where sharing isn't available.
 - Import accepts a hub backup, the prototype export (see prototype-export.md), a raw prototype localStorage dump, or a bare prototype shift list.
 - Merge rules: a record already present is skipped. A record with the same id but different content is added as a separate copy (`conflictOf`). An imported unfinished shift becomes the current shift only when the current shift is empty; otherwise it is saved as a record. Re-importing a file adds nothing.
 
-## Out of scope for v0.1
-Trends, Handoff Notes, sharing notes between people, cloud sync.
+## Out of scope so far
+Handoff Notes, sharing notes between people, cloud sync.

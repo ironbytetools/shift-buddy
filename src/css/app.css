@@ -76,3 +76,14 @@
 .m-dialog .dialog-body{display:flex;flex-direction:column;gap:var(--space-3)}
 .m-dialog .dialog-foot .btn{flex:1}
 #backup-status{display:flex;align-items:center;gap:var(--space-2);margin:0}
+.m-trends{display:flex;flex-direction:column;gap:var(--space-3)}
+.m-rank{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-bottom:1px solid var(--color-border-subtle)}
+.m-rank:last-child{border-bottom:0}
+.m-rank-tag{display:inline-flex;align-items:center;gap:var(--space-1);font-weight:var(--fw-semibold);font-size:var(--fs-sm);min-width:calc(var(--space-7) + var(--space-4))}
+.m-rank-tag.best{color:var(--color-success)}
+.m-rank-tag.worst{color:var(--color-warning)}
+.m-rank-main{flex:1;min-width:0}
+.m-rank-val{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:var(--fw-semibold);font-size:var(--fs-lg);text-align:right}
+.m-kv{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:var(--space-2) var(--space-4);margin:var(--space-2) 0 0}
+.m-kv dt{color:var(--color-text-muted)}
+.m-kv dd{margin:0;font-variant-numeric:tabular-nums;font-weight:var(--fw-semibold);text-align:right}

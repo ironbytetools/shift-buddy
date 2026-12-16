@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.3
+**Current version:** v0.4
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -108,6 +108,7 @@ Rules:
 | v0.1 | 2026-12-16 | Hub shell, Trailer Counter port, schema v1, backup and import, offline install |
 | v0.2 | 2026-12-16 | Gridiron 1.0.1 from the zip (manifest verified, lint.py passes), DSPanel dialogs |
 | v0.3 | 2026-12-16 | Renamed to Shift Buddy |
+| v0.4 | 2026-12-16 | Trends |
 
 ## Open items
 

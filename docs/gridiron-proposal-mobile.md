@@ -17,3 +17,6 @@ Two token additions would remove the `calc()` multiples used now:
 - `--tap-hero`: the hero button minimum (today `calc(var(--control-h) * 3)`).
 
 Toast placement also needs a phone variant (`.m-toasts`) that sits above the tab bar instead of in the bottom-right corner.
+
+## Finding for 1.1: dark chart palette
+The dataviz validator fails the lightness band for dark slots 1 (#E69F00) and 2 (#56B4E9) on --color-bg-raised (#161b22). CVD separation, normal-vision separation and contrast all pass. Suggest stepping both darker for dark mode in 1.1.

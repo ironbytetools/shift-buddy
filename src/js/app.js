@@ -1,9 +1,10 @@
 (function () {
-  var M = window.WSHModel, X = window.WSHMigrate, DB = window.WSHDB;
+  var M = window.WSHModel, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false;
+  var trRange = "30", charts = {};
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null;
 
   function $(id) { return document.getElementById(id); }
@@ -177,10 +178,55 @@
     if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest("#cp-setup")) {
       $("s-tsz").value = L.tsz; $("s-lsz").value = L.lsz; $("s-tr").value = L.trailer; $("s-lot").value = L.lotLabel; $("s-cnt").value = L.cnt; $("s-used").value = L.used;
     }
-    $("trend-count").textContent = live.length ? live.length + " saved shift" + (live.length === 1 ? "" : "s") + " on this phone." : "No saved shifts yet.";
     renderSettings();
     renderBanners();
+    if (tool === "trends") renderTrends();
     tick();
+  }
+
+
+  function shiftLabel(ms) {
+    var d = new Date(ms);
+    return d.toLocaleDateString([], { weekday: "short", month: "numeric", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric" });
+  }
+
+  function chart(key, spec) {
+    var host = $("ch-" + key);
+    if (!charts[key]) charts[key] = window.DSChart.create(host, spec);
+    else charts[key].update(spec);
+  }
+
+  function renderTrends() {
+    var t = TR.summary(shifts, trRange, now());
+    document.querySelectorAll("[data-tr]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tr === trRange)); });
+    $("tr-empty").hidden = t.count > 0;
+    $("tr-body").hidden = t.count === 0;
+    if (!t.count) return;
+    $("tr-shifts").textContent = t.count;
+    $("tr-pallets").textContent = t.pallets;
+    $("tr-avg").textContent = M.fmt(t.avgFullMs);
+    $("tr-pph").textContent = t.pph != null ? Math.round(t.pph) : "–";
+    var last = t.rows.slice(-10);
+    var rangeTxt = trRange === "all" ? "all saved shifts" : "last " + trRange + " days";
+    chart("pph", { type: "hbar", title: "Pallets per hour by shift", desc: (last.length < t.rows.length ? "Latest 10 of " + t.rows.length + " shifts" : rangeTxt), xName: "Shift", x: last.map(function (r) { return shiftLabel(r.startedAt); }), series: [{ id: "pph", name: "Pallets per hour", values: last.map(function (r) { return r.pph == null ? null : Math.round(r.pph); }) }], format: function (v) { return v == null ? "no data" : Math.round(v) + " /hr"; } });
+    chart("time", { type: "hbar", title: "Average full-trailer time by shift", desc: "Minutes per full trailer; early closes left out", xName: "Shift", x: last.map(function (r) { return shiftLabel(r.startedAt); }), series: [{ id: "min", name: "Minutes per trailer", values: last.map(function (r) { return r.avgFullMs == null ? null : Math.round(r.avgFullMs / 6000) / 10; }) }], format: function (v) { return v == null ? "no data" : v.toFixed(1); } });
+    chart("dow", { type: "bar", title: "Pallets per hour by day of week", desc: "Average of shifts that started that day, " + rangeTxt, xName: "Day", x: t.weekday.map(function (d) { return d.day; }), series: [{ id: "dow", name: "Pallets per hour", values: t.weekday.map(function (d) { return d.pph == null ? null : Math.round(d.pph); }) }], format: function (v) { return v == null ? "no data" : Math.round(v) + " /hr"; } });
+    var sp = t.spread;
+    $("ch-spread").hidden = !sp.n;
+    if (sp.n) chart("spread", { type: "bar", title: "Trailer time spread", desc: sp.n + " full trailers · median " + sp.median.toFixed(1) + " min · middle 80% " + sp.p10.toFixed(1) + "–" + sp.p90.toFixed(1) + " min", xName: "Minutes", x: sp.bins.map(function (b) { return b.from + "–" + b.to; }), series: [{ id: "n", name: "Trailers", values: sp.bins.map(function (b) { return b.n; }) }], format: function (v) { return v == null ? "no data" : v + " trailers"; } });
+    var rk = t.rank, rh = "";
+    function rrow(r, kind) {
+      return '<div class="m-rank"><span class="m-rank-tag ' + kind + '">' + icon(kind === "best" ? "i-arrow-up" : "i-arrow-down", "sm") + (kind === "best" ? "Best" : "Worst") + '</span><div class="m-rank-main"><div>' + esc(shiftLabel(r.startedAt)) + '</div><div class="m-muted">' + r.pallets + " pallets · " + r.trailers + ' trailers</div></div><div class="m-rank-val">' + Math.round(r.pph) + "/hr</div></div>";
+    }
+    rk.best.forEach(function (r) { rh += rrow(r, "best"); });
+    rk.worst.forEach(function (r) { rh += rrow(r, "worst"); });
+    $("tr-rank").innerHTML = rh || '<p class="m-muted">Needs shifts with timed trailers.</p>';
+    var ck = t.checklist, pct = function (x) { return x == null ? "–" : Math.round(x * 100) + "%"; };
+    var chh = '<dl class="m-kv"><dt>Pre-shift items done</dt><dd>' + pct(ck.prePct) + "</dd><dt>Post-shift items done</dt><dd>" + pct(ck.postPct) + "</dd></dl>";
+    if (ck.mostMissed.length) chh += '<p class="m-muted">Most missed</p><dl class="m-kv">' + ck.mostMissed.map(function (m) { return "<dt>" + icon("i-warning", "sm") + " " + m.list + ": " + esc(m.label) + "</dt><dd>" + m.missed + " of " + ck.shifts + "</dd>"; }).join("") + "</dl>";
+    else chh += '<p class="m-status ok">' + icon("i-check-circle", "sm") + "Every item done on every shift</p>";
+    $("tr-checks").innerHTML = chh;
+    $("tr-lots").innerHTML = '<dl class="m-kv"><dt>Lots run</dt><dd>' + t.lots.lotRuns + "</dd><dt>Different lot numbers</dt><dd>" + t.lots.distinct + "</dd><dt>Lots per shift</dt><dd>" + (t.lots.lotRuns / t.count).toFixed(1) + "</dd></dl>";
   }
 
   function tick() { $("el").textContent = L.tStart ? M.fmt(now() - L.tStart) : "0:00"; }
@@ -525,6 +571,7 @@
         closeShift("discarded").then(function (rec) { if (rec) toast("Shift discarded to archive", "info"); });
       });
     };
+    document.querySelectorAll("[data-tr]").forEach(function (b) { b.onclick = function () { trRange = b.dataset.tr; renderTrends(); }; });
     document.querySelectorAll("[data-lm]").forEach(function (b) { b.onclick = function () { logMode = b.dataset.lm; render(); }; });
     $("exall").onclick = function () { exportCsv(sortedShifts(false), "shift-buddy-shifts-" + M.ymd(now()) + ".csv"); };
     $("export-csv").onclick = $("exall").onclick;
