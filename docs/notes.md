@@ -23,3 +23,7 @@ Findings:
 
 ## 2026-12-16, v0.6
 - Brad reported the installed app not filling the iPhone screen. Cause: the shell used height:100dvh, which iOS 26.0 and 26.1 standalone apps report short (fixed in iOS 26.2 per Framework7 and MacRumors reports). Fix: position:fixed; inset:0 on .m-shell. Verified in Chrome at three iPhone sizes, but not on the device itself. Brad to confirm.
+
+## 2026-12-16, v0.7
+- Brad got no Update banner for v0.6. Likely causes: (1) the banner was hidden on the Count screen by design; (2) iOS resumes a home-screen app instead of reloading it, so no update check ran; (3) sw.js bytes didn't change between v0.5 and v0.6 (only the imported version.js did), and it's unverified whether WebKit byte-checks imported scripts. All three are fixed in v0.7.
+- Release rule: bump the version in both src/js/version.js and src/sw.js. tests/release.test.js enforces it.

@@ -102,3 +102,4 @@
 .m-note-card{gap:var(--space-3)}
 .m-note-card.unread{border-color:var(--color-accent);border-width:2px}
 .m-note-hd{padding:0}
+.m-update{height:var(--hit-min);padding:0 var(--space-2);font-size:var(--fs-sm)}

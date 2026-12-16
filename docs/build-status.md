@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.6 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v1  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.7 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v1  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.

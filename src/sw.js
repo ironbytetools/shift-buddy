@@ -1,5 +1,5 @@
-importScripts("js/version.js");
-var CACHE = "shift-hub-v" + self.APP_VERSION;
+var VERSION = "0.7";
+var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",
   "index.html",
@@ -43,6 +43,7 @@ self.addEventListener("activate", function (e) {
 
 self.addEventListener("message", function (e) {
   if (e.data && e.data.type === "skip-waiting") self.skipWaiting();
+  if (e.data && e.data.type === "version" && e.ports && e.ports[0]) e.ports[0].postMessage({ version: VERSION });
 });
 
 self.addEventListener("fetch", function (e) {

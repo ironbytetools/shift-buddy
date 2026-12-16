@@ -7,6 +7,7 @@
 - v0.4 (2026-12-16): Trends.
 - v0.5 (2026-12-16): Handoff Notes, on this phone only.
 - v0.6 (2026-12-16): full-screen fix for iPhone home-screen app.
+- v0.7 (2026-12-16): reliable update detection and an Update button in the app bar.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.

@@ -6,7 +6,7 @@
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false;
   var trRange = "30", charts = {};
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
-  var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null;
+  var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -335,7 +335,7 @@
   function renderBanners() {
     var h = "", quiet = tool === "counter" && cpane === "count";
     if (saveFailed) h += banner("danger", "i-x-circle", "Last change was not saved", "The phone refused the write. Keep the app open and back up now from settings.", "");
-    if (swState === "waiting" && !quiet) h += banner("info", "i-arrows-clockwise", "Update ready", "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
+    if (swState === "waiting" && !quiet) h += banner("info", "i-arrows-clockwise", "Update ready" + (waitingVer ? ": v" + waitingVer : ""), "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
     if (backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
     $("banners").innerHTML = h;
   }
@@ -346,6 +346,9 @@
 
   function renderSettings() {
     $("ver-badge").textContent = "v" + window.APP_VERSION;
+    $("ver-badge").hidden = swState === "waiting";
+    $("upd-btn").hidden = swState !== "waiting";
+    $("upd-txt").textContent = waitingVer ? "Update to v" + waitingVer : "Update";
     $("about-ver").textContent = "v" + window.APP_VERSION + " (" + window.BUILD_DATE + ")";
     $("about-schema").textContent = "v" + (meta.schemaVersion || X.SCHEMA);
     $("about-sw").innerHTML = swState === "active" || swState === "waiting" ? icon("i-check-circle", "sm") + "Installed for offline use" : swState === "unsupported" ? icon("i-x-circle", "sm") + "Not supported in this browser" : icon("i-clock", "sm") + "Not installed yet";
@@ -740,6 +743,8 @@
       if (rs) updateNote(rs.dataset.ntRestore, { archivedAt: null }, "Note restored");
     });
     $("backup-now").onclick = backupNow;
+    $("upd-btn").onclick = applyUpdate;
+    $("check-upd").onclick = function () { checkUpdate(true); };
     $("import-file").addEventListener("change", function () {
       var f = this.files && this.files[0]; if (!f) return;
       var inp = this;
@@ -763,22 +768,45 @@
     });
   }
 
+  function askVersion(w) {
+    if (!w || !window.MessageChannel) return;
+    var ch = new MessageChannel();
+    ch.port1.onmessage = function (e) { if (e.data && e.data.version) { waitingVer = e.data.version; render(); } };
+    try { w.postMessage({ type: "version" }, [ch.port2]); } catch (e) {}
+  }
+
+  function setWaiting(w) {
+    waitingSW = w; swState = "waiting"; askVersion(w); render();
+  }
+
+  function checkUpdate(manual) {
+    if (!swReg) { if (manual) toast("Offline copy not installed yet", "warning"); return Promise.resolve(); }
+    if (!navigator.onLine) { if (manual) toast("No signal. Updates are checked when you're online.", "info"); return Promise.resolve(); }
+    return swReg.update().then(function () {
+      if (!manual) return;
+      setTimeout(function () { toast(swState === "waiting" ? "Update ready. Tap Update at the top." : "You're on the latest version (v" + window.APP_VERSION + ")", swState === "waiting" ? "info" : "success"); }, 1500);
+    }, function () { if (manual) toast("Couldn't reach the update server", "warning"); });
+  }
+
   function initSW() {
     if (!("serviceWorker" in navigator)) { swState = "unsupported"; return; }
-    navigator.serviceWorker.register("sw.js").then(function (reg) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      swReg = reg;
       function track(w) {
         if (!w) return;
         w.addEventListener("statechange", function () {
-          if (w.state === "installed" && navigator.serviceWorker.controller) { waitingSW = w; swState = "waiting"; render(); }
+          if (w.state === "installed" && navigator.serviceWorker.controller) setWaiting(w);
           if (w.state === "activated" && !navigator.serviceWorker.controller) { swState = "active"; render(); }
         });
       }
-      if (reg.waiting && navigator.serviceWorker.controller) { waitingSW = reg.waiting; swState = "waiting"; }
+      if (reg.waiting && navigator.serviceWorker.controller) setWaiting(reg.waiting);
       else if (reg.active) swState = "active";
       track(reg.installing);
       reg.addEventListener("updatefound", function () { track(reg.installing); });
       render();
-      setInterval(function () { if (navigator.onLine) reg.update().catch(function () {}); }, 3600000);
+      checkUpdate(false);
+      setInterval(function () { if (!document.hidden) checkUpdate(false); }, 1800000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(false); });
     }).catch(function () { swState = "none"; render(); });
   }
 

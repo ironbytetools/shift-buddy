@@ -134,8 +134,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const before = await p3.textContent('#ver-badge');
   const tpBefore = await p3.textContent('#tp');
   fs.writeFileSync(SERVE + '/js/version.js', 'self.APP_VERSION = "0.1-test-update";\nself.BUILD_DATE = "2026-12-16";\n');
-  await p3.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-  await p3.waitForTimeout(1500);
+  const swOrig = fs.readFileSync(SERVE + '/sw.js', 'utf8');
+  fs.writeFileSync(SERVE + '/sw.js', swOrig.replace(/var VERSION = "[^"]+";/, 'var VERSION = "0.1-test-update";'));
+  await p3.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await p3.waitForTimeout(2500);
+  ok('update: Count screen shows the compact Update button in the app bar', (await p3.isVisible('#upd-btn')) && (await p3.textContent('#upd-txt')).includes('0.1-test-update'), await p3.textContent('#upd-txt'));
   ok('update: no banner on the Count screen', !(await p3.isVisible('#apply-update')), await p3.evaluate(() => navigator.serviceWorker.getRegistration().then(r => [!!r.waiting, !!r.installing, document.getElementById('dlg-edit').open, document.getElementById('banners').innerHTML.length].join())));
   await p3.click('[data-cp=log]');
   await p3.waitForSelector('#apply-update', { timeout: 15000 }).catch(() => {});
@@ -154,6 +157,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const caches = await p3.evaluate(() => caches.keys());
   ok('update: old cache removed, one cache left', caches.length === 1 && caches[0] === 'shift-hub-v0.1-test-update', JSON.stringify(caches));
   fs.writeFileSync(SERVE + '/js/version.js', fs.readFileSync(ROOT + '/src/js/version.js'));
+  fs.writeFileSync(SERVE + '/sw.js', swOrig);
 
   fs.writeFileSync(SHOTS + '/e2e.txt', out.join('\n'));
   console.log(out.join('\n'));

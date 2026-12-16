@@ -21,7 +21,7 @@
 <body>
 <div class="m-shell" id="app">
   <header class="m-appbar">
-    <div class="m-appbar-title"><span id="tool-title">Trailer Counter</span><span class="badge" id="ver-badge"></span></div>
+    <div class="m-appbar-title"><span id="tool-title">Trailer Counter</span><span class="badge" id="ver-badge"></span><button class="btn btn-primary m-update" id="upd-btn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg><span id="upd-txt">Update</span></button></div>
     <div class="m-appbar-meta"><strong id="tp">0</strong> pallets this shift</div>
     <button class="btn btn-ghost btn-icon m-appbar-btn" id="open-settings" aria-label="Settings and backup"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg></button>
   </header>
@@ -187,6 +187,7 @@
           <dt>App version</dt><dd id="about-ver"></dd>
           <dt>Data schema</dt><dd id="about-schema"></dd>
           <dt>Offline copy</dt><dd id="about-sw"></dd>
+          <dt>Updates</dt><dd><button class="btn" id="check-upd"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg>Check now</button></dd>
           <dt>Saved shifts</dt><dd id="about-shifts"></dd>
         </dl>
       </div>
