@@ -1,0 +1,39 @@
+# Warehouse Shift Hub: spec
+
+## What it is
+A phone web app (PWA) with three tools on one local database: Trailer Counter, Trends and Handoff Notes. Hosted on GitHub Pages (ironbytetools), installed to the iPhone home screen, and fully usable with no signal.
+
+## Hard requirements
+- Offline-first: open, count, save and view history with no connection.
+- All data on the phone (IndexedDB plus a synchronous localStorage mirror of the live shift). No server, no account.
+- Never overwrite: shifts are archived, not deleted. Discard archives. Import only adds.
+- Versioned schema (now v1) with migrations, tested against real prototype data.
+- One-file JSON backup and restore that merges, plus CSV export of shifts. Backup reminder.
+- App version shown. Updates wait for a tap and never touch data.
+- Public repo: no real company, lot or employee data in code or fixtures.
+- Gridiron 1.0.1 design system, dark default, spacious density, bottom tab bar.
+
+## Data model (schema v1)
+IndexedDB `warehouse-shift-hub`, stores:
+- `meta` {key, value}: schemaVersion, createdAt, lastVersion, lastBackupAt, importedLive, legacyChecked.
+- `live` {key: "live", state, updatedAt}: the shift in progress.
+- `shifts` {id, ...}: saved shift records.
+- `notes`: reserved for Handoff Notes.
+- `snapshots`: import log, and pre-migration snapshots in later versions.
+
+Live state: tsz, lsz, trailer, lotLabel, used, cnt, segs[{lot, from, n}], tStart, shiftStart, needLot, lots[], lotUsed{}, log[] (oldest first), checks {pre:{id:true}, post:{id:true}}.
+
+Shift record: id, startedAt, endedAt, tsz, lsz, trailers[] (oldest first), open (unfinished trailer or null), lots, lotUsed, checks, pallets, avgMs, status (saved, discarded, imported-live), archivedAt, source (hub, prototype), updatedAt, plus importedAt and conflictOf when imported.
+
+Changes from the prototype: trailer lists are oldest first; checklists keyed by item id instead of position; delete and discard are archive actions; no cloud sync.
+
+## Trailer Counter (v0.1)
+Full port of the prototype: +1 showing the next sticker, +5, Undo, Next lot, Done trailer; lots that fill across trailer boundaries; ordered lot list that blocks counting and asks for the next lot when it runs out; jump to any lot; editable trailer and lot; live timer, last, average and pallets per hour; pre-shift and post-shift checklists; End shift, Discard, Past shifts, CSV export.
+
+## Backup and import
+- Backup: one JSON file `{format: "warehouse-shift-hub-backup", schemaVersion, appVersion, exportedAt, meta, live, shifts, notes}` saved through the iOS share sheet, or as a download where sharing isn't available.
+- Import accepts a hub backup, the prototype export (see prototype-export.md), a raw prototype localStorage dump, or a bare prototype shift list.
+- Merge rules: a record already present is skipped. A record with the same id but different content is added as a separate copy (`conflictOf`). An imported unfinished shift becomes the current shift only when the current shift is empty; otherwise it is saved as a record. Re-importing a file adds nothing.
+
+## Out of scope for v0.1
+Trends, Handoff Notes, sharing notes between people, cloud sync.

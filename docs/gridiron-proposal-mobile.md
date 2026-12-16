@@ -1,0 +1,19 @@
+# Proposed Gridiron addition: phone layout (for 1.1)
+
+Gridiron 1.0.1 targets desktop utility apps. The hub needs six phone patterns Gridiron does not have. Each is built only from existing 1.0.1 tokens and lives in `src/css/gridiron-mobile-proposal.css`, with an `m-` prefix so it cannot collide with Gridiron class names. If you accept them, they move into Gridiron as a `mobile.css` module in 1.1 and the hub switches to the shipped file.
+
+| Pattern | Class | What it does |
+|---|---|---|
+| App shell | `.m-shell`, `.m-appbar`, `.m-main`, `.m-view` | Full-height column with safe-area padding for notch and home bar |
+| Bottom tab bar | `.m-tabbar`, `.m-tabbar-item[aria-current=page]` | Thumb-reach tool switcher: icon plus text, accent top rule and selected fill |
+| Extra-large tap target | `.m-tap-xl` (+ `.warn`) | The +1 button: fills spare height, at least 3 × control height, display-2 numeral |
+| Phone action | `.m-action`, `.m-wide` | 1.5 × control height buttons for gloved, one-handed use |
+| Stat strip | `.m-stats`, `.m-stat` | Four compact KPIs in one row (the desktop `.card .num` is too large) |
+| Segmented progress | `.m-segbar`, `.m-legend`, `.m-seg-0/1` | Multi-part bar (lots on a trailer) with a text legend so color never carries meaning alone |
+
+Two token additions would remove the `calc()` multiples used now:
+
+- `--hit-xl`: the large tap minimum (today `calc(var(--control-h) * 1.5)`).
+- `--tap-hero`: the hero button minimum (today `calc(var(--control-h) * 3)`).
+
+Toast placement also needs a phone variant (`.m-toasts`) that sits above the tab bar instead of in the bottom-right corner.

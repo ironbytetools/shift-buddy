@@ -1,0 +1,11 @@
+{
+ "tsz": 20, "lsz": 32, "trailer": 4, "lot": 3, "used": 14, "cnt": 6,
+ "segs": [{"lot": 3, "n": 6}],
+ "tStart": 1765900000000, "shiftStart": 1765890000000,
+ "log": [
+  {"trailer": 3, "segs": [{"lot": 2, "from": 25, "n": 8}, {"lot": 3, "from": 1, "n": 12}], "total": 20, "start": 1765896000000, "end": 1765899000000, "dur": 3000000, "note": ""},
+  {"trailer": 2, "segs": [{"lot": 2, "from": 5, "n": 20}], "total": 20, "start": 1765893000000, "end": 1765896000000, "dur": 3000000, "note": ""}
+ ],
+ "pre": {"1": true, "2": true}, "post": {},
+ "shifts": "ignored"
+}

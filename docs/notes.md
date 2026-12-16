@@ -1,0 +1,22 @@
+# Development notes
+
+## 2026-12-16, v0.1
+
+Verified by automated tests:
+- 23 unit tests (`npm test`) covering counter logic, prototype migration from a real prototype run and a hand-built oldest-format state, merge rules, and IndexedDB atomicity.
+- 33 browser checks (`npm run e2e`) in headless Chrome on an iPhone SE-sized viewport (375 × 667): count screen fits without scrolling, offline reload from the service worker, offline counting and saving, an immediate reload after a tap keeps the tap, end shift, archive and restore, discard to archive, offline backup, prototype import, re-import adds nothing, restore on a fresh phone, and the update flow (banner, tap to apply, data intact, old cache removed, still works offline).
+- The prototype export snippet was pasted into a copy of the prototype and run with a stand-in downloads API. The file it produced imports correctly.
+
+Not verified yet:
+- Real iPhone Safari and a home-screen install. Chrome's offline mode stands in for airplane mode. iOS share-sheet saving, persistent-storage grants and haptics are untested.
+- The real Gridiron 1.0.1 zip and its lint.py (see build-status.md).
+
+Findings:
+- The published Gridiron page serves tokens.css and components.css that are older than the CSS embedded in the page itself (the page has more tokens, such as dialog widths and motion-flash). The zip is the source of truth.
+- IndexedDB writes can be lost if the app is killed within milliseconds of a tap. Fix: every change is also written synchronously to a localStorage mirror, and startup takes whichever copy is newer.
+- navigator.vibrate does nothing on iOS, so haptics are best effort.
+
+## 2026-12-16, v0.2
+- Swapped in gridiron-1.0.1.zip: all 8 MANIFEST entries OK, lint.py reports 0 problems.
+- Upgrade test: v0.1 served with a saved shift and an open trailer, then the files switched to v0.2. v0.1 kept running offline until Update was tapped. v0.2 then opened with the same data, also offline.
+- Run Gridiron lint as: python3 src/vendor/gridiron-1.0.1/lint.py src/vendor/gridiron-1.0.1

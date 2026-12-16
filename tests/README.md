@@ -1,0 +1,8 @@
+# Tests
+
+- `npm test`: unit tests (Node 20+, needs `fake-indexeddb`).
+- `npm run lint`: token check on app code plus Gridiron lint.py on the vendor copy.
+- `npm run e2e`: serve a copy of `src/` on port 8765, then run with `SERVE_DIR=<that copy>` and `CHROME=<chrome path>`. The run edits the copy's version.js to test the update flow, then puts it back.
+- `fixtures/prototype-localstorage.json`: produced by `browser/generate-prototype-fixture.js`, which drives the real prototype in Chrome. Lot numbers are made up.
+- `fixtures/prototype-old-live.json`: hand-built oldest prototype format (numeric lot, no lotLabel, segments without from).
+- `fixtures/prototype-export-snippet.json`: file saved by the prototype export snippet.
