@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.7 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v1  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.8 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v1  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -11,10 +11,11 @@
 - Trends (v0.4): range filter, four charts with table views, best and worst shifts, checklist completion, lots run.
 - Handoff Notes (v0.5): equipment status, issues and what's left, with an automatic status snapshot. Drafts autosave, the newest unread note opens first, notes archive and restore, and notes are included in backup and import.
 - Prototype data: import of a prototype export file (paste-in snippet in prototype-export.md), raw dumps and the oldest prototype format.
+- Lot entry (v0.8): lots are typed on the number pad, one at a time, with Add; unstarted lots can be removed (undo puts them back). Lot edit, next-lot prompt and Setup use the number pad. Letters still work through "Edit the whole list as text".
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 38/38 pass. Browser (headless Chrome, iPhone SE size, offline mode): 35 core + 8 Trends + 14 Notes checks pass.
+- Unit: 41/41 pass. Browser (headless Chrome, iPhone SE size, offline mode): 42 core + 8 Trends + 14 Notes checks pass (v0.8).
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 

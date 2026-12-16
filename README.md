@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.7
+**Current version:** v0.8
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -112,6 +112,7 @@ Rules:
 | v0.5 | 2026-12-16 | Handoff Notes |
 | v0.6 | 2026-12-16 | Bug fix: app fills the full iPhone screen |
 | v0.7 | 2026-12-16 | Bug fix: updates are found reliably, with an Update button on every screen |
+| v0.8 | 2026-12-16 | Number pad for lot numbers; add and remove lots one at a time |
 
 ## Open items
 

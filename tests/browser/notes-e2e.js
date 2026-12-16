@@ -10,7 +10,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
   await p.click('.m-tabbar-item[data-tool=notes]');
   ok('notes empty state', (await p.textContent('#nt-hist')).includes('No handoff notes'));
   await p.click('.m-tabbar-item[data-tool=counter]');
-  await p.click('[data-cp=lots]'); await p.fill('#lotta', 'N-1\nN-2\nN-3'); await p.click('#savelist'); await p.click('[data-cp=count]');
+  await p.click('[data-cp=lots]'); await p.click('#lot-text-toggle'); await p.fill('#lotta', 'N-1\nN-2\nN-3'); await p.click('#savelist'); await p.click('[data-cp=count]');
   for (let i = 0; i < 5; i++) await p.tap('#add5');
   await p.tap('#add1'); await p.tap('#add1');
   await p.click('[data-cp=check]'); await p.click('input[data-id=pre-film]'); await p.click('input[data-id=post-sweep]');

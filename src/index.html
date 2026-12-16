@@ -68,13 +68,19 @@
       </div>
 
       <div class="m-panel m-scroll" id="cp-lots" role="tabpanel" hidden>
-        <p class="m-note">Enter lot numbers in the order you will run them, one per line. When a lot fills, the counter moves to the next. When the list runs out, it asks for the next lot. Tap a lot below to jump to it.</p>
+        <p class="m-note">Add lots in the order you will run them. When a lot fills, the counter moves to the next. When the list runs out, it asks for the next lot. Tap a lot to jump to it.</p>
         <div class="card">
-          <div class="field-group"><label class="field-label" for="lotta">Lot list</label>
+          <div class="field-group"><label class="field-label" for="lot-add">Add a lot</label>
+            <div class="m-addrow"><input class="input m-input grow" id="lot-add" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Lot number"><button class="btn btn-primary m-action" id="lot-add-btn"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add</button></div>
+          </div>
+        </div>
+        <div class="card m-list" id="lotlist"></div>
+        <button class="btn m-wide" id="lot-text-toggle" type="button">Edit the whole list as text</button>
+        <div class="card" id="lot-text" hidden>
+          <div class="field-group"><label class="field-label" for="lotta">Lot list, one per line (letters allowed)</label>
           <textarea class="textarea m-lot-text" id="lotta" spellcheck="false" autocapitalize="characters" placeholder="One lot number per line"></textarea></div>
           <button class="btn btn-primary m-wide" id="savelist">Save lot list</button>
         </div>
-        <div class="card m-list" id="lotlist"></div>
       </div>
 
       <div class="m-panel m-scroll" id="cp-log" role="tabpanel" hidden>
@@ -101,7 +107,7 @@
             <div class="field-group"><label class="field-label" for="s-tsz">Pallets per trailer</label><input class="input m-input" type="number" id="s-tsz" min="1" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-lsz">Pallets per lot</label><input class="input m-input" type="number" id="s-lsz" min="1" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-tr">Current trailer #</label><input class="input m-input" type="number" id="s-tr" min="1" inputmode="numeric"></div>
-            <div class="field-group"><label class="field-label" for="s-lot">Current lot</label><input class="input m-input" type="text" id="s-lot" autocomplete="off"></div>
+            <div class="field-group"><label class="field-label" for="s-lot">Current lot</label><input class="input m-input" type="text" inputmode="numeric" id="s-lot" autocomplete="off"></div>
             <div class="field-group"><label class="field-label" for="s-cnt">On this trailer now</label><input class="input m-input" type="number" id="s-cnt" min="0" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-used">Pallets done in this lot</label><input class="input m-input" type="number" id="s-used" min="0" inputmode="numeric"></div>
           </div>

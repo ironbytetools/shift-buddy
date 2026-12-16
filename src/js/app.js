@@ -162,7 +162,8 @@
       else if (u >= L.lsz) { cls += " done"; rs = icon("i-check", "sm") + "Done"; }
       else if (u > 0) rs = u + "/" + L.lsz + " loaded";
       if (!cur && l === nx) { cls += " nx"; rs = icon("i-caret-right", "sm") + (u > 0 ? "Next · " + u + "/" + L.lsz : "Next"); }
-      lh += '<button class="' + cls + '" data-i="' + i + '"><span class="m-lot-ix">' + (i + 1) + '</span><span class="m-lot-lb">' + esc(l) + '</span><span class="m-lot-rs">' + rs + "</span></button>";
+      var removable = !cur && u === 0 && l !== L.lotLabel;
+      lh += '<div class="m-lot-row"><button class="' + cls + '" data-i="' + i + '"><span class="m-lot-ix">' + (i + 1) + '</span><span class="m-lot-lb">' + esc(l) + '</span><span class="m-lot-rs">' + rs + "</span></button>" + (removable ? '<button class="btn btn-icon m-lot-x" data-rm="' + i + '" aria-label="Remove lot ' + esc(l) + '">' + icon("i-x") + "</button>" : "") + "</div>";
     });
     $("lotlist").innerHTML = lh;
     if (document.activeElement !== $("lotta")) $("lotta").value = L.lots.join("\n");
@@ -382,7 +383,7 @@
     $("ov-l1").textContent = o.l1;
     var i = $("ov-i");
     i.type = o.num1 ? "number" : "text";
-    i.setAttribute("inputmode", o.num1 ? "numeric" : "text");
+    i.setAttribute("inputmode", "numeric");
     i.placeholder = o.ph || "";
     i.value = o.v1;
     $("ov-w2").hidden = !o.l2;
@@ -626,7 +627,33 @@
       $("lotta").blur();
       save(); render(); toast(msg, "success"); buzz(15);
     };
+    function addLot() {
+      var inp = $("lot-add"), v = inp.value.trim();
+      if (!v) { inp.focus(); return; }
+      if (L.lots.indexOf(v) >= 0) { toast("Lot " + v + " is already in the list", "warning"); inp.select(); return; }
+      push();
+      var msg = M.saveList(L, L.lots.concat([v]).join("\n"));
+      inp.value = "";
+      save(); render(); buzz(12);
+      toast(msg === "Lot list saved" ? "Added lot " + v : msg, "success");
+      inp.focus();
+    }
+    $("lot-add-btn").onclick = addLot;
+    $("lot-add").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addLot(); } });
+    $("lot-text-toggle").onclick = function () {
+      var h = !$("lot-text").hidden;
+      $("lot-text").hidden = h;
+      $("lot-text-toggle").textContent = h ? "Edit the whole list as text" : "Hide text editor";
+      if (!h) $("lotta").value = L.lots.join("\n");
+    };
     $("lotlist").addEventListener("click", function (e) {
+      var rm = e.target.closest("[data-rm]");
+      if (rm) {
+        var lr = L.lots[parseInt(rm.dataset.rm, 10)];
+        if (lr == null) return;
+        push(); L.lots.splice(parseInt(rm.dataset.rm, 10), 1); save(); render(); toast("Removed lot " + lr + ". Undo on Count puts it back.", "info");
+        return;
+      }
       var b = e.target.closest("button.m-lot"); if (!b) return;
       var l = L.lots[parseInt(b.dataset.i, 10)];
       if (l == null || (l === L.lotLabel && !L.needLot)) return;
