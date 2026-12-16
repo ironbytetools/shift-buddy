@@ -20,3 +20,6 @@ Findings:
 - Swapped in gridiron-1.0.1.zip: all 8 MANIFEST entries OK, lint.py reports 0 problems.
 - Upgrade test: v0.1 served with a saved shift and an open trailer, then the files switched to v0.2. v0.1 kept running offline until Update was tapped. v0.2 then opened with the same data, also offline.
 - Run Gridiron lint as: python3 src/vendor/gridiron-1.0.1/lint.py src/vendor/gridiron-1.0.1
+
+## 2026-12-16, v0.6
+- Brad reported the installed app not filling the iPhone screen. Cause: the shell used height:100dvh, which iOS 26.0 and 26.1 standalone apps report short (fixed in iOS 26.2 per Framework7 and MacRumors reports). Fix: position:fixed; inset:0 on .m-shell. Verified in Chrome at three iPhone sizes, but not on the device itself. Brad to confirm.

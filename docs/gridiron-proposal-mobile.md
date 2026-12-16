@@ -4,7 +4,7 @@ Gridiron 1.0.1 targets desktop utility apps. The hub needs six phone patterns Gr
 
 | Pattern | Class | What it does |
 |---|---|---|
-| App shell | `.m-shell`, `.m-appbar`, `.m-main`, `.m-view` | Full-height column with safe-area padding for notch and home bar |
+| App shell | `.m-shell`, `.m-appbar`, `.m-main`, `.m-view` | Full-screen column pinned with `position: fixed; inset: 0` (not `100dvh`, which iOS 26.0 and 26.1 standalone apps report short), with safe-area padding on every edge |
 | Bottom tab bar | `.m-tabbar`, `.m-tabbar-item[aria-current=page]` | Thumb-reach tool switcher: icon plus text, accent top rule and selected fill |
 | Extra-large tap target | `.m-tap-xl` (+ `.warn`) | The +1 button: fills spare height, at least 3 × control height, display-2 numeral |
 | Phone action | `.m-action`, `.m-wide` | 1.5 × control height buttons for gloved, one-handed use |
