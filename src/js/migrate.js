@@ -1,7 +1,7 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
   var MAT = root.WSHMaterials || (typeof require !== "undefined" ? require("./materials.js") : null);
-  var SCHEMA = 3;
+  var SCHEMA = 4;
   var FORMAT = "warehouse-shift-hub-backup";
   var PROTO_FORMAT = "flaker-tracker-export";
   var PROTO_LIVE = "flaker-tracker-v1";
@@ -23,6 +23,7 @@
     var o = { trailer: num(t.trailer, 0), segs: segs, total: total, start: numOrNull(t.start), end: numOrNull(t.end), dur: numOrNull(t.dur), note: t.note ? String(t.note) : "" };
     if (Array.isArray(t.edits) && t.edits.length) o.edits = JSON.parse(JSON.stringify(t.edits));
     if (t.removedAt != null) o.removedAt = num(t.removedAt, null);
+    if (num(t.carried, 0) > 0) o.carried = num(t.carried, 0);
     return o;
   }
 
@@ -149,8 +150,26 @@
       b.materials = Array.isArray(b.materials) ? b.materials : [];
       b.schemaVersion = 3;
       return b;
+    },
+    3: function (b) {
+      b.inventories = Array.isArray(b.inventories) ? b.inventories : [];
+      b.schemaVersion = 4;
+      return b;
     }
   };
+
+  function normInventory(r) {
+    if (!isObj(r) || !r.id || !Array.isArray(r.counts)) return null;
+    var nn = function (x) { return x == null || x === "" || !isFinite(Number(x)) ? null : Number(x); };
+    var o = {
+      id: String(r.id), at: num(r.at, 0), kind: r.kind === "start" ? "start" : "check",
+      counts: r.counts.filter(isObj).map(function (c) { return { materialId: String(c.materialId || ""), name: String(c.name || ""), unit: String(c.unit || ""), min: nn(c.min), place: String(c.place || "warehouse"), warehouse: nn(c.warehouse), machine: nn(c.machine) }; }),
+      updatedAt: num(r.updatedAt, num(r.at, 0))
+    };
+    if (r.conflictOf) o.conflictOf = String(r.conflictOf);
+    if (r.importedAt) o.importedAt = num(r.importedAt, 0);
+    return o;
+  }
 
   function olderCopy(r, e) {
     var a = r.revs || [], b = e.revs || [];
@@ -163,7 +182,7 @@
     if (Array.isArray(obj)) {
       var sh = obj.map(fromPrototypeShift).filter(Boolean);
       if (!sh.length && obj.length) throw new Error("This file has a list, but none of it looks like saved shifts.");
-      return { kind: "prototype", live: null, shifts: sh, notes: [], materials: [], schemaVersion: 0 };
+      return { kind: "prototype", live: null, shifts: sh, notes: [], materials: [], inventories: [], schemaVersion: 0 };
     }
     if (!isObj(obj)) throw new Error("This file is not a backup the hub can read.");
     if (obj.format === FORMAT) {
@@ -177,6 +196,7 @@
         shifts: (Array.isArray(b.shifts) ? b.shifts : []).map(normShift).filter(Boolean),
         notes: Array.isArray(b.notes) ? b.notes.filter(function (n) { return isObj(n) && n.id; }) : [],
         materials: (Array.isArray(b.materials) ? b.materials : []).map(MAT.norm).filter(Boolean),
+        inventories: (Array.isArray(b.inventories) ? b.inventories : []).map(normInventory).filter(Boolean),
         schemaVersion: SCHEMA
       };
     }
@@ -191,6 +211,7 @@
       shifts: (Array.isArray(shifts) ? shifts : []).map(fromPrototypeShift).filter(Boolean),
       notes: [],
       materials: [],
+      inventories: [],
       schemaVersion: 0
     };
   }
@@ -247,7 +268,7 @@
     return r;
   }
 
-  function buildBackup(meta, live, shifts, notes, now, appVersion, materials) {
+  function buildBackup(meta, live, shifts, notes, now, appVersion, materials, inventories) {
     return {
       format: FORMAT,
       schemaVersion: SCHEMA,
@@ -257,14 +278,15 @@
       live: live,
       shifts: shifts,
       notes: notes,
-      materials: materials || []
+      materials: materials || [],
+      inventories: inventories || []
     };
   }
 
   var X = {
     SCHEMA: SCHEMA, FORMAT: FORMAT, PROTO_FORMAT: PROTO_FORMAT, PROTO_LIVE: PROTO_LIVE, PROTO_SHIFTS: PROTO_SHIFTS,
     MIGRATIONS: MIGRATIONS, fromPrototypeLive: fromPrototypeLive, fromPrototypeShift: fromPrototypeShift,
-    normLive: normLive, normShift: normShift, readIncoming: readIncoming, planMerge: planMerge,
+    normLive: normLive, normShift: normShift, normInventory: normInventory, readIncoming: readIncoming, planMerge: planMerge,
     liveRecord: liveRecord, buildBackup: buildBackup, canon: canon, hash: hash, contentKey: contentKey
   };
   root.WSHMigrate = X;

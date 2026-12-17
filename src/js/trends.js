@@ -16,12 +16,12 @@
   }
 
   function full(sh) {
-    return timed(sh).filter(function (t) { return t.total >= sh.tsz && t.note !== "closed early"; });
+    return timed(sh).filter(function (t) { return t.total >= sh.tsz && t.note !== "closed early" && !t.carried; });
   }
 
   function shiftStats(sh) {
     var tt = timed(sh), sd = 0, sp = 0;
-    tt.forEach(function (t) { sd += t.dur; sp += t.total; });
+    tt.forEach(function (t) { sd += t.dur; sp += M.own(t); });
     var ft = full(sh), fd = 0;
     ft.forEach(function (t) { fd += t.dur; });
     var pre = M.checkCount(sh.checks && sh.checks.pre, M.PRE), post = M.checkCount(sh.checks && sh.checks.post, M.POST);

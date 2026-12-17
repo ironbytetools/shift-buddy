@@ -7,13 +7,13 @@ A phone web app (PWA) with three tools on one local database: Trailer Counter, T
 - Offline-first: open, count, save and view history with no connection.
 - All data on the phone (IndexedDB plus a synchronous localStorage mirror of the live shift). No server, no account.
 - Never overwrite: shifts are archived, not deleted. Discard archives. Import only adds.
-- Versioned schema (now v3) with migrations, tested against real prototype data.
+- Versioned schema (now v4) with migrations, tested against real prototype data.
 - One-file JSON backup and restore that merges, plus CSV export of shifts. Backup reminder.
 - App version shown. Updates wait for a tap and never touch data.
 - Public repo: no real company, lot or employee data in code or fixtures.
 - Gridiron 1.0.1 design system, dark default, spacious density, bottom tab bar.
 
-## Data model (schema v3)
+## Data model (schema v4)
 IndexedDB `warehouse-shift-hub`, stores:
 - `meta` {key, value}: schemaVersion, createdAt, lastVersion, lastBackupAt, importedLive, legacyChecked.
 - `live` {key: "live", state, updatedAt}: the shift in progress.
@@ -21,6 +21,8 @@ IndexedDB `warehouse-shift-hub`, stores:
 - `notes`: reserved for Handoff Notes.
 - `snapshots`: import log, and pre-migration snapshots in later versions.
 - `materials` {id, name, unit, min, place (warehouse, machine, both), order, createdAt, updatedAt, archivedAt, edits[], revs[]}: added in IndexedDB version 2 (schema v3). Archive instead of delete; edits keep the old values.
+- `inventories` {id, at, kind (start or check), counts[{materialId, name, unit, min, place, warehouse, machine}], updatedAt}: IndexedDB version 3 (schema v4). Counts copy the material's name and minimum at the time, so later edits don't rewrite history.
+- Trailers may carry `carried`: pallets already on the trailer from an earlier shift. They count toward the trailer's total but not toward this shift's pallets, pallets per hour or full-trailer times. Live state has `carried` for the open trailer.
 
 Live state: tsz, lsz, trailer, lotLabel, used, cnt, segs[{lot, from, n}], tStart, shiftStart, needLot, lots[], lotUsed{}, log[] (oldest first), removed[] (trailers taken out, kept with removedAt), checks {pre:{id:true}, post:{id:true}}.
 
@@ -37,6 +39,9 @@ Log → tap any trailer (this shift or a saved shift) to expand it inline (v0.10
 
 ## Home and Shift Tools (v0.11)
 Home is the first tab: weekday and date, a status card (shift in progress with totals, or the last saved shift), a big Start shift or Continue shift button, and tiles for Shift log (this shift) and Previous shift (newest saved shift, opened expanded). Start shift opens Shift Tools: Lot and trailer tracker, Take inventory (v0.12), Trailer projections (disabled until the weight chart arrives). The app opens on Home when no shift is running, on the counter mid-shift, and on Notes when a handoff note is unread.
+
+## Start of shift (v0.12)
+Start shift on Home runs two skippable steps. 1: Take inventory: a box per place (warehouse, machine or both) for each active material; blank means not counted. Saving shows order suggestions (total below minimum, with how many short), what's fine, and what wasn't counted, plus Copy order list. 2: Trailer already loaded?: Nothing loaded starts the shift (shiftStart set now). Yes asks trailer #, lot rows (lot, pallets, optional first sticker) and the next sticker for the last lot, then opens the counter on that trailer with those pallets marked carried. Take inventory is also a Shift Tools tile for a count at any time.
 
 ## Materials (v0.10)
 Setup → Materials: add, edit, archive and restore. Each material has a name, unit, minimum on hand and where it is kept. A starter list (pallets, stretch wrap, film, top sheets, bottom sheets) is offered when the list is empty. Inventory counts and order suggestions are not built yet.

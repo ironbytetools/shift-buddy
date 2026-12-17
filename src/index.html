@@ -34,6 +34,7 @@
         <div class="card m-home-status" id="home-status"></div>
         <button class="btn btn-primary m-home-go" id="home-start"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="home-start-t">Start shift</span></button>
         <div class="m-tiles">
+          <button class="btn m-tile m-tile-wide" id="home-tools-btn"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-sidebar-simple"/></svg><b>Shift tools</b><span>Tracker, inventory, projections</span></button>
           <button class="btn m-tile" id="home-log"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-columns"/></svg><b>Shift log</b><span>This shift's trailers</span></button>
           <button class="btn m-tile" id="home-prev"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-calendar-blank"/></svg><b>Previous shift</b><span id="home-prev-s"></span></button>
         </div>
@@ -43,8 +44,39 @@
         <h2 class="m-h">Shift tools</h2>
         <div class="m-tiles m-tiles-1">
           <button class="btn m-tile" id="tool-go-counter"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg><b>Lot and trailer tracker</b><span>Count pallets, lots and trailers</span></button>
-          <button class="btn m-tile" id="tool-go-inv" disabled><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Take inventory</b><span id="tool-inv-s">Coming in the next update</span></button>
+          <button class="btn m-tile" id="tool-go-inv"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Take inventory</b><span id="tool-inv-s"></span></button>
           <button class="btn m-tile" id="tool-go-proj" disabled><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-graph"/></svg><b>Trailer projections</b><span>Waiting on the pallet weight chart</span></button>
+        </div>
+      </div>
+      <div class="m-home" id="home-inv" hidden>
+        <button class="btn m-back" data-home="back"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-left"/></svg><span class="m-back-t">Back</span></button>
+        <div class="m-step" id="inv-step"></div>
+        <h2 class="m-h">Take inventory</h2>
+        <p class="m-note">Count what's on hand. Leave a box blank to skip that item.</p>
+        <div id="inv-list"></div>
+        <button class="btn btn-primary m-wide m-action" id="inv-save"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-check"/></svg>Save count</button>
+        <button class="btn m-wide" id="inv-skip">Skip inventory</button>
+      </div>
+      <div class="m-home" id="home-invdone" hidden>
+        <div class="m-step" id="invd-step"></div>
+        <h2 class="m-h">Order suggestions</h2>
+        <div id="inv-sum"></div>
+        <button class="btn m-wide" id="inv-copy"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-copy"/></svg>Copy order list</button>
+        <button class="btn btn-primary m-wide m-action" id="inv-next">Next</button>
+      </div>
+      <div class="m-home" id="home-loaded" hidden>
+        <button class="btn m-back" data-home="back"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-left"/></svg><span class="m-back-t">Back</span></button>
+        <div class="m-step" id="ld-step"></div>
+        <h2 class="m-h">Trailer already loaded?</h2>
+        <p class="m-note">If the last shift left a trailer partly loaded, enter what's on it. Counting picks up from there, and those pallets don't count toward your shift.</p>
+        <button class="btn btn-primary m-wide m-action" id="ld-none"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Nothing loaded, start counting</button>
+        <button class="btn m-wide m-action" id="ld-yes"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Yes, enter what's on it</button>
+        <div class="card" id="ld-form" hidden>
+          <div class="field-group"><label class="field-label" for="ld-tr">Trailer #</label><input class="input m-input" id="ld-tr" type="number" inputmode="numeric" min="1"></div>
+          <div id="ld-segs"></div>
+          <button class="btn m-wide" type="button" id="ld-addseg"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add a lot row</button>
+          <div class="field-group"><label class="field-label" for="ld-next">Next pallet sticker for the last lot</label><input class="input m-input" id="ld-next" type="number" inputmode="numeric" min="1" placeholder="Worked out from the rows"></div>
+          <button class="btn btn-primary m-wide m-action" id="ld-go"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Start counting</button>
         </div>
       </div>
     </section>

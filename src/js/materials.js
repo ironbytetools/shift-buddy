@@ -81,11 +81,34 @@
     return o;
   }
 
+  function total(c) {
+    if (c.warehouse == null && c.machine == null) return null;
+    return (c.warehouse || 0) + (c.machine || 0);
+  }
+
+  function suggest(counts) {
+    var order = [], ok = [], skipped = [];
+    counts.forEach(function (c) {
+      var have = total(c);
+      if (have == null) { skipped.push(c); return; }
+      if (c.min != null && have < c.min) order.push({ name: c.name, unit: c.unit, have: have, min: c.min, short: c.min - have });
+      else ok.push({ name: c.name, unit: c.unit, have: have, min: c.min });
+    });
+    return { order: order, ok: ok, skipped: skipped };
+  }
+
+  function orderText(s, when) {
+    var lines = ["Materials to order (" + when + ")"];
+    s.order.forEach(function (o) { lines.push("- " + o.name + ": need " + o.short + (o.unit ? " " + o.unit : "") + " (have " + o.have + ", minimum " + o.min + ")"); });
+    if (!s.order.length) lines.push("Nothing below minimum.");
+    return lines.join("\n");
+  }
+
   function sorted(list, archived) {
     return list.filter(function (m) { return archived ? !!m.archivedAt : !m.archivedAt; }).sort(function (a, b) { return (a.order - b.order) || a.name.localeCompare(b.name); });
   }
 
-  var MAT = { PLACES: PLACES, STARTER: STARTER, placeLabel: placeLabel, clean: clean, create: create, edit: edit, setArchived: setArchived, norm: normFull, sorted: sorted };
+  var MAT = { PLACES: PLACES, STARTER: STARTER, placeLabel: placeLabel, total: total, suggest: suggest, orderText: orderText, clean: clean, create: create, edit: edit, setArchived: setArchived, norm: normFull, sorted: sorted };
   root.WSHMaterials = MAT;
   if (typeof module !== "undefined" && module.exports) module.exports = MAT;
 })(typeof self !== "undefined" ? self : this);

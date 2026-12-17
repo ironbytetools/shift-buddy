@@ -33,17 +33,17 @@ test('materials ride in backups; schema 2 backups migrate; older copies merge as
   const a = MAT.create({ name: 'Pallets', unit: 'pallets', min: 40 }, [], 10).material;
   const b2 = { format: X.FORMAT, schemaVersion: 2, live: null, shifts: [], notes: [] };
   const inc2 = X.readIncoming(b2);
-  assert.equal(inc2.schemaVersion, 3); assert.deepEqual(inc2.materials, []);
+  assert.equal(inc2.schemaVersion, X.SCHEMA); assert.deepEqual(inc2.materials, []);
   const edited = MAT.edit(a, { name: 'Pallets', unit: 'pallets', min: 60 }, [a], 20).material;
   const bk = JSON.parse(JSON.stringify(X.buildBackup({}, null, [], [], 30, '0.10', [a])));
-  assert.equal(bk.schemaVersion, 3);
+  assert.equal(bk.schemaVersion, X.SCHEMA);
   const inc = X.readIncoming(bk);
   assert.equal(inc.materials[0].name, 'Pallets');
   let plan = X.planMerge([edited], inc.materials, 40, ['order']);
   assert.equal(plan.add.length, 0, 'older copy of an edited material adds nothing');
   plan = X.planMerge([], inc.materials, 40, ['order']);
   assert.equal(plan.add.length, 1);
-  assert.throws(() => X.readIncoming({ format: X.FORMAT, schemaVersion: 4 }), /newer version/);
+  assert.throws(() => X.readIncoming({ format: X.FORMAT, schemaVersion: X.SCHEMA + 1 }), /newer version/);
 });
 
 test('IndexedDB upgrade from version 1 adds the materials store and keeps shifts', async () => {

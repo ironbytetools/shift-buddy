@@ -17,8 +17,8 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('home shows the date and no shift in progress', (await p.textContent('#home-date')).length > 5 && (await p.textContent('#home-status')).includes('No shift in progress') && (await p.textContent('#home-start-t')) === 'Start shift');
   ok('previous shift disabled with no saved shifts', await p.isDisabled('#home-prev'));
   await p.screenshot({ path: SHOTS + '/h1-home.png' });
-  await p.click('#home-start');
-  ok('Start opens Shift Tools with tracker, inventory and projections', await p.isVisible('#home-tools') && (await p.textContent('#home-tools')).includes('Trailer projections'));
+  await p.click('#home-tools-btn');
+  ok('Shift tools tile opens Shift Tools with tracker, inventory and projections', await p.isVisible('#home-tools') && (await p.textContent('#home-tools')).includes('Trailer projections'));
   ok('projections waits on the weight chart', await p.isDisabled('#tool-go-proj'));
   await p.screenshot({ path: SHOTS + '/h2-tools.png' });
   await p.click('#tool-go-counter');

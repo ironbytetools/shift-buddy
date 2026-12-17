@@ -34,6 +34,7 @@
       lotUsed: {},
       log: [],
       removed: [],
+      carried: 0,
       checks: { pre: {}, post: {} }
     };
   }
@@ -83,7 +84,11 @@
   }
 
   function finish(L, now, note) {
-    L.log.push({ trailer: L.trailer, segs: L.segs, total: L.cnt, start: L.tStart, end: now, dur: L.tStart ? now - L.tStart : null, note: note || "" });
+    var t = { trailer: L.trailer, segs: L.segs, total: L.cnt, start: L.tStart, end: now, dur: L.tStart ? now - L.tStart : null, note: note || "" };
+    var c = Math.min(L.carried || 0, L.cnt);
+    if (c > 0) t.carried = c;
+    L.log.push(t);
+    L.carried = 0;
     L.trailer++;
     L.cnt = 0;
     L.segs = [];
@@ -171,9 +176,38 @@
     L.cnt = cnt;
   }
 
+  function own(t) { return Math.max(0, t.total - (t.carried || 0)); }
+
+  function shiftPallets(L) { return stats(L.log).tot + Math.max(0, L.cnt - Math.min(L.carried || 0, L.cnt)); }
+
+  function startLoaded(L, v, now) {
+    var segs = cleanSegs(v.segs || []);
+    if (!segs.length) return { error: "Enter at least one lot with pallets on the trailer." };
+    if (segs.some(function (s) { return !s.lot; })) return { error: "Every row needs a lot number." };
+    var n = sumSegs(segs);
+    if (n >= L.tsz) return { error: "That is " + n + " pallets. A trailer holds " + L.tsz + ", so it is already full." };
+    var last = segs[segs.length - 1];
+    var next = Math.floor(Number(v.next));
+    if (!isFinite(next) || next < 1) next = last.from != null ? last.from + last.n : 1;
+    if (next > L.lsz) return { error: "The next sticker can't be above " + L.lsz + ", the pallets per lot." };
+    var tr = Math.floor(Number(v.trailer));
+    if (isFinite(tr) && tr >= 1) L.trailer = tr;
+    L.segs = segs;
+    L.cnt = n;
+    L.carried = n;
+    L.tStart = now;
+    if (!L.shiftStart) L.shiftStart = now;
+    if (L.lots.indexOf(last.lot) < 0) L.lots.unshift(last.lot);
+    L.lotLabel = last.lot;
+    L.used = clamp(next - 1, 0, L.lsz - 1);
+    L.lotUsed[last.lot] = L.used;
+    L.needLot = false;
+    return { ok: true, pallets: n };
+  }
+
   function stats(log) {
     var tot = 0, sd = 0, sp = 0, k = 0;
-    log.forEach(function (t) { tot += t.total; if (t.dur) { sd += t.dur; sp += t.total; k++; } });
+    log.forEach(function (t) { tot += own(t); if (t.dur) { sd += t.dur; sp += own(t); k++; } });
     var lastT = log.length ? log[log.length - 1] : null;
     return { tot: tot, sd: sd, avg: k ? sd / k : null, pph: sd ? sp / (sd / 3600000) : null, last: lastT && lastT.dur ? lastT.dur : null };
   }
@@ -195,12 +229,12 @@
       tsz: L.tsz,
       lsz: L.lsz,
       trailers: JSON.parse(JSON.stringify(L.log)),
-      open: L.cnt > 0 ? { trailer: L.trailer, cnt: L.cnt, segs: JSON.parse(JSON.stringify(L.segs)), start: L.tStart } : null,
+      open: L.cnt > 0 ? { trailer: L.trailer, cnt: L.cnt, segs: JSON.parse(JSON.stringify(L.segs)), start: L.tStart, carried: Math.min(L.carried || 0, L.cnt) } : null,
       lots: L.lots.slice(),
       lotUsed: Object.assign({}, L.lotUsed),
       removed: JSON.parse(JSON.stringify(L.removed || [])),
       checks: { pre: Object.assign({}, L.checks.pre), post: Object.assign({}, L.checks.post) },
-      pallets: st.tot + L.cnt,
+      pallets: shiftPallets(L),
       avgMs: st.avg,
       status: status,
       archivedAt: status === "discarded" ? now : null,
@@ -275,7 +309,7 @@
 
   function refreshShift(sh, now) {
     var st = stats(sh.trailers);
-    sh.pallets = st.tot + (sh.open ? sh.open.cnt : 0);
+    sh.pallets = st.tot + (sh.open ? Math.max(0, sh.open.cnt - (sh.open.carried || 0)) : 0);
     sh.avgMs = st.avg;
     sh.revs = (sh.revs || []).concat([now]);
     sh.updatedAt = now;
@@ -331,7 +365,7 @@
     PRE: PRE, POST: POST, fresh: fresh, clamp: clamp, nextLabel: nextLabel, lotDone: lotDone, peekNext: peekNext,
     switchLot: switchLot, renameLot: renameLot, finish: finish, add: add, closeTrailer: closeTrailer,
     parseList: parseList, saveList: saveList, applySetup: applySetup, stats: stats, snapshot: snapshot,
-    isEmpty: isEmpty, sumSegs: sumSegs, pallets: pallets, trailerMap: trailerMap, cleanSegs: cleanSegs, editTrailer: editTrailer,
+    isEmpty: isEmpty, own: own, shiftPallets: shiftPallets, startLoaded: startLoaded, sumSegs: sumSegs, pallets: pallets, trailerMap: trailerMap, cleanSegs: cleanSegs, editTrailer: editTrailer,
     removeTrailer: removeTrailer, restoreTrailer: restoreTrailer, refreshShift: refreshShift, newId: newId, toRecord: toRecord, rng: rng, fmt: fmt, checkCount: checkCount, csv: csv, ymd: ymd
   };
   root.WSHModel = M;

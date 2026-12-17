@@ -1,7 +1,7 @@
 (function (root) {
   var NAME = "warehouse-shift-hub";
-  var IDB_VERSION = 2;
-  var STORES = ["meta", "live", "shifts", "notes", "snapshots", "materials"];
+  var IDB_VERSION = 3;
+  var STORES = ["meta", "live", "shifts", "notes", "snapshots", "materials", "inventories"];
 
   function req(r) {
     return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; });
@@ -25,6 +25,7 @@
       db.createObjectStore("snapshots", { keyPath: "id" });
     }
     if (oldVersion < 2) db.createObjectStore("materials", { keyPath: "id" });
+    if (oldVersion < 3) db.createObjectStore("inventories", { keyPath: "id" });
   }
 
   function DB(idb) { this.idb = idb; }
@@ -105,23 +106,24 @@
   };
 
   DB.prototype.applyImport = function (plan, adoptLive, now, snapshot) {
-    var stores = ["shifts", "notes", "snapshots", "materials"];
+    var stores = ["shifts", "notes", "snapshots", "materials", "inventories"];
     if (adoptLive) stores.push("live");
     var tx = this.idb.transaction(stores, "readwrite");
     if (snapshot) tx.objectStore("snapshots").put(snapshot);
     plan.shifts.forEach(function (r) { tx.objectStore("shifts").add(r); });
     plan.notes.forEach(function (n) { tx.objectStore("notes").add(n); });
     (plan.materials || []).forEach(function (m) { tx.objectStore("materials").add(m); });
+    (plan.inventories || []).forEach(function (r) { tx.objectStore("inventories").add(r); });
     if (adoptLive) tx.objectStore("live").put({ key: "live", state: adoptLive, updatedAt: now });
     return done(tx);
   };
 
   DB.prototype.exportAll = function () {
     var self = this;
-    return Promise.all([self.all("meta"), self.getLive(), self.all("shifts"), self.all("notes"), self.all("materials")]).then(function (r) {
+    return Promise.all([self.all("meta"), self.getLive(), self.all("shifts"), self.all("notes"), self.all("materials"), self.all("inventories")]).then(function (r) {
       var meta = {};
       r[0].forEach(function (m) { meta[m.key] = m.value; });
-      return { meta: meta, live: r[1], shifts: r[2], notes: r[3], materials: r[4] };
+      return { meta: meta, live: r[1], shifts: r[2], notes: r[3], materials: r[4], inventories: r[5] };
     });
   };
 

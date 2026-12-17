@@ -22,7 +22,7 @@
       needLot: !!L.needLot,
       queue: queue,
       unchecked: { pre: unchecked(L.checks.pre, M.PRE), post: unchecked(L.checks.post, M.POST) },
-      pallets: M.stats(L.log).tot + L.cnt,
+      pallets: M.shiftPallets(L),
       trailers: L.log.length
     };
   }

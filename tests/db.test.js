@@ -55,8 +55,8 @@ test('import applies a merge plan and adopts live only when given', async () => 
   assert.equal((await db2.getLive()).cnt, 12);
 });
 
-test('schema stores exist at IDB version 2', async () => {
+test('schema stores exist at IDB version 3', async () => {
   const db = await open();
-  assert.deepEqual([...db.idb.objectStoreNames].sort(), ['live', 'materials', 'meta', 'notes', 'shifts', 'snapshots']);
-  assert.equal(db.idb.version, 2);
+  assert.deepEqual([...db.idb.objectStoreNames].sort(), ['inventories', 'live', 'materials', 'meta', 'notes', 'shifts', 'snapshots']);
+  assert.equal(db.idb.version, 3);
 });
