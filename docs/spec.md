@@ -7,13 +7,13 @@ A phone web app (PWA) with three tools on one local database: Trailer Counter, T
 - Offline-first: open, count, save and view history with no connection.
 - All data on the phone (IndexedDB plus a synchronous localStorage mirror of the live shift). No server, no account.
 - Never overwrite: shifts are archived, not deleted. Discard archives. Import only adds.
-- Versioned schema (now v1) with migrations, tested against real prototype data.
+- Versioned schema (now v2) with migrations, tested against real prototype data.
 - One-file JSON backup and restore that merges, plus CSV export of shifts. Backup reminder.
 - App version shown. Updates wait for a tap and never touch data.
 - Public repo: no real company, lot or employee data in code or fixtures.
 - Gridiron 1.0.1 design system, dark default, spacious density, bottom tab bar.
 
-## Data model (schema v1)
+## Data model (schema v2)
 IndexedDB `warehouse-shift-hub`, stores:
 - `meta` {key, value}: schemaVersion, createdAt, lastVersion, lastBackupAt, importedLive, legacyChecked.
 - `live` {key: "live", state, updatedAt}: the shift in progress.
@@ -21,11 +21,18 @@ IndexedDB `warehouse-shift-hub`, stores:
 - `notes`: reserved for Handoff Notes.
 - `snapshots`: import log, and pre-migration snapshots in later versions.
 
-Live state: tsz, lsz, trailer, lotLabel, used, cnt, segs[{lot, from, n}], tStart, shiftStart, needLot, lots[], lotUsed{}, log[] (oldest first), checks {pre:{id:true}, post:{id:true}}.
+Live state: tsz, lsz, trailer, lotLabel, used, cnt, segs[{lot, from, n}], tStart, shiftStart, needLot, lots[], lotUsed{}, log[] (oldest first), removed[] (trailers taken out, kept with removedAt), checks {pre:{id:true}, post:{id:true}}.
 
-Shift record: id, startedAt, endedAt, tsz, lsz, trailers[] (oldest first), open (unfinished trailer or null), lots, lotUsed, checks, pallets, avgMs, status (saved, discarded, imported-live), archivedAt, source (hub, prototype), updatedAt, plus importedAt and conflictOf when imported.
+Shift record: id, startedAt, endedAt, tsz, lsz, trailers[] (oldest first), open (unfinished trailer or null), lots, lotUsed, checks, pallets, avgMs, status (saved, discarded, imported-live), archivedAt, source (hub, prototype), updatedAt, plus importedAt and conflictOf when imported. Schema v2 adds removed[] and revs[] (one timestamp per change to a saved shift).
+
+Trailer: trailer, segs, total, start, end, dur, note, plus edits[] ({at, kind: edit, removed or restored, before}) and removedAt when set. An edit never replaces history: the previous version goes into edits[].before.
+
+Schema 1 to 2 migration adds empty removed[] and revs[]. Merge treats an incoming shift whose revs are a strict prefix of the local revs as an older copy and adds nothing; any other difference becomes a conflict copy as before.
 
 Changes from the prototype: trailer lists are oldest first; checklists keyed by item id instead of position; delete and discard are archive actions; no cloud sync.
+
+## Trailer edits and pallet map (v0.9)
+Log → tap any trailer (this shift or a saved shift) to open its pallet map: 2 across, front (nose) at the top, rows numbered from the front, each slot showing sticker number and lot. Load order assumed: pallets 1 and 2 side by side at the nose, then pairs toward the doors. Finished trailers can be edited (trailer number, lot rows with first sticker and count, note) or removed. Removed trailers leave totals, times, Trends and CSV, stay listed under Removed trailers, and can be restored. Edits to the shift in progress don't move the counter's current lot or sticker. The open trailer's map is view only.
 
 ## Trailer Counter (v0.1)
 Full port of the prototype: +1 showing the next sticker, +5, Undo, Next lot, Done trailer; lots that fill across trailer boundaries; ordered lot list that blocks counting and asks for the next lot when it runs out; jump to any lot; editable trailer and lot; live timer, last, average and pallets per hour; pre-shift and post-shift checklists; End shift, Discard, Past shifts, CSV export.

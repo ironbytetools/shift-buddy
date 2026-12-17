@@ -1,11 +1,11 @@
 {
   "name": "shift-buddy",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.js",
     "lint": "python3 tests/lint-tokens.py src && python3 src/vendor/gridiron-1.0.1/lint.py src/vendor/gridiron-1.0.1",
-    "e2e": "node tests/browser/e2e.js && node tests/browser/trends-e2e.js && node tests/browser/notes-e2e.js"
+    "e2e": "node tests/browser/e2e.js && node tests/browser/trends-e2e.js && node tests/browser/notes-e2e.js && node tests/browser/trailers-e2e.js"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.0.0",

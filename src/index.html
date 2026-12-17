@@ -45,8 +45,8 @@
           <div class="m-stat"><b id="pph">–</b><span>Pallets/hr</span></div>
         </div>
         <div class="m-chips">
-          <button class="m-chip" id="trbtn"><small>Trailer</small><b id="trn">1</b><em id="trsub"></em></button>
-          <button class="m-chip" id="lotbtn"><small>Lot</small><b id="lotn">1</b><em id="lotsub"></em><em id="lotsub2"></em></button>
+          <button class="m-chip" id="trbtn"><small><span>Trailer</span><span class="m-chip-hint">Tap to edit</span></small><b id="trn">1</b><em id="trsub"></em></button>
+          <button class="m-chip" id="lotbtn"><small><span>Current Lot</span><span class="m-chip-hint">Tap to edit</span></small><b id="lotn">1</b><em id="lotsub"></em><em id="lotsub2"></em></button>
         </div>
         <div class="m-prog">
           <div class="m-prog-head"><div class="m-prog-n"><span id="cnt">0</span><small> / <span id="tsz">20</span></small></div><div class="m-prog-togo" id="togo"></div></div>
@@ -90,7 +90,10 @@
         </div>
         <div id="lm-this">
           <div class="card m-sum"><div><b id="g-tr">0</b><span>Trailers</span></div><div><b id="g-pal">0</b><span>Pallets</span></div><div><b id="g-avg">–</b><span>Avg time</span></div></div>
+          <p class="m-note">Tap a trailer to see its pallet map or edit it.</p>
           <div class="card m-list" id="loglist"></div>
+          <button class="btn m-wide" id="rm-toggle" hidden></button>
+          <div class="card m-list" id="rmlist" hidden></div>
         </div>
         <div id="lm-past" hidden>
           <div class="m-row-end"><button class="btn" id="exall"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Export shifts (CSV)</button></div>
@@ -216,6 +219,14 @@
       <div class="field-group" id="ov-w2"><label class="field-label" id="ov-l2" for="ov-j"></label><input class="input m-input m-input-xl" id="ov-j" type="number" inputmode="numeric" enterkeyhint="done"></div>
     </div>
     <div class="dialog-foot"><button class="btn m-action" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary m-action grow" value="ok" id="ov-s">Save</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg dlg-sm m-dialog dlg-dismiss" id="dlg-trailer" aria-labelledby="td-t">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="td-t"></h2></div>
+    <div class="dialog-body" id="td-b"></div>
+    <div class="dialog-foot" id="td-f"></div>
   </form>
 </dialog>
 

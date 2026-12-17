@@ -3,7 +3,7 @@
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
-  var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false;
+  var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null;
   var trRange = "30", charts = {};
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
@@ -64,6 +64,25 @@
     return segs.map(function (s) { var r = M.rng(s); return "Lot " + esc(s.lot) + ": " + (r ? r + " (" + s.n + ")" : s.n); }).join("  ·  ");
   }
 
+  function tapRow(t, ref, side) {
+    var ed = (t.edits || []).some(function (e) { return e.kind === "edit"; });
+    return '<button class="m-li m-li-tap" data-tv="' + esc(ref) + '"><div class="m-li-main"><b>Trailer ' + t.trailer + (ed ? ' <span class="m-tag">Edited</span>' : "") + '</b><div class="m-muted">' + segText(t.segs) + '</div></div><div class="m-li-side">' + side + '</div><span class="m-li-go">' + icon("i-caret-right") + "</span></button>";
+  }
+
+  function doneSide(t, withClock) {
+    return "<b>" + M.fmt(t.dur) + '</b><div class="m-muted">' + t.total + " pallets" + (t.note ? " · " + esc(t.note) : "") + "</div>" + (withClock && t.end ? '<div class="m-muted">' + clock(t.end) + "</div>" : "");
+  }
+
+  function openSide(cnt, label) {
+    return "<b>" + label + '</b><div class="m-muted">' + cnt + " pallets</div>";
+  }
+
+  function removedRows(list, src) {
+    return list.map(function (t, i) {
+      return '<div class="m-li m-li-rm"><div class="m-li-main"><b>Trailer ' + t.trailer + '</b><div class="m-muted">' + t.total + " pallets · removed " + (t.removedAt ? dayLabel(t.removedAt) + " " + clock(t.removedAt) : "") + '</div></div><button class="btn m-action" data-trs="' + esc(src + "|" + i) + '">' + icon("i-arrow-u-up-left") + "Restore</button></div>";
+    }).join("");
+  }
+
   function trailerRow(t, extra) {
     return '<div class="m-li"><div class="m-li-main"><b>Trailer ' + t.trailer + '</b><div class="m-muted">' + segText(t.segs) + '</div></div><div class="m-li-side"><b>' + M.fmt(t.dur) + '</b><div class="m-muted">' + t.total + " pallets" + (t.note ? " · " + esc(t.note) : "") + "</div>" + (extra || "") + "</div></div>";
   }
@@ -83,8 +102,10 @@
     if (b) h += '<div class="m-shift-badges">' + b + "</div>";
     if (open) {
       h += '<div class="m-shift-dt">';
-      sh.trailers.slice().reverse().forEach(function (t) { h += trailerRow(t); });
-      if (sh.open) h += '<div class="m-li"><div class="m-li-main"><b>Trailer ' + sh.open.trailer + '</b><div class="m-muted">' + segText(sh.open.segs) + '</div></div><div class="m-li-side"><b>open</b><div class="m-muted">' + sh.open.cnt + " pallets · unfinished</div></div></div>";
+      h += '<p class="m-muted m-hint">Tap a trailer to see its pallet map or edit it.</p>';
+      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs }, sh.id + "|open", openSide(sh.open.cnt, "unfinished"));
+      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, doneSide(sh.trailers[ti]));
+      if ((sh.removed || []).length) h += '<p class="m-muted m-hint">Removed trailers (not counted)</p>' + removedRows(sh.removed, sh.id);
       var lp = (sh.lots || []).filter(function (l) { return (sh.lotUsed || {})[l] > 0; }).map(function (l) { return esc(l) + " (" + sh.lotUsed[l] + ")"; });
       if (lp.length) h += '<p class="m-muted">Lots run: ' + lp.join("  ·  ") + "</p>";
       h += '<p class="m-muted">Checklist: pre ' + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  post " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</p>";
@@ -138,9 +159,16 @@
     $("g-pal").textContent = st.tot + L.cnt;
     $("g-avg").textContent = M.fmt(st.avg);
     var h = "";
-    if (!L.log.length) h = '<div class="m-empty">No finished trailers yet</div>';
-    L.log.slice().reverse().forEach(function (t) { h += trailerRow(t, t.end ? '<div class="m-muted">' + clock(t.end) + "</div>" : ""); });
+    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs }, "live|open", openSide(L.cnt, "loading"));
+    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, doneSide(L.log[li], true));
+    if (!h) h = '<div class="m-empty">No trailers yet</div>';
     $("loglist").innerHTML = h;
+    var rmn = (L.removed || []).length;
+    $("rm-toggle").hidden = !rmn;
+    $("rm-toggle").innerHTML = icon("i-folder") + (showRm ? "Hide removed trailers" : "Removed trailers (" + rmn + ")");
+    $("rmlist").hidden = !showRm || !rmn;
+    $("rmlist").innerHTML = showRm && rmn ? removedRows(L.removed, "live") : "";
+    if (td && $("dlg-trailer").open && td.mode === "view") renderTd();
     $("lm-this").hidden = logMode !== "this";
     $("lm-past").hidden = logMode !== "past";
     document.querySelectorAll("[data-lm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lm === logMode)); });
@@ -392,6 +420,152 @@
     $("ov-s").textContent = o.ok || "Save";
     window.DSPanel.open($("dlg-edit"), { opener: document.activeElement });
     setTimeout(function () { i.focus(); i.select(); }, 60);
+  }
+
+  function splitRef(ref) {
+    var k = ref.lastIndexOf("|");
+    return { src: ref.slice(0, k), i: ref.slice(k + 1) };
+  }
+
+  function findShift(id) { return shifts.filter(function (s) { return s.id === id; })[0] || null; }
+
+  function tdGet() {
+    if (!td) return null;
+    if (td.src === "live") {
+      if (td.i === "open") return L.cnt > 0 ? { t: { trailer: L.trailer, segs: L.segs, total: L.cnt, start: L.tStart }, tsz: L.tsz, open: true } : null;
+      var lt = L.log[+td.i];
+      return lt ? { t: lt, tsz: L.tsz, open: false } : null;
+    }
+    var sh = findShift(td.src);
+    if (!sh) return null;
+    if (td.i === "open") return sh.open ? { t: { trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, start: sh.open.start }, tsz: sh.tsz, open: true } : null;
+    var st = sh.trailers[+td.i];
+    return st ? { t: st, tsz: sh.tsz, open: false, shift: sh } : null;
+  }
+
+  function mapHtml(segs, tsz) {
+    var rows = M.trailerMap(segs, tsz), h = '<div class="m-tmap"><div class="m-tmap-end">' + icon("i-arrow-up", "sm") + "Front (nose)</div><ol class=\"m-tmap-rows\" aria-label=\"Pallets by position, front of trailer first\">";
+    rows.forEach(function (r, ri) {
+      h += '<li class="m-tmap-row"><span class="m-tmap-n">' + (ri + 1) + "</span>";
+      r.forEach(function (c, ci) {
+        var side = ci ? "right" : "left";
+        if (!c) h += '<span class="m-tcell empty" aria-label="Row ' + (ri + 1) + " " + side + ': empty">–</span>';
+        else h += '<span class="m-tcell m-seg-' + (c.seg % 2) + '" aria-label="Row ' + (ri + 1) + " " + side + ": lot " + esc(c.lot) + (c.num != null ? " pallet " + c.num : "") + '"><b>' + (c.num != null ? "#" + c.num : "?") + "</b><span>" + esc(c.lot) + "</span></span>";
+      });
+      h += "</li>";
+    });
+    return h + '</ol><div class="m-tmap-end">' + icon("i-arrow-down", "sm") + "Back (doors)</div></div>";
+  }
+
+  function segFields(segs) {
+    return segs.map(function (s, i) {
+      return '<div class="m-segrow" data-seg="' + i + '"><div class="field-group"><label class="field-label" for="te-l' + i + '">Lot</label><input class="input m-input" id="te-l' + i + '" data-f="lot" type="text" inputmode="numeric" autocomplete="off" value="' + esc(s.lot) + '"></div>' +
+        '<div class="field-group"><label class="field-label" for="te-f' + i + '">First #</label><input class="input m-input" id="te-f' + i + '" data-f="from" type="number" inputmode="numeric" min="1" value="' + (s.from == null ? "" : s.from) + '"></div>' +
+        '<div class="field-group"><label class="field-label" for="te-n' + i + '">Pallets</label><input class="input m-input" id="te-n' + i + '" data-f="n" type="number" inputmode="numeric" min="0" value="' + s.n + '"></div></div>';
+    }).join("");
+  }
+
+  function readEdit() {
+    var segs = [];
+    document.querySelectorAll("#td-b .m-segrow").forEach(function (r) {
+      segs.push({ lot: r.querySelector('[data-f="lot"]').value, from: r.querySelector('[data-f="from"]').value, n: r.querySelector('[data-f="n"]').value });
+    });
+    return { trailer: $("te-tr").value, segs: segs, note: $("te-note").value };
+  }
+
+  function renderTd() {
+    var g = tdGet();
+    if (!g) { if ($("dlg-trailer").open) $("dlg-trailer").close(); td = null; return; }
+    var t = g.t, b = "", f = "";
+    if (td.mode === "edit") {
+      $("td-t").textContent = "Edit trailer " + t.trailer;
+      var segs = td.draft ? td.draft.segs : t.segs;
+      b += '<p>Fixes this trailer\'s record. The lot and sticker you are on now stay as they are. Set a row to 0 pallets to drop it. The old version is kept.</p>';
+      b += '<div class="field-group"><label class="field-label" for="te-tr">Trailer #</label><input class="input m-input" id="te-tr" type="number" inputmode="numeric" min="1" value="' + esc(td.draft ? td.draft.trailer : t.trailer) + '"></div>';
+      b += '<div id="te-segs">' + segFields(segs) + "</div>";
+      b += '<button class="btn m-wide" type="button" data-td="addseg">' + icon("i-plus") + "Add a lot row</button>";
+      b += '<div class="field-group"><label class="field-label" for="te-note">Note</label><input class="input m-input" id="te-note" type="text" autocomplete="off" value="' + esc(td.draft ? td.draft.note : t.note || "") + '"></div>';
+      f = '<button class="btn m-action" type="button" data-td="view">Cancel</button><button class="btn btn-primary m-action grow" type="button" data-td="save">Save trailer</button>';
+    } else {
+      $("td-t").textContent = "Trailer " + t.trailer + (g.open ? " (" + (td.src === "live" ? "loading now" : "unfinished") + ")" : "");
+      var bits = [t.total + " of " + g.tsz + " pallets"];
+      if (t.dur) bits.push(M.fmt(t.dur));
+      if (t.start) bits.push(clock(t.start) + (t.end ? " – " + clock(t.end) : ""));
+      b += '<p class="m-muted">' + bits.join("  ·  ") + (t.note ? "<br>" + esc(t.note) : "") + "</p>";
+      if ((t.edits || []).some(function (e) { return e.kind === "edit"; })) b += '<p class="m-muted">' + icon("i-info", "sm") + " Edited. Earlier versions are kept in backups.</p>";
+      b += mapHtml(t.segs, g.tsz);
+      b += '<div class="m-legend">' + t.segs.map(function (s, i) { var r = M.rng(s); return '<span class="m-seg-' + (i % 2) + '">Lot ' + esc(s.lot) + " · " + (r || s.n) + "</span>"; }).join("") + "</div>";
+      f = '<button class="btn m-action" value="cancel">Close</button>';
+      if (!g.open) f += '<button class="btn btn-danger m-action" type="button" data-td="rm">' + icon("i-folder") + 'Remove</button><button class="btn btn-primary m-action" type="button" data-td="edit">Edit</button>';
+    }
+    $("td-b").innerHTML = b;
+    $("td-f").innerHTML = f;
+  }
+
+  function openTd(ref) {
+    var r = splitRef(ref);
+    td = { src: r.src, i: r.i, mode: "view", draft: null };
+    renderTd();
+    if (td) window.DSPanel.open($("dlg-trailer"), { opener: document.activeElement });
+  }
+
+  function persistShift(sh, msg) {
+    return enqueue(function () { return db.put("shifts", sh); }).then(function () {
+      if (saveFailed) { toast("Could not save the change", "danger"); return; }
+      shifts = shifts.map(function (s) { return s.id === sh.id ? sh : s; });
+      render(); toast(msg, "success");
+    });
+  }
+
+  function saveTd() {
+    var g = tdGet(); if (!g || g.open) return;
+    var patch = readEdit(), t = now(), res = M.editTrailer(g.t, patch, t);
+    if (res.error) { toast(res.error, "warning"); return; }
+    if (res.same) { td.mode = "view"; td.draft = null; renderTd(); return; }
+    var msg = "Trailer " + res.trailer.trailer + " updated";
+    if (td.src === "live") {
+      push(); L.log[+td.i] = res.trailer; save(); td.mode = "view"; td.draft = null; render(); renderTd(); toast(msg, "success"); buzz(15);
+    } else {
+      var sh = JSON.parse(JSON.stringify(g.shift));
+      sh.trailers[+td.i] = res.trailer;
+      M.refreshShift(sh, t);
+      td.mode = "view"; td.draft = null;
+      persistShift(sh, msg).then(renderTd);
+    }
+  }
+
+  function removeTd() {
+    var g = tdGet(); if (!g || g.open) return;
+    var num = g.t.trailer;
+    confirmBox("Remove trailer " + num + "?", "<p>It leaves this shift's totals, times and Trends. It is kept under Removed trailers, where you can restore it.</p>", "Remove trailer", true).then(function (ok) {
+      if (!ok) return;
+      var t = now();
+      if (td.src === "live") {
+        push(); M.removeTrailer(L.log, L.removed, +td.i, t); save();
+        $("dlg-trailer").close(); render(); toast("Trailer " + num + " removed. Restore it under Removed trailers.", "info");
+      } else {
+        var sh = JSON.parse(JSON.stringify(g.shift));
+        sh.removed = sh.removed || [];
+        M.removeTrailer(sh.trailers, sh.removed, +td.i, t);
+        M.refreshShift(sh, t);
+        $("dlg-trailer").close();
+        persistShift(sh, "Trailer " + num + " removed. Restore it under Removed trailers.");
+      }
+    });
+  }
+
+  function restoreRef(ref) {
+    var r = splitRef(ref), i = +r.i, t = now();
+    if (r.src === "live") {
+      var rt = L.removed[i]; if (!rt) return;
+      push(); M.restoreTrailer(L.log, L.removed, i, t); save(); render(); toast("Trailer " + rt.trailer + " restored", "success");
+      return;
+    }
+    var sh0 = findShift(r.src); if (!sh0 || !(sh0.removed || [])[i]) return;
+    var sh = JSON.parse(JSON.stringify(sh0)), num = sh.removed[i].trailer;
+    M.restoreTrailer(sh.trailers, sh.removed, i, t);
+    M.refreshShift(sh, t);
+    persistShift(sh, "Trailer " + num + " restored");
   }
 
   function askLot() {
@@ -706,6 +880,23 @@
     $("exall").onclick = function () { exportCsv(sortedShifts(false), "shift-buddy-shifts-" + M.ymd(now()) + ".csv"); };
     $("export-csv").onclick = $("exall").onclick;
     $("toggle-arch").onclick = function () { showArch = !showArch; render(); };
+    $("rm-toggle").onclick = function () { showRm = !showRm; render(); };
+    $("tool-counter").addEventListener("click", function (e) {
+      var v = e.target.closest("[data-tv]");
+      if (v) { openTd(v.dataset.tv); return; }
+      var r = e.target.closest("[data-trs]");
+      if (r) restoreRef(r.dataset.trs);
+    });
+    $("dlg-trailer").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-td]"); if (!b || !td) return;
+      var a = b.dataset.td;
+      if (a === "edit") { td.mode = "edit"; td.draft = null; renderTd(); }
+      else if (a === "view") { td.mode = "view"; td.draft = null; renderTd(); }
+      else if (a === "addseg") { td.draft = readEdit(); var ls = td.draft.segs[td.draft.segs.length - 1]; td.draft.segs.push({ lot: ls ? ls.lot : "", from: 1, n: 0 }); renderTd(); }
+      else if (a === "save") saveTd();
+      else if (a === "rm") removeTd();
+    });
+    $("dlg-trailer").addEventListener("close", function () { td = null; });
     $("lm-past").addEventListener("click", function (e) {
       var h = e.target.closest("[data-sh]");
       if (h) { openShift = openShift === h.dataset.sh ? null : h.dataset.sh; render(); return; }
@@ -859,6 +1050,10 @@
       if (first) {
         meta.schemaVersion = X.SCHEMA; meta.createdAt = now();
         tasks.push(db.setMeta("schemaVersion", X.SCHEMA), db.setMeta("createdAt", meta.createdAt));
+      } else if (meta.schemaVersion < X.SCHEMA) {
+        tasks.push(db.setMeta("schemaFrom", meta.schemaVersion));
+        meta.schemaVersion = X.SCHEMA;
+        tasks.push(db.setMeta("schemaVersion", X.SCHEMA));
       }
       if (meta.lastVersion !== window.APP_VERSION) { meta.lastVersion = window.APP_VERSION; tasks.push(db.setMeta("lastVersion", window.APP_VERSION)); }
       if (!row && !mir) tasks.push(db.saveLive(L, now()));

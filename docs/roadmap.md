@@ -9,12 +9,17 @@
 - v0.6 (2026-12-16): full-screen fix for iPhone home-screen app.
 - v0.7 (2026-12-16): reliable update detection and an Update button in the app bar.
 - v0.8 (2026-12-16): number pad for lot entry; add and remove lots one at a time.
+- v0.9 (2026-12-17): pallet map per trailer, edit and remove trailers (shift in progress and saved shifts), "Current Lot" and "Tap to edit" labels. Schema v2.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.
 - **E. Day or night shift tag:** set at shift start, so Trends can split by shift without guessing from clock times.
-- **F. Edit a saved shift:** fix a mistake as a new revision, keeping the original.
 - **G. Light and high-contrast themes:** a theme switch in settings (Gridiron already has the tokens).
+
+## From Brad's notes (2026-12-17)
+- **Home / Start screen and Shift Tools menu:** date, Start, Shift log, Previous shift; tools grid (Lot/Trailer tracker, Take inventory, Trailer projections).
+- **Trailer projections:** example bill of lading, pallet amounts and weight chart. Waiting on the weight chart photo.
+- **Start-of-shift module:** materials inventory (warehouse and in machine), suggested orders against minimums (skippable), check trailers for pallets already loaded (lot numbers and quantity). Brad wants to discuss before building.
 
 ## Later
 - Multi-person sharing once notes travel is proven.

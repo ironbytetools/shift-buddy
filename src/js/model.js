@@ -33,6 +33,7 @@
       lots: [],
       lotUsed: {},
       log: [],
+      removed: [],
       checks: { pre: {}, post: {} }
     };
   }
@@ -197,6 +198,7 @@
       open: L.cnt > 0 ? { trailer: L.trailer, cnt: L.cnt, segs: JSON.parse(JSON.stringify(L.segs)), start: L.tStart } : null,
       lots: L.lots.slice(),
       lotUsed: Object.assign({}, L.lotUsed),
+      removed: JSON.parse(JSON.stringify(L.removed || [])),
       checks: { pre: Object.assign({}, L.checks.pre), post: Object.assign({}, L.checks.post) },
       pallets: st.tot + L.cnt,
       avgMs: st.avg,
@@ -205,6 +207,79 @@
       source: "hub",
       updatedAt: now
     };
+  }
+
+  function sumSegs(segs) { return segs.reduce(function (a, s) { return a + s.n; }, 0); }
+
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+  function pallets(segs) {
+    var out = [];
+    segs.forEach(function (s, i) {
+      for (var k = 0; k < s.n; k++) out.push({ lot: s.lot, num: s.from == null ? null : s.from + k, seg: i });
+    });
+    return out;
+  }
+
+  function trailerMap(segs, tsz) {
+    var list = pallets(segs), slots = Math.max(tsz || 0, list.length), rows = [];
+    if (slots % 2) slots++;
+    for (var r = 0; r < slots / 2; r++) rows.push([list[r * 2] || null, list[r * 2 + 1] || null]);
+    return rows;
+  }
+
+  function cleanSegs(segs) {
+    return segs.map(function (s) {
+      var n = Math.max(0, Math.floor(Number(s.n) || 0)), f = s.from === "" || s.from == null ? null : Math.max(1, Math.floor(Number(s.from)));
+      return { lot: String(s.lot == null ? "" : s.lot).trim(), from: isFinite(f) ? f : null, n: n };
+    }).filter(function (s) { return s.n > 0; });
+  }
+
+  function editTrailer(t, patch, now) {
+    var segs = cleanSegs(patch.segs || t.segs);
+    var trailer = Math.max(1, Math.floor(Number(patch.trailer != null ? patch.trailer : t.trailer)) || t.trailer);
+    var note = patch.note != null ? String(patch.note).trim() : t.note || "";
+    if (!sumSegs(segs)) return { error: "A trailer needs at least one pallet. Use Remove instead." };
+    if (segs.some(function (s) { return !s.lot; })) return { error: "Every row needs a lot number." };
+    var before = { trailer: t.trailer, segs: clone(t.segs), total: t.total, note: t.note || "" };
+    if (JSON.stringify(before) === JSON.stringify({ trailer: trailer, segs: segs, total: sumSegs(segs), note: note })) return { same: true, trailer: t };
+    var out = clone(t);
+    out.trailer = trailer;
+    out.segs = segs;
+    out.total = sumSegs(segs);
+    out.note = note;
+    out.edits = (t.edits || []).concat([{ at: now, kind: "edit", before: before }]);
+    return { trailer: out };
+  }
+
+  function removeTrailer(list, removed, i, now) {
+    var t = list.splice(i, 1)[0];
+    if (!t) return null;
+    t.removedAt = now;
+    t.edits = (t.edits || []).concat([{ at: now, kind: "removed" }]);
+    removed.push(t);
+    return t;
+  }
+
+  function restoreTrailer(list, removed, i, now) {
+    var t = removed.splice(i, 1)[0];
+    if (!t) return null;
+    delete t.removedAt;
+    t.edits = (t.edits || []).concat([{ at: now, kind: "restored" }]);
+    var key = function (x) { return x.end || x.start || 0; };
+    var at = list.length;
+    for (var k = 0; k < list.length; k++) if (key(list[k]) > key(t)) { at = k; break; }
+    list.splice(at, 0, t);
+    return t;
+  }
+
+  function refreshShift(sh, now) {
+    var st = stats(sh.trailers);
+    sh.pallets = st.tot + (sh.open ? sh.open.cnt : 0);
+    sh.avgMs = st.avg;
+    sh.revs = (sh.revs || []).concat([now]);
+    sh.updatedAt = now;
+    return sh;
   }
 
   function rng(s) {
@@ -256,7 +331,8 @@
     PRE: PRE, POST: POST, fresh: fresh, clamp: clamp, nextLabel: nextLabel, lotDone: lotDone, peekNext: peekNext,
     switchLot: switchLot, renameLot: renameLot, finish: finish, add: add, closeTrailer: closeTrailer,
     parseList: parseList, saveList: saveList, applySetup: applySetup, stats: stats, snapshot: snapshot,
-    isEmpty: isEmpty, newId: newId, toRecord: toRecord, rng: rng, fmt: fmt, checkCount: checkCount, csv: csv, ymd: ymd
+    isEmpty: isEmpty, sumSegs: sumSegs, pallets: pallets, trailerMap: trailerMap, cleanSegs: cleanSegs, editTrailer: editTrailer,
+    removeTrailer: removeTrailer, restoreTrailer: restoreTrailer, refreshShift: refreshShift, newId: newId, toRecord: toRecord, rng: rng, fmt: fmt, checkCount: checkCount, csv: csv, ymd: ymd
   };
   root.WSHModel = M;
   if (typeof module !== "undefined" && module.exports) module.exports = M;

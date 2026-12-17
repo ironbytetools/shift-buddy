@@ -1,6 +1,6 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
-  var SCHEMA = 1;
+  var SCHEMA = 2;
   var FORMAT = "warehouse-shift-hub-backup";
   var PROTO_FORMAT = "flaker-tracker-export";
   var PROTO_LIVE = "flaker-tracker-v1";
@@ -19,7 +19,10 @@
     t = isObj(t) ? t : {};
     var segs = Array.isArray(t.segs) ? t.segs.map(normSeg) : [];
     var total = t.total != null ? num(t.total, 0) : segs.reduce(function (a, s) { return a + s.n; }, 0);
-    return { trailer: num(t.trailer, 0), segs: segs, total: total, start: numOrNull(t.start), end: numOrNull(t.end), dur: numOrNull(t.dur), note: t.note ? String(t.note) : "" };
+    var o = { trailer: num(t.trailer, 0), segs: segs, total: total, start: numOrNull(t.start), end: numOrNull(t.end), dur: numOrNull(t.dur), note: t.note ? String(t.note) : "" };
+    if (Array.isArray(t.edits) && t.edits.length) o.edits = JSON.parse(JSON.stringify(t.edits));
+    if (t.removedAt != null) o.removedAt = num(t.removedAt, null);
+    return o;
   }
 
   function checksFromIndex(o, defs) {
@@ -100,6 +103,7 @@
     Object.keys(o).forEach(function (k) { if (L[k] !== undefined) o[k] = L[k]; });
     o.segs = (o.segs || []).map(normSeg);
     o.log = (o.log || []).map(normTrailer);
+    o.removed = (Array.isArray(o.removed) ? o.removed : []).map(normTrailer);
     o.lots = normLots(o.lots);
     o.lotUsed = normLotUsed(o.lotUsed);
     o.checks = normChecks(o.checks);
@@ -112,6 +116,8 @@
     var o = JSON.parse(JSON.stringify(sh));
     o.id = String(o.id);
     o.trailers = o.trailers.map(normTrailer);
+    o.removed = (Array.isArray(o.removed) ? o.removed : []).map(normTrailer);
+    o.revs = Array.isArray(o.revs) ? o.revs.map(function (x) { return num(x, 0); }) : [];
     if (o.open) o.open.segs = (o.open.segs || []).map(normSeg);
     o.lots = normLots(o.lots);
     o.lotUsed = normLotUsed(o.lotUsed);
@@ -127,7 +133,25 @@
     return x;
   }
 
-  var MIGRATIONS = {};
+  var MIGRATIONS = {
+    1: function (b) {
+      if (isObj(b.live)) b.live.removed = Array.isArray(b.live.removed) ? b.live.removed : [];
+      (Array.isArray(b.shifts) ? b.shifts : []).forEach(function (sh) {
+        if (!isObj(sh)) return;
+        sh.removed = Array.isArray(sh.removed) ? sh.removed : [];
+        sh.revs = Array.isArray(sh.revs) ? sh.revs : [];
+      });
+      b.schemaVersion = 2;
+      return b;
+    }
+  };
+
+  function olderCopy(r, e) {
+    var a = r.revs || [], b = e.revs || [];
+    if (a.length >= b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
 
   function readIncoming(obj) {
     if (Array.isArray(obj)) {
@@ -178,6 +202,8 @@
   function contentKey(r, ignore) {
     var c = JSON.parse(JSON.stringify(r));
     delete c.updatedAt; delete c.source; delete c.conflictOf; delete c.importedAt; delete c.archivedAt;
+    delete c.revs;
+    if (Array.isArray(c.removed) && !c.removed.length) delete c.removed;
     (ignore || []).forEach(function (k) { delete c[k]; });
     c.id = String(r.conflictOf || r.id);
     return hash(canon(c));
@@ -189,17 +215,18 @@
     existing.forEach(function (r) { byId[r.id] = r; });
     var keys = {};
     existing.forEach(function (r) { keys[(r.conflictOf || r.id) + "|" + ck(r)] = 1; });
-    var add = [], same = 0, conflicts = 0;
+    var add = [], same = 0, conflicts = 0, older = 0;
     incoming.forEach(function (r) {
       var k = (r.conflictOf || r.id) + "|" + ck(r);
       if (keys[k]) { same++; return; }
       if (!byId[r.id]) { var a = Object.assign({}, r, { importedAt: now }); add.push(a); byId[a.id] = a; keys[k] = 1; return; }
+      if (!r.conflictOf && olderCopy(r, byId[r.id])) { older++; same++; return; }
       var base = r.conflictOf || r.id;
       var c = Object.assign({}, r, { id: base + "-c" + ck(r), conflictOf: base, importedAt: now });
       if (byId[c.id]) { same++; return; }
       add.push(c); byId[c.id] = c; keys[k] = 1; conflicts++;
     });
-    return { add: add, same: same, conflicts: conflicts };
+    return { add: add, same: same, conflicts: conflicts, older: older };
   }
 
   function liveRecord(L, now, source) {

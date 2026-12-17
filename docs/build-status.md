@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.8 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v1  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.9 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v2  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -12,10 +12,11 @@
 - Handoff Notes (v0.5): equipment status, issues and what's left, with an automatic status snapshot. Drafts autosave, the newest unread note opens first, notes archive and restore, and notes are included in backup and import.
 - Prototype data: import of a prototype export file (paste-in snippet in prototype-export.md), raw dumps and the oldest prototype format.
 - Lot entry (v0.8): lots are typed on the number pad, one at a time, with Add; unstarted lots can be removed (undo puts them back). Lot edit, next-lot prompt and Setup use the number pad. Letters still work through "Edit the whole list as text".
+- Trailer map and edits (v0.9): tap a trailer in Log to see a 2-across map, front to back. Edit or remove finished trailers in the shift in progress or in saved shifts. Removed trailers are kept and can be restored; every edit keeps the old version. Count screen labels read "Current Lot" and "Tap to edit".
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 41/41 pass. Browser (headless Chrome, iPhone SE size, offline mode): 42 core + 8 Trends + 14 Notes checks pass (v0.8).
+- Unit: 47/47 pass. Browser (headless Chrome, iPhone SE size, offline mode): 42 core + 8 Trends + 14 Notes + 22 trailer checks pass (v0.9). Upgrade v0.8 to v0.9 with saved data passes (schema moves to v2, saved shift editable).
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 
@@ -28,4 +29,6 @@
 ## Open action items
 1. **You:** accept or edit the Gridiron phone-layout proposal (gridiron-proposal-mobile.md).
 2. **You:** install from Safari (Share, then Add to Home Screen), then run one shift in airplane mode on the iPhone and report anything off.
-3. **You:** pick the next build from roadmap.md.
+3. **You:** check that the pallet map's load order matches the dock (pallets 1 and 2 side by side at the nose).
+4. **You:** send the pallet weight chart photo for Trailer Projections.
+5. **You:** talk through the start-of-shift inventory module before it gets built.
