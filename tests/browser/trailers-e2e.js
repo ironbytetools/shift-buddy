@@ -52,7 +52,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.fill('#td-b [data-seg="1"] [data-f="n"]', '6');
   await p.click('[data-td=save]');
   await p.waitForTimeout(200);
-  ok('edit saves and closes: trailer 12 with 18 blocks', !(await p.isVisible('#dlg-trailer')) && (await p.textContent('#loglist .m-tr.open')).includes('Trailer 12') && (await p.locator('#loglist .m-tr.open .m-mini i:not(.empty)').count()) === 18);
+  ok('edit saves and closes: trailer 12 with 18 blocks', !(await p.isVisible('#dlg-trailer')) && (await p.getAttribute('#loglist .m-tr.open [data-tv]', 'aria-label')).startsWith('Trailer 12,') && (await p.locator('#loglist .m-tr.open .m-mini i:not(.empty)').count()) === 18);
   await p.screenshot({ path: SHOTS + '/t3-after-edit.png' });
   ok('totals follow the edit (43 pallets)', (await p.textContent('#tp')) === '43', await p.textContent('#tp'));
   ok('edited trailer is tagged in the log', (await p.textContent('#loglist')).includes('Edited'));
@@ -64,7 +64,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('removed trailer is kept and listed', !(await p.isHidden('#rm-toggle')) && (await p.textContent('#rm-toggle')).includes('(1)'));
   await p.reload(); await p.waitForTimeout(700);
   await p.click('[data-cp=log]');
-  ok('offline reload keeps edit and removal', (await p.textContent('#tp')) === '23' && (await p.textContent('#loglist')).includes('Trailer 12'));
+  ok('offline reload keeps edit and removal', (await p.textContent('#tp')) === '23' && (await p.locator('#loglist [aria-label^="Trailer 12,"]').count()) === 1);
   await p.click('#rm-toggle');
   await p.click('#rmlist [data-trs]');
   await p.waitForTimeout(200);
@@ -99,12 +99,12 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#mat-add'); await p.fill('#mt-name', 'Glue'); await p.fill('#mt-min', '2'); await p.fill('#mt-unit', 'tubs'); await p.check('input[name="mt-place"][value="machine"]');
   await p.screenshot({ path: SHOTS + '/t6-mat-dialog.png' });
   await p.click('#mt-save'); await p.waitForTimeout(300);
-  ok('materials: add with min, unit and place', (await p.textContent('#matlist')).includes('Min 2 tubs · In machine'));
+  ok('materials: add with min, unit and place', (await p.textContent('#matlist [data-mat]:has-text("Glue")')).includes('2 tubs') && (await p.textContent('#matlist [data-mat]:has-text("Glue")')).includes('Machine'));
   await p.click('#mat-add'); await p.fill('#mt-name', 'glue'); await p.click('#mt-save'); await p.waitForTimeout(200);
   ok('materials: duplicate name refused, dialog stays open', await p.isVisible('#dlg-mat'));
   await p.click('#dlg-mat [value=cancel]');
   await p.click('#matlist [data-mat]:has-text("Stretch wrap")'); await p.fill('#mt-min', '6'); await p.click('#mt-save'); await p.waitForTimeout(300);
-  ok('materials: edit sets a minimum', (await p.textContent('#matlist')).includes('Min 6 rolls'));
+  ok('materials: edit sets a minimum', (await p.textContent('#matlist [data-mat]:has-text("Stretch wrap")')).includes('6 rolls'));
   await p.click('#matlist [data-mat]:has-text("Film")'); await p.click('#mt-arch'); await p.waitForTimeout(300);
   ok('materials: archive hides it and keeps it under Archived', !(await p.textContent('#matlist')).includes('Film') && (await p.textContent('#mat-arch-toggle')).includes('(1)'));
   await p.screenshot({ path: SHOTS + '/t7-materials.png', fullPage: true });

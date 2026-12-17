@@ -15,6 +15,16 @@ Gridiron 1.0.1 targets desktop utility apps. The hub needs six phone patterns Gr
 | Tappable list row | `.m-li-tap`, `.m-li-go` | Full-width row button with a caret, for lists that open a detail sheet |
 | Tap-to-edit hint | `.m-chip-hint` | Accent text in a panel label that says the panel is editable |
 
+## v0.13 phone patterns (proposed for 1.1)
+| Pattern | Classes | Why stock Gridiron doesn't fit the phone |
+|---|---|---|
+| Phone data table | `.m-table`, `.m-table-head`, `.m-trow`, `.m-trow-cols`, `.m-mrow-cols` | `.dt` is virtualized with fixed 24 to 44 px rows, a fixed height and sideways scroll. The phone table keeps the `.dt-head` look (sunken, uppercase, mono numbers) with full-width tappable rows that grow with content and expand in place. |
+| Key/value on phone | `.kv.m-kvp` | `--w-kv-key` (160 px) is half a phone width; keys take 40 percent instead. |
+| Status strip | `.shell-status.m-strip` | `.shell-status` needs the desktop shell grid and a fixed 24 px height; here it sits above the tab bar, wraps, and hides on the Count screen so the +1 keeps its space. |
+| Steps on phone | `.steps.m-steps` | Stock steps fit; only the label size drops. |
+
+Not used on the phone: `.settings` (side nav too wide), compact density, ghost buttons outside the app bar, breadcrumb links as navigation (too small to tap), badges as buttons.
+
 Icon request: 1.0.1 has no house icon either; Home uses i-calendar-blank for now. Tiles: `.m-tile`, `.m-tiles` (large two-line launcher buttons).
 
 Icon request: 1.0.1 has no pencil. An `i-pencil-simple` icon would let "Tap to edit" become icon plus shorter text.

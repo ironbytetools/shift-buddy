@@ -13,6 +13,7 @@
 - v0.10 (2026-12-17): compact inline trailer view (lot blocks only, no popup); customizable materials list in Setup. Schema v3.
 - v0.11 (2026-12-17): Home screen (date, shift status, Start or Continue, Shift log, Previous shift) and Shift Tools screen, as a fourth tab.
 - v0.12 (2026-12-17): start of shift: inventory against the materials list with order suggestions (skippable), and a check for a trailer already loaded that carries into the counter. Schema v4.
+- v0.13 (2026-12-17): Gridiron enterprise pass: phone data tables, status badges, key/value panels, Gridiron steps, banners and form sections, status strip. Count layout kept.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.

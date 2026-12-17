@@ -17,7 +17,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.waitForTimeout(600);
   await ctx.setOffline(true);
   await p.click('#home-start');
-  ok('Start with no materials offers setup and skip', (await p.textContent('#inv-list')).includes('No materials set up') && await p.isVisible('#inv-skip') && (await p.textContent('#inv-step')).includes('step 1 of 2'));
+  ok('Start with no materials offers setup and skip', (await p.textContent('#inv-list')).includes('No materials set up') && await p.isVisible('#inv-skip') && (await p.textContent('#inv-step [aria-current=step]')).includes('Inventory'));
   await p.click('#inv-setup');
   await p.click('#mat-starter'); await p.waitForTimeout(300);
   await p.click('#matlist [data-mat]:has-text("Stretch wrap")'); await p.fill('#mt-min', '6'); await p.check('input[name="mt-place"][value="both"]'); await p.click('#mt-save'); await p.waitForTimeout(300);
@@ -40,7 +40,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   ok('copy puts the order list on the clipboard', clip.includes('Stretch wrap: need 3 rolls'), clip);
   await p.click('#inv-next');
-  ok('step 2 asks about a loaded trailer', await p.isVisible('#home-loaded') && (await p.textContent('#ld-step')).includes('step 2 of 2'));
+  ok('step 2 asks about a loaded trailer', await p.isVisible('#home-loaded') && (await p.textContent('#ld-step [aria-current=step]')).includes('Loaded trailer') && (await p.locator('#ld-step .step.done').count()) === 1);
   await p.click('#ld-yes');
   await p.fill('#ld-tr', '14');
   await p.fill('#ld-l0', '0301'); await p.fill('#ld-n0', '6'); await p.fill('#ld-f0', '27');

@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.12
+**Current version:** v0.13
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -117,6 +117,7 @@ Rules:
 | v0.10 | 2026-12-17 | Compact inline trailer view; customizable materials list |
 | v0.11 | 2026-12-17 | Home screen and Shift Tools |
 | v0.12 | 2026-12-17 | Start of shift: inventory with order suggestions, loaded-trailer check |
+| v0.13 | 2026-12-17 | Gridiron enterprise pass across every screen |
 
 ## Open items
 
