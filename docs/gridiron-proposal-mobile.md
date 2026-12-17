@@ -15,6 +15,8 @@ Gridiron 1.0.1 targets desktop utility apps. The hub needs six phone patterns Gr
 | Tappable list row | `.m-li-tap`, `.m-li-go` | Full-width row button with a caret, for lists that open a detail sheet |
 | Tap-to-edit hint | `.m-chip-hint` | Accent text in a panel label that says the panel is editable |
 
+Icon request: 1.0.1 has no house icon either; Home uses i-calendar-blank for now. Tiles: `.m-tile`, `.m-tiles` (large two-line launcher buttons).
+
 Icon request: 1.0.1 has no pencil. An `i-pencil-simple` icon would let "Tap to edit" become icon plus shorter text.
 
 Two token additions would remove the `calc()` multiples used now:

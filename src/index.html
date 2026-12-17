@@ -28,6 +28,27 @@
   <div class="m-banners" id="banners"></div>
   <main class="m-main">
 
+    <section class="m-view m-scroll" id="tool-home" data-title="Shift Buddy" hidden>
+      <div class="m-home" id="home-main">
+        <div class="m-home-date"><span id="home-day"></span><b id="home-date"></b></div>
+        <div class="card m-home-status" id="home-status"></div>
+        <button class="btn btn-primary m-home-go" id="home-start"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="home-start-t">Start shift</span></button>
+        <div class="m-tiles">
+          <button class="btn m-tile" id="home-log"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-columns"/></svg><b>Shift log</b><span>This shift's trailers</span></button>
+          <button class="btn m-tile" id="home-prev"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-calendar-blank"/></svg><b>Previous shift</b><span id="home-prev-s"></span></button>
+        </div>
+      </div>
+      <div class="m-home" id="home-tools" hidden>
+        <button class="btn m-back" id="tools-back"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-left"/></svg>Home</button>
+        <h2 class="m-h">Shift tools</h2>
+        <div class="m-tiles m-tiles-1">
+          <button class="btn m-tile" id="tool-go-counter"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg><b>Lot and trailer tracker</b><span>Count pallets, lots and trailers</span></button>
+          <button class="btn m-tile" id="tool-go-inv" disabled><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Take inventory</b><span id="tool-inv-s">Coming in the next update</span></button>
+          <button class="btn m-tile" id="tool-go-proj" disabled><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-graph"/></svg><b>Trailer projections</b><span>Waiting on the pallet weight chart</span></button>
+        </div>
+      </div>
+    </section>
+
     <section class="m-view" id="tool-counter" data-title="Trailer Counter">
       <div class="tabs m-subtabs" role="tablist" aria-label="Counter sections">
         <button class="tab" role="tab" data-cp="count" aria-selected="true">Count</button>
@@ -212,6 +233,7 @@
 
   </main>
   <nav class="m-tabbar" aria-label="Tools">
+    <button class="m-tabbar-item" data-tool="home"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-calendar-blank"/></svg><span>Home</span></button>
     <button class="m-tabbar-item" data-tool="counter" aria-current="page"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg><span>Counter</span></button>
     <button class="m-tabbar-item" data-tool="trends"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-chart-bar"/></svg><span>Trends</span></button>
     <button class="m-tabbar-item" data-tool="notes"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-file"/></svg><span>Notes</span></button>

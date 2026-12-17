@@ -35,6 +35,9 @@ Changes from the prototype: trailer lists are oldest first; checklists keyed by 
 ## Trailer edits and pallet map (v0.9)
 Log → tap any trailer (this shift or a saved shift) to expand it inline (v0.10): a compact 2 x 10 strip of lot blocks, front on the left, with a lot legend, plus Edit and Remove. No per-pallet text and no popup; the edit form is the only dialog. Load order assumed: pallets 1 and 2 side by side at the nose, then pairs toward the doors. Finished trailers can be edited (trailer number, lot rows with first sticker and count, note) or removed. Removed trailers leave totals, times, Trends and CSV, stay listed under Removed trailers, and can be restored. Edits to the shift in progress don't move the counter's current lot or sticker. The open trailer's map is view only.
 
+## Home and Shift Tools (v0.11)
+Home is the first tab: weekday and date, a status card (shift in progress with totals, or the last saved shift), a big Start shift or Continue shift button, and tiles for Shift log (this shift) and Previous shift (newest saved shift, opened expanded). Start shift opens Shift Tools: Lot and trailer tracker, Take inventory (v0.12), Trailer projections (disabled until the weight chart arrives). The app opens on Home when no shift is running, on the counter mid-shift, and on Notes when a handoff note is unread.
+
 ## Materials (v0.10)
 Setup → Materials: add, edit, archive and restore. Each material has a name, unit, minimum on hand and where it is kept. A starter list (pallets, stretch wrap, film, top sheets, bottom sheets) is offered when the list is empty. Inventory counts and order suggestions are not built yet.
 

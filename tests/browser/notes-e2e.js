@@ -37,7 +37,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
   await p.click('[data-nt-read]'); await p.waitForTimeout(300);
   ok('mark as read moves it to history', (await p.textContent('#nt-unread')) === '' && (await p.textContent('#nt-hist')).includes('Handoff'));
   await p.reload(); await p.waitForTimeout(1200);
-  ok('read note no longer opens first', (await p.textContent('#tool-title')) === 'Trailer Counter');
+  ok('read note no longer opens first (no shift running: Home)', (await p.textContent('#tool-title')) === 'Shift Buddy');
   await p.click('.m-tabbar-item[data-tool=notes]');
   await p.click('#nt-hist [data-nt]'); await p.click('[data-nt-arch]'); await p.click('#cf-ok'); await p.waitForTimeout(300);
   ok('archive keeps it in archive', (await p.textContent('#nt-toggle-arch')).includes('(1)'));

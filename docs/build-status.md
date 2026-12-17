@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.10 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v3  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.11 (2026-12-16)  ·  **App name:** Shift Buddy  ·  **Schema:** v3  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -14,10 +14,11 @@
 - Lot entry (v0.8): lots are typed on the number pad, one at a time, with Add; unstarted lots can be removed (undo puts them back). Lot edit, next-lot prompt and Setup use the number pad. Letters still work through "Edit the whole list as text".
 - Trailer map and edits (v0.9): tap a trailer in Log to see a 2-across map, front to back. Edit or remove finished trailers in the shift in progress or in saved shifts. Removed trailers are kept and can be restored; every edit keeps the old version. Count screen labels read "Current Lot" and "Tap to edit".
 - Compact trailer view and materials (v0.10): the pallet map is now a small inline strip of lot blocks in the Log row, with Edit and Remove under it. Setup has a Materials list (name, unit, minimum, where kept) with add, edit, archive and restore, included in backups.
+- Home and Shift Tools (v0.11): a Home tab with the date, shift status, Start or Continue, Shift log and Previous shift; Start opens Shift Tools.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 51/51 pass. Browser (headless Chrome, iPhone SE size, offline mode): 42 core + 8 Trends + 14 Notes + 31 trailer and materials checks pass (v0.10). Upgrade v0.9 to v0.10 with saved data passes (IndexedDB 1 to 2, schema v3).
+- Unit: 51/51 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 40 trailer, materials and Home checks pass (v0.11). No schema change in v0.11.
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 
@@ -30,6 +31,5 @@
 ## Open action items
 1. **You:** accept or edit the Gridiron phone-layout proposal (gridiron-proposal-mobile.md).
 2. **You:** install from Safari (Share, then Add to Home Screen), then run one shift in airplane mode on the iPhone and report anything off.
-3. **You:** check that the trailer strip's load order matches the dock (pallets 1 and 2 side by side at the front).
-4. **You:** send the pallet weight chart photo for Trailer Projections.
-5. **You:** talk through inventory counts and order suggestions before they get built. The materials list is ready for them.
+3. **You:** send the pallet weight chart photo for Trailer Projections.
+4. **You:** talk through inventory counts and order suggestions before they get built. The materials list is ready for them.

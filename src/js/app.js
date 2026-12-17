@@ -5,7 +5,7 @@
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null, openTr = null;
   var trRange = "30", charts = {};
-  var materials = [], matEdit = null, showMatArch = false;
+  var materials = [], matEdit = null, showMatArch = false, homePage = "main";
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
@@ -223,6 +223,7 @@
       $("s-tsz").value = L.tsz; $("s-lsz").value = L.lsz; $("s-tr").value = L.trailer; $("s-lot").value = L.lotLabel; $("s-cnt").value = L.cnt; $("s-used").value = L.used;
     }
     renderMaterials();
+    renderHome();
     renderSettings();
     renderBanners();
     if (tool === "trends") renderTrends();
@@ -403,7 +404,7 @@
 
   function setTool(t) {
     tool = t;
-    ["counter", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    ["home", "counter", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
     document.querySelectorAll(".m-tabbar-item").forEach(function (b) { if (b.dataset.tool === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     $("tool-title").textContent = $("tool-" + t).dataset.title;
     if (t === "settings") refreshStorage();
@@ -619,6 +620,31 @@
     }
     putMaterials([MAT.setArchived(cur, on, now())], on ? cur.name + " archived. Restore it under Archived materials." : cur.name + " restored");
   }
+
+  function shiftRunning() { return !M.isEmpty(L) || !!L.shiftStart; }
+
+  function renderHome() {
+    var d = new Date(now());
+    $("home-day").textContent = d.toLocaleDateString([], { weekday: "long" });
+    $("home-date").textContent = d.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" });
+    var st = M.stats(L.log), tot = st.tot + L.cnt, last = sortedShifts(false)[0], h;
+    if (shiftRunning()) {
+      h = '<p class="m-status ok">' + icon("i-clock", "sm") + "Shift in progress" + (L.shiftStart ? " since " + clock(L.shiftStart) : "") + "</p>";
+      h += '<p class="m-muted">' + tot + " pallets on " + L.log.length + " finished trailer" + (L.log.length === 1 ? "" : "s") + "  ·  trailer " + L.trailer + " has " + L.cnt + "  ·  lot " + esc(L.needLot ? "needed" : L.lotLabel) + "</p>";
+      $("home-start-t").textContent = "Continue shift";
+    } else {
+      h = '<p class="m-status">' + icon("i-info", "sm") + "No shift in progress</p>";
+      h += '<p class="m-muted">' + (last ? "Last shift " + dayLabel(last.endedAt) + ": " + last.pallets + " pallets on " + last.trailers.length + " trailers" : "No saved shifts yet") + "</p>";
+      $("home-start-t").textContent = "Start shift";
+    }
+    $("home-status").innerHTML = h;
+    $("home-prev").disabled = !last;
+    $("home-prev-s").textContent = last ? dayLabel(last.endedAt) + " · " + last.pallets + " pallets" : "None saved yet";
+    $("home-main").hidden = homePage !== "main";
+    $("home-tools").hidden = homePage !== "tools";
+  }
+
+  function goHome(p) { homePage = p; renderHome(); $("tool-home").scrollTop = 0; }
 
   function askLot() {
     openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: 1, ok: "Start lot" });
@@ -938,6 +964,11 @@
     $("export-csv").onclick = $("exall").onclick;
     $("toggle-arch").onclick = function () { showArch = !showArch; render(); };
     $("rm-toggle").onclick = function () { showRm = !showRm; render(); };
+    $("home-start").onclick = function () { if (shiftRunning()) { setTool("counter"); setPane("count"); } else goHome("tools"); };
+    $("tools-back").onclick = function () { goHome("main"); };
+    $("home-log").onclick = function () { setTool("counter"); setPane("log"); logMode = "this"; render(); };
+    $("home-prev").onclick = function () { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setTool("counter"); setPane("log"); render(); };
+    $("tool-go-counter").onclick = function () { setTool("counter"); setPane("count"); };
     $("mat-add").onclick = function () { openMat(null); };
     $("mt-save").onclick = saveMat;
     $("mt-arch").onclick = function () { var id = matEdit; $("dlg-mat").close(); archiveMat(id, true); };
@@ -1137,6 +1168,7 @@
       render();
       setInterval(tick, 1000);
       if (N.latestUnread(notes)) setTool("notes");
+      else if (!shiftRunning()) setTool("home");
       else if (L.needLot) setTimeout(askLot, 500);
       var legacy = legacyLocal();
       if (legacy && !meta.legacyChecked) {

@@ -18,6 +18,8 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.goto(BASE);
   await p.waitForFunction(() => navigator.serviceWorker.controller || document.querySelector('#about-sw').textContent.includes('Installed'), null, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(800);
+  ok('fresh install opens on Home', (await p.textContent('#tool-title')) === 'Shift Buddy' && await p.isVisible('#home-start'));
+  await p.click('.m-tabbar-item[data-tool=counter]');
   ok('version badge shows ' + VER, (await p.textContent('#ver-badge')) === VER);
   await p.screenshot({ path: SHOTS + '/01-count-empty-se.png' });
   const noScroll = await p.evaluate(() => { const e = document.getElementById('cp-count'); return [e.scrollHeight, e.clientHeight, document.documentElement.scrollHeight, innerHeight]; });
