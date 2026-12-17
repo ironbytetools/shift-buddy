@@ -1,6 +1,7 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
-  var SCHEMA = 2;
+  var MAT = root.WSHMaterials || (typeof require !== "undefined" ? require("./materials.js") : null);
+  var SCHEMA = 3;
   var FORMAT = "warehouse-shift-hub-backup";
   var PROTO_FORMAT = "flaker-tracker-export";
   var PROTO_LIVE = "flaker-tracker-v1";
@@ -143,6 +144,11 @@
       });
       b.schemaVersion = 2;
       return b;
+    },
+    2: function (b) {
+      b.materials = Array.isArray(b.materials) ? b.materials : [];
+      b.schemaVersion = 3;
+      return b;
     }
   };
 
@@ -157,7 +163,7 @@
     if (Array.isArray(obj)) {
       var sh = obj.map(fromPrototypeShift).filter(Boolean);
       if (!sh.length && obj.length) throw new Error("This file has a list, but none of it looks like saved shifts.");
-      return { kind: "prototype", live: null, shifts: sh, notes: [], schemaVersion: 0 };
+      return { kind: "prototype", live: null, shifts: sh, notes: [], materials: [], schemaVersion: 0 };
     }
     if (!isObj(obj)) throw new Error("This file is not a backup the hub can read.");
     if (obj.format === FORMAT) {
@@ -170,6 +176,7 @@
         live: normLive(b.live),
         shifts: (Array.isArray(b.shifts) ? b.shifts : []).map(normShift).filter(Boolean),
         notes: Array.isArray(b.notes) ? b.notes.filter(function (n) { return isObj(n) && n.id; }) : [],
+        materials: (Array.isArray(b.materials) ? b.materials : []).map(MAT.norm).filter(Boolean),
         schemaVersion: SCHEMA
       };
     }
@@ -183,6 +190,7 @@
       live: fromPrototypeLive(live),
       shifts: (Array.isArray(shifts) ? shifts : []).map(fromPrototypeShift).filter(Boolean),
       notes: [],
+      materials: [],
       schemaVersion: 0
     };
   }
@@ -239,7 +247,7 @@
     return r;
   }
 
-  function buildBackup(meta, live, shifts, notes, now, appVersion) {
+  function buildBackup(meta, live, shifts, notes, now, appVersion, materials) {
     return {
       format: FORMAT,
       schemaVersion: SCHEMA,
@@ -248,7 +256,8 @@
       meta: meta,
       live: live,
       shifts: shifts,
-      notes: notes
+      notes: notes,
+      materials: materials || []
     };
   }
 

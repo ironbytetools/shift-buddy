@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.9
+**Current version:** v0.10
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -114,6 +114,7 @@ Rules:
 | v0.7 | 2026-12-16 | Bug fix: updates are found reliably, with an Update button on every screen |
 | v0.8 | 2026-12-16 | Number pad for lot numbers; add and remove lots one at a time |
 | v0.9 | 2026-12-17 | Pallet map per trailer; edit and remove trailers, saved shifts included |
+| v0.10 | 2026-12-17 | Compact inline trailer view; customizable materials list |
 
 ## Open items
 

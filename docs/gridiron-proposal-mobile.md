@@ -11,7 +11,7 @@ Gridiron 1.0.1 targets desktop utility apps. The hub needs six phone patterns Gr
 | Stat strip | `.m-stats`, `.m-stat` | Four compact KPIs in one row (the desktop `.card .num` is too large) |
 | Segmented progress | `.m-segbar`, `.m-legend`, `.m-seg-0/1` | Multi-part bar (lots on a trailer) with a text legend so color never carries meaning alone |
 
-| Trailer map | `.m-tmap`, `.m-tmap-row`, `.m-tcell` (+ `.empty`, `.m-seg-0/1`) | Top-down position grid: numbered rows, two slots per row, end labels, lot shown in text in every slot |
+| Compact position strip | `.m-mini`, `.m-mini-ends` (+ `.empty`, `.m-seg-0/1`) | 2-row block strip (front to back) with end labels and a text legend; no text in the blocks |
 | Tappable list row | `.m-li-tap`, `.m-li-go` | Full-width row button with a caret, for lists that open a detail sheet |
 | Tap-to-edit hint | `.m-chip-hint` | Accent text in a panel label that says the panel is editable |
 

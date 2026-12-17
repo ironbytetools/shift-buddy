@@ -1,7 +1,7 @@
 (function (root) {
   var NAME = "warehouse-shift-hub";
-  var IDB_VERSION = 1;
-  var STORES = ["meta", "live", "shifts", "notes", "snapshots"];
+  var IDB_VERSION = 2;
+  var STORES = ["meta", "live", "shifts", "notes", "snapshots", "materials"];
 
   function req(r) {
     return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; });
@@ -24,6 +24,7 @@
       db.createObjectStore("notes", { keyPath: "id" });
       db.createObjectStore("snapshots", { keyPath: "id" });
     }
+    if (oldVersion < 2) db.createObjectStore("materials", { keyPath: "id" });
   }
 
   function DB(idb) { this.idb = idb; }
@@ -104,22 +105,23 @@
   };
 
   DB.prototype.applyImport = function (plan, adoptLive, now, snapshot) {
-    var stores = ["shifts", "notes", "snapshots"];
+    var stores = ["shifts", "notes", "snapshots", "materials"];
     if (adoptLive) stores.push("live");
     var tx = this.idb.transaction(stores, "readwrite");
     if (snapshot) tx.objectStore("snapshots").put(snapshot);
     plan.shifts.forEach(function (r) { tx.objectStore("shifts").add(r); });
     plan.notes.forEach(function (n) { tx.objectStore("notes").add(n); });
+    (plan.materials || []).forEach(function (m) { tx.objectStore("materials").add(m); });
     if (adoptLive) tx.objectStore("live").put({ key: "live", state: adoptLive, updatedAt: now });
     return done(tx);
   };
 
   DB.prototype.exportAll = function () {
     var self = this;
-    return Promise.all([self.all("meta"), self.getLive(), self.all("shifts"), self.all("notes")]).then(function (r) {
+    return Promise.all([self.all("meta"), self.getLive(), self.all("shifts"), self.all("notes"), self.all("materials")]).then(function (r) {
       var meta = {};
       r[0].forEach(function (m) { meta[m.key] = m.value; });
-      return { meta: meta, live: r[1], shifts: r[2], notes: r[3] };
+      return { meta: meta, live: r[1], shifts: r[2], notes: r[3], materials: r[4] };
     });
   };
 

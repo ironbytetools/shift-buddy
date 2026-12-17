@@ -66,13 +66,13 @@ test('saved shift edit refreshes totals and survives normalise and backup', () =
   assert.equal(lv.removed[0].removedAt, 3); assert.equal(lv.removed[0].edits.length, 1);
 });
 
-test('schema 1 backups migrate to schema 2 and v0.8 records still merge as identical', () => {
+test('schema 1 backups migrate forward and v0.8 records still merge as identical', () => {
   const L = shiftWith3();
   const sh = M.toRecord(L, 99999999, 'saved');
   delete sh.removed;
   const old = { format: X.FORMAT, schemaVersion: 1, live: Object.assign({}, L, { removed: undefined }), shifts: [sh], notes: [] };
   const inc = X.readIncoming(JSON.parse(JSON.stringify(old)));
-  assert.equal(inc.schemaVersion, 2);
+  assert.equal(inc.schemaVersion, X.SCHEMA);
   assert.deepEqual(inc.live.removed, []);
   assert.deepEqual(inc.shifts[0].removed, []);
   const plan = X.planMerge([sh], inc.shifts, 5);

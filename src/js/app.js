@@ -1,10 +1,11 @@
 (function () {
-  var M = window.WSHModel, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
+  var M = window.WSHModel, MAT = window.WSHMaterials, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
-  var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null;
+  var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null, openTr = null;
   var trRange = "30", charts = {};
+  var materials = [], matEdit = null, showMatArch = false;
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
@@ -64,9 +65,23 @@
     return segs.map(function (s) { var r = M.rng(s); return "Lot " + esc(s.lot) + ": " + (r ? r + " (" + s.n + ")" : s.n); }).join("  ·  ");
   }
 
-  function tapRow(t, ref, side) {
-    var ed = (t.edits || []).some(function (e) { return e.kind === "edit"; });
-    return '<button class="m-li m-li-tap" data-tv="' + esc(ref) + '"><div class="m-li-main"><b>Trailer ' + t.trailer + (ed ? ' <span class="m-tag">Edited</span>' : "") + '</b><div class="m-muted">' + segText(t.segs) + '</div></div><div class="m-li-side">' + side + '</div><span class="m-li-go">' + icon("i-caret-right") + "</span></button>";
+  function miniMap(segs, tsz) {
+    var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return "Lot " + x.lot + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
+    rows.forEach(function (r) { r.forEach(function (c) { h += c ? '<i class="m-seg-' + (c.seg % 2) + '"></i>' : '<i class="empty"></i>'; }); });
+    h += '</div><div class="m-mini-ends"><span>' + icon("i-caret-left", "sm") + "Front</span><span>Back" + icon("i-caret-right", "sm") + "</span></div>";
+    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="m-seg-' + (i % 2) + '">Lot ' + esc(x.lot) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
+    return h;
+  }
+
+  function tapRow(t, ref, side, tsz, editable) {
+    var ed = (t.edits || []).some(function (e) { return e.kind === "edit"; }), open = openTr === ref;
+    var h = '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-li m-li-tap" data-tv="' + esc(ref) + '" aria-expanded="' + open + '"><div class="m-li-main"><b>Trailer ' + t.trailer + (ed ? ' <span class="m-tag">Edited</span>' : "") + '</b><div class="m-muted">' + segText(t.segs) + '</div></div><div class="m-li-side">' + side + '</div><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
+    if (open) {
+      h += '<div class="m-tr-dt">' + miniMap(t.segs, tsz);
+      if (editable) h += '<div class="m-btnrow"><button class="btn m-action" data-tx-edit="' + esc(ref) + '">Edit</button><button class="btn btn-danger m-action" data-tx-rm="' + esc(ref) + '">' + icon("i-folder") + "Remove</button></div>";
+      h += "</div>";
+    }
+    return h + "</div>";
   }
 
   function doneSide(t, withClock) {
@@ -102,9 +117,9 @@
     if (b) h += '<div class="m-shift-badges">' + b + "</div>";
     if (open) {
       h += '<div class="m-shift-dt">';
-      h += '<p class="m-muted m-hint">Tap a trailer to see its pallet map or edit it.</p>';
-      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs }, sh.id + "|open", openSide(sh.open.cnt, "unfinished"));
-      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, doneSide(sh.trailers[ti]));
+      h += '<p class="m-muted m-hint">Tap a trailer to see how it was loaded or to edit it.</p>';
+      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs }, sh.id + "|open", openSide(sh.open.cnt, "unfinished"), sh.tsz, false);
+      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, doneSide(sh.trailers[ti]), sh.tsz, true);
       if ((sh.removed || []).length) h += '<p class="m-muted m-hint">Removed trailers (not counted)</p>' + removedRows(sh.removed, sh.id);
       var lp = (sh.lots || []).filter(function (l) { return (sh.lotUsed || {})[l] > 0; }).map(function (l) { return esc(l) + " (" + sh.lotUsed[l] + ")"; });
       if (lp.length) h += '<p class="m-muted">Lots run: ' + lp.join("  ·  ") + "</p>";
@@ -159,8 +174,8 @@
     $("g-pal").textContent = st.tot + L.cnt;
     $("g-avg").textContent = M.fmt(st.avg);
     var h = "";
-    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs }, "live|open", openSide(L.cnt, "loading"));
-    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, doneSide(L.log[li], true));
+    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs }, "live|open", openSide(L.cnt, "loading"), L.tsz, false);
+    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, doneSide(L.log[li], true), L.tsz, true);
     if (!h) h = '<div class="m-empty">No trailers yet</div>';
     $("loglist").innerHTML = h;
     var rmn = (L.removed || []).length;
@@ -168,7 +183,6 @@
     $("rm-toggle").innerHTML = icon("i-folder") + (showRm ? "Hide removed trailers" : "Removed trailers (" + rmn + ")");
     $("rmlist").hidden = !showRm || !rmn;
     $("rmlist").innerHTML = showRm && rmn ? removedRows(L.removed, "live") : "";
-    if (td && $("dlg-trailer").open && td.mode === "view") renderTd();
     $("lm-this").hidden = logMode !== "this";
     $("lm-past").hidden = logMode !== "past";
     document.querySelectorAll("[data-lm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lm === logMode)); });
@@ -208,6 +222,7 @@
     if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest("#cp-setup")) {
       $("s-tsz").value = L.tsz; $("s-lsz").value = L.lsz; $("s-tr").value = L.trailer; $("s-lot").value = L.lotLabel; $("s-cnt").value = L.cnt; $("s-used").value = L.used;
     }
+    renderMaterials();
     renderSettings();
     renderBanners();
     if (tool === "trends") renderTrends();
@@ -443,20 +458,6 @@
     return st ? { t: st, tsz: sh.tsz, open: false, shift: sh } : null;
   }
 
-  function mapHtml(segs, tsz) {
-    var rows = M.trailerMap(segs, tsz), h = '<div class="m-tmap"><div class="m-tmap-end">' + icon("i-arrow-up", "sm") + "Front (nose)</div><ol class=\"m-tmap-rows\" aria-label=\"Pallets by position, front of trailer first\">";
-    rows.forEach(function (r, ri) {
-      h += '<li class="m-tmap-row"><span class="m-tmap-n">' + (ri + 1) + "</span>";
-      r.forEach(function (c, ci) {
-        var side = ci ? "right" : "left";
-        if (!c) h += '<span class="m-tcell empty" aria-label="Row ' + (ri + 1) + " " + side + ': empty">–</span>';
-        else h += '<span class="m-tcell m-seg-' + (c.seg % 2) + '" aria-label="Row ' + (ri + 1) + " " + side + ": lot " + esc(c.lot) + (c.num != null ? " pallet " + c.num : "") + '"><b>' + (c.num != null ? "#" + c.num : "?") + "</b><span>" + esc(c.lot) + "</span></span>";
-      });
-      h += "</li>";
-    });
-    return h + '</ol><div class="m-tmap-end">' + icon("i-arrow-down", "sm") + "Back (doors)</div></div>";
-  }
-
   function segFields(segs) {
     return segs.map(function (s, i) {
       return '<div class="m-segrow" data-seg="' + i + '"><div class="field-group"><label class="field-label" for="te-l' + i + '">Lot</label><input class="input m-input" id="te-l' + i + '" data-f="lot" type="text" inputmode="numeric" autocomplete="off" value="' + esc(s.lot) + '"></div>' +
@@ -475,36 +476,22 @@
 
   function renderTd() {
     var g = tdGet();
-    if (!g) { if ($("dlg-trailer").open) $("dlg-trailer").close(); td = null; return; }
-    var t = g.t, b = "", f = "";
-    if (td.mode === "edit") {
-      $("td-t").textContent = "Edit trailer " + t.trailer;
-      var segs = td.draft ? td.draft.segs : t.segs;
-      b += '<p>Fixes this trailer\'s record. The lot and sticker you are on now stay as they are. Set a row to 0 pallets to drop it. The old version is kept.</p>';
-      b += '<div class="field-group"><label class="field-label" for="te-tr">Trailer #</label><input class="input m-input" id="te-tr" type="number" inputmode="numeric" min="1" value="' + esc(td.draft ? td.draft.trailer : t.trailer) + '"></div>';
-      b += '<div id="te-segs">' + segFields(segs) + "</div>";
-      b += '<button class="btn m-wide" type="button" data-td="addseg">' + icon("i-plus") + "Add a lot row</button>";
-      b += '<div class="field-group"><label class="field-label" for="te-note">Note</label><input class="input m-input" id="te-note" type="text" autocomplete="off" value="' + esc(td.draft ? td.draft.note : t.note || "") + '"></div>';
-      f = '<button class="btn m-action" type="button" data-td="view">Cancel</button><button class="btn btn-primary m-action grow" type="button" data-td="save">Save trailer</button>';
-    } else {
-      $("td-t").textContent = "Trailer " + t.trailer + (g.open ? " (" + (td.src === "live" ? "loading now" : "unfinished") + ")" : "");
-      var bits = [t.total + " of " + g.tsz + " pallets"];
-      if (t.dur) bits.push(M.fmt(t.dur));
-      if (t.start) bits.push(clock(t.start) + (t.end ? " – " + clock(t.end) : ""));
-      b += '<p class="m-muted">' + bits.join("  ·  ") + (t.note ? "<br>" + esc(t.note) : "") + "</p>";
-      if ((t.edits || []).some(function (e) { return e.kind === "edit"; })) b += '<p class="m-muted">' + icon("i-info", "sm") + " Edited. Earlier versions are kept in backups.</p>";
-      b += mapHtml(t.segs, g.tsz);
-      b += '<div class="m-legend">' + t.segs.map(function (s, i) { var r = M.rng(s); return '<span class="m-seg-' + (i % 2) + '">Lot ' + esc(s.lot) + " · " + (r || s.n) + "</span>"; }).join("") + "</div>";
-      f = '<button class="btn m-action" value="cancel">Close</button>';
-      if (!g.open) f += '<button class="btn btn-danger m-action" type="button" data-td="rm">' + icon("i-folder") + 'Remove</button><button class="btn btn-primary m-action" type="button" data-td="edit">Edit</button>';
-    }
+    if (!g || g.open) { if ($("dlg-trailer").open) $("dlg-trailer").close(); td = null; return; }
+    var t = g.t, b = "";
+    $("td-t").textContent = "Edit trailer " + t.trailer;
+    var segs = td.draft ? td.draft.segs : t.segs;
+    b += '<p>Fixes this trailer\'s record. The lot and sticker you are on now stay as they are. Set a row to 0 pallets to drop it. The old version is kept.</p>';
+    b += '<div class="field-group"><label class="field-label" for="te-tr">Trailer #</label><input class="input m-input" id="te-tr" type="number" inputmode="numeric" min="1" value="' + esc(td.draft ? td.draft.trailer : t.trailer) + '"></div>';
+    b += '<div id="te-segs">' + segFields(segs) + "</div>";
+    b += '<button class="btn m-wide" type="button" data-td="addseg">' + icon("i-plus") + "Add a lot row</button>";
+    b += '<div class="field-group"><label class="field-label" for="te-note">Note</label><input class="input m-input" id="te-note" type="text" autocomplete="off" value="' + esc(td.draft ? td.draft.note : t.note || "") + '"></div>';
     $("td-b").innerHTML = b;
-    $("td-f").innerHTML = f;
+    $("td-f").innerHTML = '<button class="btn m-action" value="cancel">Cancel</button><button class="btn btn-primary m-action grow" type="button" data-td="save">Save trailer</button>';
   }
 
   function openTd(ref) {
     var r = splitRef(ref);
-    td = { src: r.src, i: r.i, mode: "view", draft: null };
+    td = { src: r.src, i: r.i, mode: "edit", draft: null };
     renderTd();
     if (td) window.DSPanel.open($("dlg-trailer"), { opener: document.activeElement });
   }
@@ -521,16 +508,16 @@
     var g = tdGet(); if (!g || g.open) return;
     var patch = readEdit(), t = now(), res = M.editTrailer(g.t, patch, t);
     if (res.error) { toast(res.error, "warning"); return; }
-    if (res.same) { td.mode = "view"; td.draft = null; renderTd(); return; }
+    if (res.same) { $("dlg-trailer").close(); return; }
     var msg = "Trailer " + res.trailer.trailer + " updated";
     if (td.src === "live") {
-      push(); L.log[+td.i] = res.trailer; save(); td.mode = "view"; td.draft = null; render(); renderTd(); toast(msg, "success"); buzz(15);
+      push(); L.log[+td.i] = res.trailer; save(); $("dlg-trailer").close(); render(); toast(msg, "success"); buzz(15);
     } else {
       var sh = JSON.parse(JSON.stringify(g.shift));
       sh.trailers[+td.i] = res.trailer;
       M.refreshShift(sh, t);
-      td.mode = "view"; td.draft = null;
-      persistShift(sh, msg).then(renderTd);
+      $("dlg-trailer").close();
+      persistShift(sh, msg);
     }
   }
 
@@ -540,6 +527,7 @@
     confirmBox("Remove trailer " + num + "?", "<p>It leaves this shift's totals, times and Trends. It is kept under Removed trailers, where you can restore it.</p>", "Remove trailer", true).then(function (ok) {
       if (!ok) return;
       var t = now();
+      openTr = null;
       if (td.src === "live") {
         push(); M.removeTrailer(L.log, L.removed, +td.i, t); save();
         $("dlg-trailer").close(); render(); toast("Trailer " + num + " removed. Restore it under Removed trailers.", "info");
@@ -566,6 +554,70 @@
     M.restoreTrailer(sh.trailers, sh.removed, i, t);
     M.refreshShift(sh, t);
     persistShift(sh, "Trailer " + num + " restored");
+  }
+
+  function matRow(m, archived) {
+    var bits = [];
+    if (m.min != null) bits.push("Min " + m.min + (m.unit ? " " + esc(m.unit) : ""));
+    else if (m.unit) bits.push(esc(m.unit));
+    bits.push(esc(MAT.placeLabel(m.place)));
+    if (archived) return '<div class="m-li m-li-rm"><div class="m-li-main"><b>' + esc(m.name) + '</b><div class="m-muted">' + bits.join(" · ") + '</div></div><button class="btn m-action" data-mat-restore="' + esc(m.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button></div>";
+    return '<button class="m-li m-li-tap" data-mat="' + esc(m.id) + '"><div class="m-li-main"><b>' + esc(m.name) + '</b><div class="m-muted">' + bits.join(" · ") + '</div></div><span class="m-li-go">' + icon("i-caret-right") + "</span></button>";
+  }
+
+  function renderMaterials() {
+    var act = MAT.sorted(materials, false), arc = MAT.sorted(materials, true);
+    $("matlist").innerHTML = act.length ? act.map(function (m) { return matRow(m, false); }).join("") : '<div class="m-empty">No materials yet</div>';
+    $("mat-starter").hidden = materials.length > 0;
+    $("mat-arch-toggle").hidden = !arc.length;
+    $("mat-arch-toggle").innerHTML = icon("i-folder") + (showMatArch ? "Hide archived materials" : "Archived materials (" + arc.length + ")");
+    $("matarch").hidden = !showMatArch || !arc.length;
+    $("matarch").innerHTML = showMatArch ? arc.map(function (m) { return matRow(m, true); }).join("") : "";
+  }
+
+  function openMat(m) {
+    matEdit = m ? m.id : "new";
+    $("mt-t").textContent = m ? "Edit " + m.name : "Add a material";
+    $("mt-name").value = m ? m.name : "";
+    $("mt-unit").value = m ? m.unit : "";
+    $("mt-min").value = m && m.min != null ? m.min : "";
+    var pl = m ? m.place : "warehouse";
+    document.querySelectorAll('input[name="mt-place"]').forEach(function (r) { r.checked = r.value === pl; });
+    $("mt-arch").hidden = !m;
+    window.DSPanel.open($("dlg-mat"), { opener: document.activeElement });
+    if (!m) setTimeout(function () { $("mt-name").focus(); }, 60);
+  }
+
+  function putMaterials(list, msg) {
+    return enqueue(function () { return Promise.all(list.map(function (m) { return db.put("materials", m); })); }).then(function () {
+      if (saveFailed) { toast("Could not save materials", "danger"); return false; }
+      list.forEach(function (m) {
+        var i = materials.map(function (x) { return x.id; }).indexOf(m.id);
+        if (i >= 0) materials[i] = m; else materials.push(m);
+      });
+      renderMaterials(); if (msg) toast(msg, "success");
+      return true;
+    });
+  }
+
+  function saveMat() {
+    var pr = document.querySelector('input[name="mt-place"]:checked');
+    var v = { name: $("mt-name").value, unit: $("mt-unit").value, min: $("mt-min").value, place: pr ? pr.value : "warehouse" }, t = now();
+    var cur = matEdit === "new" ? null : materials.filter(function (m) { return m.id === matEdit; })[0];
+    var r = cur ? MAT.edit(cur, v, materials, t) : MAT.create(v, materials, t);
+    if (r.error) { toast(r.error, "warning"); return; }
+    $("dlg-mat").close();
+    if (r.same) return;
+    putMaterials([r.material], (cur ? "Saved " : "Added ") + r.material.name);
+  }
+
+  function archiveMat(id, on) {
+    var cur = materials.filter(function (m) { return m.id === id; })[0]; if (!cur) return;
+    if (!on) {
+      var clash = materials.some(function (m) { return !m.archivedAt && m.id !== id && m.name.toLowerCase() === cur.name.toLowerCase(); });
+      if (clash) { toast("A material called " + cur.name + " is already in the list. Rename one first.", "warning"); return; }
+    }
+    putMaterials([MAT.setArchived(cur, on, now())], on ? cur.name + " archived. Restore it under Archived materials." : cur.name + " restored");
   }
 
   function askLot() {
@@ -670,7 +722,7 @@
   function backupNow() {
     return db.exportAll().then(function (d) {
       var t = now();
-      var b = X.buildBackup(d.meta, d.live, d.shifts, d.notes, t, window.APP_VERSION);
+      var b = X.buildBackup(d.meta, d.live, d.shifts, d.notes, t, window.APP_VERSION, d.materials);
       var name = "shift-buddy-backup-" + M.ymd(t) + ".json";
       return download(name, JSON.stringify(b, null, 1), "application/json").then(function (ok) {
         if (!ok) return;
@@ -700,25 +752,30 @@
     if (liveRec) incoming.push(liveRec);
     var plan = X.planMerge(shifts, incoming, t);
     var nplan = X.planMerge(notes, inc.notes.map(N.normNote).filter(Boolean), t, ["readAt"]);
+    var mplan = X.planMerge(materials, inc.materials || [], t, ["order"]);
+    var haveNames = materials.filter(function (m) { return !m.archivedAt; }).map(function (m) { return m.name.toLowerCase(); });
+    mplan.add = mplan.add.filter(function (m) { return m.archivedAt || haveNames.indexOf(m.name.toLowerCase()) < 0; });
     var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
       "<li>" + icon("i-plus", "sm") + plan.add.length + " shift record" + (plan.add.length === 1 ? "" : "s") + " to add</li>" +
       "<li>" + icon("i-check", "sm") + plan.same + " already on this phone, skipped</li>" +
       (nplan.add.length ? "<li>" + icon("i-file", "sm") + nplan.add.length + " handoff note" + (nplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
+      (mplan.add.length ? "<li>" + icon("i-database", "sm") + mplan.add.length + " material" + (mplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (plan.conflicts ? "<li>" + icon("i-copy", "sm") + plan.conflicts + " differ from the copy here, added as separate records</li>" : "") +
       (adopt ? "<li>" + icon("i-caret-right", "sm") + "Unfinished shift becomes your current shift (yours is empty)</li>" : "") +
       (liveRec ? "<li>" + icon("i-folder", "sm") + "Unfinished shift saved as a record; your current shift is untouched</li>" : "") +
       "</ul><p>Nothing on this phone is replaced.</p>";
-    if (!plan.add.length && !nplan.add.length && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
+    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
     return confirmBox("Import data", body, "Import", false).then(function (ok) {
       if (!ok) return;
       var snap = { id: "import-" + t, kind: "import-log", at: t, source: sourceName, added: plan.add.map(function (r) { return r.id; }), adoptedLive: !!adopt };
       var seen = (adopt || liveRec) ? seenLive.concat([liveKey]) : seenLive;
-      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: nplan.add }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
+      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: nplan.add, materials: mplan.add }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
         if (saveFailed) { toast("Import failed. Nothing changed.", "danger"); return; }
         meta.importedLive = seen;
         if (adopt) mirror(adopt, t);
         shifts = shifts.concat(plan.add);
         notes = notes.concat(nplan.add);
+        materials = materials.concat(mplan.add);
         if (adopt) { L = adopt; undo = []; }
         render();
         toast("Imported " + plan.add.length + " shifts" + (nplan.add.length ? ", " + nplan.add.length + " notes" : "") + (adopt ? " and your open shift" : ""), "success");
@@ -881,20 +938,37 @@
     $("export-csv").onclick = $("exall").onclick;
     $("toggle-arch").onclick = function () { showArch = !showArch; render(); };
     $("rm-toggle").onclick = function () { showRm = !showRm; render(); };
+    $("mat-add").onclick = function () { openMat(null); };
+    $("mt-save").onclick = saveMat;
+    $("mt-arch").onclick = function () { var id = matEdit; $("dlg-mat").close(); archiveMat(id, true); };
+    $("dlg-mat").addEventListener("close", function () { matEdit = null; });
+    $("mat-arch-toggle").onclick = function () { showMatArch = !showMatArch; renderMaterials(); };
+    $("mat-starter").onclick = function () {
+      var t = now(), list = [], made = [];
+      MAT.STARTER.forEach(function (s, i) { var r = MAT.create({ name: s[0], unit: s[1], min: "", place: "warehouse" }, list, t + i); if (r.material) { list.push(r.material); made.push(r.material); } });
+      putMaterials(made, "Added " + made.length + " materials. Tap one to set its minimum.");
+    };
+    $("mat-card").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-mat]");
+      if (b) { openMat(materials.filter(function (m) { return m.id === b.dataset.mat; })[0]); return; }
+      var r = e.target.closest("[data-mat-restore]");
+      if (r) archiveMat(r.dataset.matRestore, false);
+    });
     $("tool-counter").addEventListener("click", function (e) {
       var v = e.target.closest("[data-tv]");
-      if (v) { openTd(v.dataset.tv); return; }
+      if (v) { openTr = openTr === v.dataset.tv ? null : v.dataset.tv; render(); return; }
+      var te = e.target.closest("[data-tx-edit]");
+      if (te) { openTd(te.dataset.txEdit); return; }
+      var tr = e.target.closest("[data-tx-rm]");
+      if (tr) { var rr = splitRef(tr.dataset.txRm); td = { src: rr.src, i: rr.i, mode: "rm", draft: null }; removeTd(); return; }
       var r = e.target.closest("[data-trs]");
       if (r) restoreRef(r.dataset.trs);
     });
     $("dlg-trailer").addEventListener("click", function (e) {
       var b = e.target.closest("[data-td]"); if (!b || !td) return;
       var a = b.dataset.td;
-      if (a === "edit") { td.mode = "edit"; td.draft = null; renderTd(); }
-      else if (a === "view") { td.mode = "view"; td.draft = null; renderTd(); }
-      else if (a === "addseg") { td.draft = readEdit(); var ls = td.draft.segs[td.draft.segs.length - 1]; td.draft.segs.push({ lot: ls ? ls.lot : "", from: 1, n: 0 }); renderTd(); }
+      if (a === "addseg") { td.draft = readEdit(); var ls = td.draft.segs[td.draft.segs.length - 1]; td.draft.segs.push({ lot: ls ? ls.lot : "", from: 1, n: 0 }); renderTd(); }
       else if (a === "save") saveTd();
-      else if (a === "rm") removeTd();
     });
     $("dlg-trailer").addEventListener("close", function () { td = null; });
     $("lm-past").addEventListener("click", function (e) {
@@ -1034,11 +1108,12 @@
     setPane("count");
     return DB.open().then(function (d) {
       db = d;
-      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts"), db.all("notes")]);
+      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts"), db.all("notes"), db.all("materials")]);
     }).then(function (r) {
       r[0].forEach(function (m) { meta[m.key] = m.value; });
       shifts = r[2] || [];
       notes = (r[3] || []).map(N.normNote).filter(Boolean);
+      materials = (r[4] || []).map(MAT.norm).filter(Boolean);
       draft = meta.noteDraft || null;
       try { var ld = JSON.parse(localStorage.getItem("shift-buddy-note-draft")); if (ld) draft = ld; } catch (e) {}
       var first = !meta.schemaVersion;

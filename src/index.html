@@ -90,7 +90,7 @@
         </div>
         <div id="lm-this">
           <div class="card m-sum"><div><b id="g-tr">0</b><span>Trailers</span></div><div><b id="g-pal">0</b><span>Pallets</span></div><div><b id="g-avg">–</b><span>Avg time</span></div></div>
-          <p class="m-note">Tap a trailer to see its pallet map or edit it.</p>
+          <p class="m-note">Tap a trailer to see how it was loaded or to edit it.</p>
           <div class="card m-list" id="loglist"></div>
           <button class="btn m-wide" id="rm-toggle" hidden></button>
           <div class="card m-list" id="rmlist" hidden></div>
@@ -118,6 +118,14 @@
         </div>
         <button class="btn m-wide m-action-ok" id="endshift"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-floppy-disk"/></svg>End shift and save it</button>
         <button class="btn btn-danger m-wide" id="discard"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-folder"/></svg>Discard shift (kept in archive)</button>
+        <div class="card" id="mat-card">
+          <div class="m-card-head"><h2>Materials</h2><button class="btn" id="mat-add"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add</button></div>
+          <p class="m-muted">What you keep stocked, with the minimum to have on hand. Tap a material to edit it.</p>
+          <div class="m-list" id="matlist"></div>
+          <button class="btn m-wide" id="mat-starter" hidden><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add a starter list</button>
+          <button class="btn m-wide" id="mat-arch-toggle" hidden></button>
+          <div class="m-list" id="matarch" hidden></div>
+        </div>
       </div>
     </section>
 
@@ -230,6 +238,28 @@
   </form>
 </dialog>
 
+<dialog class="dlg dlg-sm m-dialog dlg-dismiss" id="dlg-mat" aria-labelledby="mt-t">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="mt-t"></h2></div>
+    <div class="dialog-body">
+      <div class="field-group"><label class="field-label" for="mt-name">Name</label><input class="input m-input" id="mt-name" type="text" autocomplete="off" autocapitalize="words"></div>
+      <div class="m-form-grid">
+        <div class="field-group"><label class="field-label" for="mt-min">Minimum on hand</label><input class="input m-input" id="mt-min" type="number" inputmode="numeric" min="0"></div>
+        <div class="field-group"><label class="field-label" for="mt-unit">Unit</label><input class="input m-input" id="mt-unit" type="text" autocomplete="off" placeholder="rolls, sheets"></div>
+      </div>
+      <div class="field-group"><span class="field-label" id="mt-place-l">Kept</span>
+        <div class="m-radios" role="radiogroup" aria-labelledby="mt-place-l">
+          <label class="check m-check"><input type="radio" name="mt-place" value="warehouse"><span>In warehouse</span></label>
+          <label class="check m-check"><input type="radio" name="mt-place" value="machine"><span>In machine</span></label>
+          <label class="check m-check"><input type="radio" name="mt-place" value="both"><span>Warehouse and machine</span></label>
+        </div>
+      </div>
+      <button class="btn btn-danger m-wide" type="button" id="mt-arch"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-folder"/></svg>Archive this material</button>
+    </div>
+    <div class="dialog-foot"><button class="btn m-action" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary m-action grow" type="button" id="mt-save">Save</button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg dlg-sm m-dialog" id="dlg-confirm" aria-labelledby="cf-t">
   <form method="dialog">
     <div class="dialog-head"><h2 id="cf-t"></h2></div>
@@ -244,6 +274,7 @@
 <script src="vendor/gridiron-1.0.1/charts.js"></script>
 <script src="js/version.js"></script>
 <script src="js/model.js"></script>
+<script src="js/materials.js"></script>
 <script src="js/migrate.js"></script>
 <script src="js/trends.js"></script>
 <script src="js/notes.js"></script>

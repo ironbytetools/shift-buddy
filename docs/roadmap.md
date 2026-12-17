@@ -10,6 +10,7 @@
 - v0.7 (2026-12-16): reliable update detection and an Update button in the app bar.
 - v0.8 (2026-12-16): number pad for lot entry; add and remove lots one at a time.
 - v0.9 (2026-12-17): pallet map per trailer, edit and remove trailers (shift in progress and saved shifts), "Current Lot" and "Tap to edit" labels. Schema v2.
+- v0.10 (2026-12-17): compact inline trailer view (lot blocks only, no popup); customizable materials list in Setup. Schema v3.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.
@@ -19,7 +20,9 @@
 ## From Brad's notes (2026-12-17)
 - **Home / Start screen and Shift Tools menu:** date, Start, Shift log, Previous shift; tools grid (Lot/Trailer tracker, Take inventory, Trailer projections).
 - **Trailer projections:** example bill of lading, pallet amounts and weight chart. Waiting on the weight chart photo.
-- **Start-of-shift module:** materials inventory (warehouse and in machine), suggested orders against minimums (skippable), check trailers for pallets already loaded (lot numbers and quantity). Brad wants to discuss before building.
+- **Start-of-shift module:** (materials list is done in v0.10) inventory counts (warehouse and in machine), suggested orders against minimums (skippable), check trailers for pallets already loaded (lot numbers and quantity). Brad wants to discuss before building.
+
+- **Shift manager app:** tabled 2026-12-17. Pushing settings from a manager app would need a server or a shared file; revisit later.
 
 ## Later
 - Multi-person sharing once notes travel is proven.
