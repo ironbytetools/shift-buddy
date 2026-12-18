@@ -5,7 +5,7 @@
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null, openTr = null;
   var trRange = "30", charts = {};
-  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, pjEditChart = false, inventories = [], startFlow = false, lastInv = null;
+  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, inventories = [], startFlow = false, lastInv = null;
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
@@ -385,6 +385,8 @@
 
   function daysSince(ms) { return ms ? (now() - ms) / 86400000 : Infinity; }
 
+  function remindOn() { return meta.backupReminders !== false; }
+
   function backupDue() {
     var live = sortedShifts(false);
     if (!live.length) return false;
@@ -395,8 +397,8 @@
   function renderBanners() {
     var h = "", quiet = tool === "counter" && cpane === "count";
     if (saveFailed) h += banner("danger", "i-x-circle", "Last change was not saved", "The phone refused the write. Keep the app open and back up now from settings.", "");
-    if (swState === "waiting" && !quiet) h += banner("info", "i-arrows-clockwise", "Update ready" + (waitingVer ? ": v" + waitingVer : ""), "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
-    if (backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
+    if (swState === "waiting" && (tool === "settings" || (tool === "home" && homePage === "main"))) h += banner("info", "i-arrows-clockwise", "Update ready" + (waitingVer ? ": v" + waitingVer : ""), "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
+    if (remindOn() && backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
     $("banners").innerHTML = h;
     $("strip").hidden = quiet && !saveFailed;
   }
@@ -406,9 +408,10 @@
   }
 
   function renderSettings() {
-    $("ver-badge").textContent = "v" + window.APP_VERSION;
-    $("ver-badge").hidden = swState === "waiting";
-    $("upd-btn").hidden = swState !== "waiting";
+    $("set-upd").hidden = swState !== "waiting";
+    $("set-upd").textContent = waitingVer ? "Update to v" + waitingVer : "Update";
+    $("bk-remind").setAttribute("aria-checked", String(remindOn()));
+    $("bk-remind-s").textContent = remindOn() ? "On" : "Off";
     $("upd-txt").textContent = waitingVer ? "Update to v" + waitingVer : "Update";
     $("about-ver").textContent = "v" + window.APP_VERSION + " (" + window.BUILD_DATE + ")";
     $("about-schema").textContent = "v" + (meta.schemaVersion || X.SCHEMA);
@@ -421,7 +424,7 @@
   function setTool(t) {
     tool = t;
     ["home", "counter", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
-    if (t === "settings") refreshStorage();
+    if (t === "settings") { refreshStorage(); chartEdit = false; renderSetChart(); }
     render();
     renderChrome();
     if (t === "notes") renderNotes();
@@ -443,13 +446,15 @@
     $("dock").hidden = launcher;
     $("dock-count").hidden = !shiftRunning() || (tool === "counter" && cpane === "count");
     document.querySelectorAll("[data-home=back]").forEach(function (b) { b.hidden = !startFlow; });
+    $("upd-btn").hidden = swState !== "waiting" || !launcher;
+    renderBanners();
   }
 
   function openApp(a) {
     startFlow = false;
     if (a === "home") { homePage = "main"; setTool("home"); return; }
     if (a === "inv") { goHome("main"); openInv(); return; }
-    if (a === "proj") { pjOpen = "f0"; pjEditChart = false; goHome("proj"); return; }
+    if (a === "proj") { pjOpen = "f0"; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
     if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
     setTool(a);
@@ -459,6 +464,7 @@
   var ovMode = null;
   function openEdit(mode, o) {
     ovMode = mode;
+    $("dlg-edit").dataset.mode = mode;
     $("ov-t").textContent = o.title;
     $("ov-p").textContent = o.sub;
     $("ov-l1").textContent = o.l1;
@@ -471,6 +477,7 @@
     if (o.l2) { $("ov-l2").textContent = o.l2; $("ov-j").value = o.v2; }
     i.enterKeyHint = o.l2 ? "next" : "done";
     $("ov-s").textContent = o.ok || "Save";
+    $("ov-c").textContent = o.cancel || "Cancel";
     window.DSPanel.open($("dlg-edit"), { opener: document.activeElement });
     setTimeout(function () { i.focus(); i.select(); }, 60);
   }
@@ -664,7 +671,7 @@
     var days = lb ? Math.floor((now() - lb) / 86400000) : null;
     $("strip").innerHTML = (saveFailed ? '<span class="m-sb bad">' + icon("i-x-circle", "sm") + "Save failed</span>" : '<span class="m-sb ok">' + icon("i-check-circle", "sm") + "Saved on phone</span>") +
       '<span class="m-sb">' + icon(on ? "i-arrows-clockwise" : "i-lock", "sm") + (on ? "Online" : "Offline") + "</span>" +
-      '<span class="grow"></span><span class="m-sb' + (lb && days < 7 ? "" : " warn") + '">' + icon("i-floppy-disk", "sm") + (lb ? "Backup " + (days < 1 ? "today" : days + "d ago") : "No backup") + "</span>";
+      (remindOn() ? '<span class="grow"></span><span class="m-sb' + (lb && days < 7 ? "" : " warn") + '">' + icon("i-floppy-disk", "sm") + (lb ? "Backup " + (days < 1 ? "today" : days + "d ago") : "No backup") + "</span>" : "");
   }
 
   function shiftRunning() { return !M.isEmpty(L) || !!L.shiftStart; }
@@ -690,7 +697,8 @@
     if (homePage === "proj") renderProj();
   }
 
-  function weightChart() { return PJ.normChart(meta.weightChart); }
+  function weightChart() { return PJ.normChart(meta.weightChart) || PJ.DEFAULT_CHART; }
+  function chartOverride() { return !!PJ.normChart(meta.weightChart); }
 
   function bolCard(b, key) {
     return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · ' + (b.unknown ? esc(PJ.lotName(b)) : "Lot " + esc(b.lot)) + '</h3><button class="btn" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
@@ -702,23 +710,28 @@
     return list.map(function (b, i) { bolIndex[prefix + i] = b; return bolCard(b, prefix + i); }).join("");
   }
 
-  function renderProj() {
-    var c = weightChart(), ch = "";
-    if (!c || pjEditChart) {
-      ch += '<div class="card m-form"><h3 class="form-title">Weight chart</h3><p class="field-help">From the pallet weight chart: bags per pallet and pounds per pallet. Kept on this phone and in backups, not in the app code.</p><div class="m-form-grid">' +
-        '<div class="field-group"><label class="field-label" for="pj-bags">Bags per pallet</label><input class="input m-input" id="pj-bags" type="number" inputmode="numeric" min="1" value="' + (c ? c.bags : "") + '"></div>' +
-        '<div class="field-group"><label class="field-label" for="pj-lbs">Pounds per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + (c ? c.lbs : "") + '"></div></div>' +
-        '<div class="form-actions">' + (c ? '<button class="btn m-action" id="pj-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action" id="pj-save">Save chart</button></div></div>';
+  var chartEdit = false, chartCheck = false;
+  function renderSetChart() {
+    var c = weightChart(), ch = '<h2 class="form-title">Weight chart</h2>';
+    if (chartEdit) {
+      ch += '<p class="field-help">Override the built-in pallet weight chart. Kept on this phone and in backups.</p><div class="m-form-grid">' +
+        '<div class="field-group"><label class="field-label" for="pj-bags">Bags per pallet</label><input class="input m-input" id="pj-bags" type="number" inputmode="numeric" min="1" value="' + c.bags + '"></div>' +
+        '<div class="field-group"><label class="field-label" for="pj-lbs">Pounds per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + c.lbs + '"></div></div>' +
+        '<div class="form-actions"><button class="btn m-action" id="pj-cancel">Cancel</button><button class="btn btn-primary m-action" id="pj-save">Save chart</button></div>';
     } else {
-      ch += '<dl class="kv m-kvp"><dt>Weight chart</dt><dd><span>' + c.bags + " bags · " + c.lbs + ' lbs per pallet</span></dd></dl><div class="m-btnrow"><button class="btn m-action" id="pj-edit">Edit chart</button><button class="btn m-action" id="pj-check" aria-expanded="' + (pjOpen === "chart") + '">' + icon(pjOpen === "chart" ? "i-caret-up" : "i-caret-down") + "Check 1 to " + L.tsz + "</button></div>";
-      if (pjOpen === "chart") ch += '<div class="m-table"><div class="m-table-head m-pjrow-cols"><span>Pallets</span><span class="r">Bags</span><span class="r">Weight (lbs)</span></div>' + PJ.table(c, L.tsz).map(function (r) { return '<div class="m-trow m-pjrow-cols"><span class="m-mono">' + r.pallets + '</span><span class="m-c-num">' + r.bags + '</span><span class="m-c-num">' + r.lbs.toLocaleString("en-US") + "</span></div>"; }).join("") + "</div>";
+      ch += '<dl class="kv m-kvp"><dt>Bags per pallet</dt><dd class="m-mono">' + c.bags + '</dd><dt>Lbs per pallet</dt><dd class="m-mono">' + c.lbs + '</dd><dt>20 pallets</dt><dd class="m-mono">' + PJ.fmtLbs(PJ.weight(20, c)) + "</dd><dt>Source</dt><dd>" + (chartOverride() ? "Your override" : "Built in (your chart)") + '</dd></dl><div class="m-btnrow"><button class="btn m-action" id="pj-edit">Override</button><button class="btn m-action" id="pj-check" aria-expanded="' + chartCheck + '">' + icon(chartCheck ? "i-caret-up" : "i-caret-down") + "Check 1 to " + L.tsz + "</button></div>" + (chartOverride() ? '<button class="btn m-wide" id="pj-reset">Use the built-in chart</button>' : "");
+      if (chartCheck) ch += '<div class="m-table"><div class="m-table-head m-pjrow-cols"><span>Pallets</span><span class="r">Bags</span><span class="r">Weight (lbs)</span></div>' + PJ.table(c, L.tsz).map(function (r) { return '<div class="m-trow m-pjrow-cols"><span class="m-mono">' + r.pallets + '</span><span class="m-c-num">' + r.bags + '</span><span class="m-c-num">' + r.lbs.toLocaleString("en-US") + "</span></div>"; }).join("") + "</div>";
     }
-    $("pj-chart").innerHTML = ch;
+    $("set-chart").innerHTML = ch;
+  }
+
+  function renderProj() {
+    var c = weightChart();
     bolIndex = {};
     var b = "", today = M.ymd(now());
     var fc = PJ.forecast(L, PJ.AHEAD, now()), anyUnk = false;
     b += '<h3 class="form-title m-pj-h">Next ' + fc.length + " trailers</h3>";
-    b += '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Setup). Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
+    b += '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Setup); " + c.bags + " bags and " + c.lbs.toLocaleString("en-US") + " lbs per pallet from your weight chart. Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
     b += '<div class="m-table" id="pj-fc">';
     fc.forEach(function (f, k) {
       var ls = PJ.bols(f.segs, f.trailer, today, c), open = pjOpen === "f" + k;
@@ -739,7 +752,6 @@
       }
       b += "</div>";
     }
-    if (!c) b = '<div class="banner warning">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Enter the weight chart</div><div class="b-msg">Bags and weights show once bags per pallet and pounds per pallet are set.</div></div></div>' + b;
     $("pj-body").innerHTML = b;
   }
 
@@ -834,10 +846,25 @@
     openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: 1, ok: "Start lot" });
   }
 
+  var askTrAfter = false;
+  function askNextTrailer(doneNo) {
+    openEdit("nexttr", { title: "Trailer " + doneNo + " done", sub: "Which trailer are you loading next? Skip to use " + L.trailer + ".", l1: "Next trailer #", v1: L.trailer, num1: true, ok: "Use this trailer", cancel: "Skip" });
+  }
+
+  function afterFinish(r, hadNext) {
+    if (r.needLot) { askTrAfter = r.done && !hadNext ? r.done.trailer : false; askLot(); return true; }
+    if (r.done && !hadNext) { askNextTrailer(r.done.trailer); return true; }
+    return false;
+  }
+
   function commitEdit() {
     var v = $("ov-i").value.trim(), pn = parseInt($("ov-j").value, 10);
     if (!v) return ovMode !== "needlot";
-    if (ovMode === "trailer") {
+    if (ovMode === "nexttr") {
+      var nt = parseInt(v, 10);
+      if (isNaN(nt) || nt < 1) return true;
+      if (nt !== L.trailer) { push(); L.trailer = nt; }
+    } else if (ovMode === "trailer") {
       var t = parseInt(v, 10);
       if (isNaN(t) || t < 1) return true;
       push(); L.trailer = t;
@@ -858,10 +885,11 @@
   function add(n) {
     if (L.needLot) { askLot(); return; }
     push();
+    var hadNext = !!L.nextTrailer;
     var r = M.add(L, n, now());
     save(); render();
     buzz(r.needLot ? [60, 80, 60] : r.done ? [40, 60, 40] : 12);
-    if (r.needLot) { askLot(); return; }
+    if (afterFinish(r, hadNext)) { if (r.done) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur), "success"); return; }
     if (r.done && r.rolled) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur) + "  ·  Lot " + L.lotLabel, "success");
     else if (r.done) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur), "success");
     else if (r.rolled) toast("Lot full. Now Lot " + L.lotLabel, "info");
@@ -1039,10 +1067,12 @@
     };
     $("close").onclick = function () {
       push();
+      var hadNext = !!L.nextTrailer;
       var t = M.closeTrailer(L, now());
       if (!t) { undo.pop(); return; }
       save(); render(); buzz([40, 60, 40]);
       toast("Trailer " + t.trailer + " closed at " + t.total + " pallets", "success");
+      if (!hadNext) askNextTrailer(t.trailer);
     };
     $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the trailer you are loading now and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "" }); };
     $("lotbtn").onclick = function () {
@@ -1068,7 +1098,10 @@
       if (v === "cancel") return;
       if (!commitEdit()) { e.preventDefault(); $("ov-i").focus(); }
     });
-    $("dlg-edit").addEventListener("close", function () { ovMode = null; });
+    $("dlg-edit").addEventListener("close", function () {
+      var was = ovMode; ovMode = null;
+      if (was === "needlot" && askTrAfter) { var no = askTrAfter; askTrAfter = false; setTimeout(function () { askNextTrailer(no); }, 80); }
+    });
     $("savelist").onclick = function () {
       push();
       var msg = M.saveList(L, $("lotta").value);
@@ -1160,20 +1193,23 @@
       startFlow = true; lastInv = null;
       openInv();
     };
+    $("set-chart").addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.closest("#pj-edit")) { chartEdit = true; renderSetChart(); return; }
+      if (t.closest("#pj-cancel")) { chartEdit = false; renderSetChart(); return; }
+      if (t.closest("#pj-check")) { chartCheck = !chartCheck; renderSetChart(); return; }
+      var c = null;
+      if (t.closest("#pj-save")) {
+        c = PJ.normChart({ bags: $("pj-bags").value, lbs: $("pj-lbs").value });
+        if (!c) { toast("Enter bags per pallet and pounds per pallet", "warning"); return; }
+      } else if (!t.closest("#pj-reset")) return;
+      enqueue(function () { return db.setMeta("weightChart", c); }).then(function () {
+        if (saveFailed) { toast("Could not save the chart", "danger"); return; }
+        meta.weightChart = c; chartEdit = false; renderSetChart(); toast(c ? "Weight chart override saved" : "Using the built-in chart", "success");
+      });
+    });
     $("home-proj").addEventListener("click", function (e) {
       var t = e.target;
-      if (t.closest("#pj-edit")) { pjEditChart = true; renderProj(); return; }
-      if (t.closest("#pj-cancel")) { pjEditChart = false; renderProj(); return; }
-      if (t.closest("#pj-check")) { pjOpen = pjOpen === "chart" ? null : "chart"; renderProj(); return; }
-      if (t.closest("#pj-save")) {
-        var c = PJ.normChart({ bags: $("pj-bags").value, lbs: $("pj-lbs").value });
-        if (!c) { toast("Enter bags per pallet and pounds per pallet", "warning"); return; }
-        enqueue(function () { return db.setMeta("weightChart", c); }).then(function () {
-          if (saveFailed) { toast("Could not save the chart", "danger"); return; }
-          meta.weightChart = c; pjEditChart = false; renderProj(); toast("Weight chart saved", "success");
-        });
-        return;
-      }
       var r = t.closest("[data-pj]");
       if (r) { pjOpen = pjOpen === r.dataset.pj ? null : r.dataset.pj; renderProj(); return; }
       var bc = t.closest("[data-bol]");
@@ -1306,6 +1342,14 @@
     $("backup-now").onclick = backupNow;
     $("upd-btn").onclick = applyUpdate;
     $("check-upd").onclick = function () { checkUpdate(true); };
+    $("set-upd").onclick = applyUpdate;
+    $("bk-remind-row").onclick = function () {
+      var v = !remindOn();
+      enqueue(function () { return db.setMeta("backupReminders", v); }).then(function () {
+        if (saveFailed) { toast("Could not save the setting", "danger"); return; }
+        meta.backupReminders = v; render(); toast("Backup reminders " + (v ? "on" : "off"), "info");
+      });
+    };
     $("import-file").addEventListener("change", function () {
       var f = this.files && this.files[0]; if (!f) return;
       var inp = this;

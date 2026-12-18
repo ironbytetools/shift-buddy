@@ -9,10 +9,11 @@ const VER = 'v' + fs.readFileSync(ROOT + '/src/js/version.js', 'utf8').match(/AP
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
+  const skipNext = pg => pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); });
   const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, acceptDownloads: true });
-  const p = await ctx.newPage();
+  const p = await ctx.newPage(); await skipNext(p);
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
@@ -21,7 +22,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.waitForTimeout(800);
   ok('fresh install opens on Home', (await p.textContent('#tool-title')) === 'Shift Buddy' && await p.isVisible('#home-start'));
   await go(p, 'count');
-  ok('version badge shows ' + VER, (await p.textContent('#ver-badge')) === VER);
+  ok('version shows only in Settings: ' + VER, (await p.locator('#ver-badge').count()) === 0 && (await p.textContent('#about-ver')).startsWith(VER + ' '));
   await p.screenshot({ path: SHOTS + '/01-count-empty-se.png' });
   const noScroll = await p.evaluate(() => { const e = document.getElementById('cp-count'); return [e.scrollHeight, e.clientHeight, document.documentElement.scrollHeight, innerHeight]; });
   ok('count screen fits iPhone SE without scrolling', noScroll[0] <= noScroll[1] + 1 && noScroll[2] <= noScroll[3], JSON.stringify(noScroll));
@@ -60,7 +61,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await ctx.setOffline(true);
   await p.reload();
   await p.waitForTimeout(800);
-  ok('offline reload: app opens from service worker', (await p.textContent('#ver-badge')) === VER);
+  ok('offline reload: app opens from service worker', (await p.textContent('#about-ver')).startsWith(VER + ' '));
   const fontsOk = await p.evaluate(() => document.fonts.check("600 16px 'IBM Plex Sans'"));
   ok('offline: Gridiron font loaded from cache', fontsOk);
   const dsOk = await p.evaluate(() => !!window.DSPanel && getComputedStyle(document.body).fontFamily.includes('IBM Plex Sans'));
@@ -128,7 +129,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.screenshot({ path: SHOTS + '/07-imported-needlot.png' });
 
   const p2ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const p2 = await p2ctx.newPage();
+  const p2 = await p2ctx.newPage(); await skipNext(p2);
   await p2.goto(BASE); await p2.waitForTimeout(1000);
   await p2.setInputFiles('#import-file', backupPath);
   await p2.waitForSelector('#dlg-confirm[open]');
@@ -140,21 +141,25 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p2, 'count');
   await p2.screenshot({ path: SHOTS + '/09-count-390.png' });
 
-  const p3 = await ctx.newPage();
+  const p3 = await ctx.newPage(); await skipNext(p3);
   await p3.goto(BASE); await p3.waitForTimeout(900);
   if (await p3.isVisible('#dlg-edit[open]')) await p3.click('#dlg-edit button[value=cancel]');
-  const before = await p3.textContent('#ver-badge');
+  const ver = async pg => (await pg.textContent('#about-ver')).split(' ')[0];
+  const before = await ver(p3);
   const tpBefore = await p3.textContent('#tp');
   fs.writeFileSync(SERVE + '/js/version.js', 'self.APP_VERSION = "0.1-test-update";\nself.BUILD_DATE = "2026-12-16";\n');
   const swOrig = fs.readFileSync(SERVE + '/sw.js', 'utf8');
   fs.writeFileSync(SERVE + '/sw.js', swOrig.replace(/var VERSION = "[^"]+";/, 'var VERSION = "0.1-test-update";'));
   await p3.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await p3.waitForTimeout(2500);
-  ok('update: Count screen shows the compact Update button in the app bar', (await p3.isVisible('#upd-btn')) && (await p3.textContent('#upd-txt')).includes('0.1-test-update'), await p3.textContent('#upd-txt'));
-  ok('update: no banner on the Count screen', !(await p3.isVisible('#apply-update')), await p3.evaluate(() => navigator.serviceWorker.getRegistration().then(r => [!!r.waiting, !!r.installing, document.getElementById('dlg-edit').open, document.getElementById('banners').innerHTML.length].join())));
+  ok('update: no Update button or banner on Count', !(await p3.isVisible('#upd-btn')) && !(await p3.isVisible('#apply-update')));
   await go(p3, 'log');
+  ok('update: no Update button or banner in other mini apps', !(await p3.isVisible('#upd-btn')) && !(await p3.isVisible('#apply-update')));
+  await go(p3, 'settings');
+  ok('update: Settings offers the update', (await p3.isVisible('#set-upd')) && (await p3.textContent('#set-upd')).includes('0.1-test-update'));
+  await go(p3, 'home');
   await p3.waitForSelector('#apply-update', { timeout: 15000 }).catch(() => {});
-  ok('update: banner appears and app keeps running old version until tapped', (await p3.isVisible('#apply-update')) && (await p3.textContent('#ver-badge')) === before);
+  ok('update: Home shows the Update button and banner, old version keeps running', (await p3.isVisible('#upd-btn')) && (await p3.textContent('#upd-txt')).includes('0.1-test-update') && (await p3.isVisible('#apply-update')) && (await ver(p3)) === before);
   await p3.screenshot({ path: SHOTS + '/10-update-banner.png' });
   await Promise.all([p3.waitForNavigation({ timeout: 10000 }).catch(() => {}), p3.click('#apply-update')]);
   await p3.waitForTimeout(1000);
@@ -162,10 +167,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p3, 'count');
   const fit = await p3.evaluate(() => { const e = document.getElementById('cp-count'); return e.scrollHeight <= e.clientHeight + 1; });
   ok('count screen still fits with banners pending', fit);
-  ok('update: new version running after tap, data intact', (await p3.textContent('#ver-badge')) === 'v0.1-test-update' && (await p3.textContent('#tp')) === tpBefore, (await p3.textContent('#ver-badge')) + ' ' + tpBefore);
+  ok('update: new version running after tap, data intact', (await ver(p3)) === 'v0.1-test-update' && (await p3.textContent('#tp')) === tpBefore, (await ver(p3)) + ' ' + tpBefore);
   await ctx.setOffline(true);
   await p3.reload(); await p3.waitForTimeout(900);
-  ok('update: offline after update still opens new version', (await p3.textContent('#ver-badge')) === 'v0.1-test-update');
+  ok('update: offline after update still opens new version', (await ver(p3)) === 'v0.1-test-update');
   const caches = await p3.evaluate(() => caches.keys());
   ok('update: old cache removed, one cache left', caches.length === 1 && caches[0] === 'shift-hub-v0.1-test-update', JSON.stringify(caches));
   fs.writeFileSync(SERVE + '/js/version.js', fs.readFileSync(ROOT + '/src/js/version.js'));

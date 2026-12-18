@@ -43,6 +43,12 @@ Home is a launcher: date, shift status, Start or Continue shift, and tile groups
 ## Home and Shift Tools (v0.11, replaced by the launcher in v0.15)
 Home is the first tab: weekday and date, a status card (shift in progress with totals, or the last saved shift), a big Start shift or Continue shift button, and tiles for Shift log (this shift) and Previous shift (newest saved shift, opened expanded). Start shift opens Shift Tools: Lot and trailer tracker, Take inventory (v0.12), Trailer projections (v0.14). The app opens on Home when no shift is running, on the counter mid-shift, and on Notes when a handoff note is unread.
 
+## v0.17 changes
+- Weight chart: PJ.DEFAULT_CHART {bags 30, lbs 1653.75} from Brad's chart, built in at his request (owner decision 2026-12-18, overrides the public-repo caution for this chart). meta.weightChart is now only an override, set or cleared in Settings.
+- Next trailer prompt: after M.add or Done trailer finishes a trailer and L.nextTrailer was not set, dialog mode "nexttr" asks for the next # (prefilled +1; Skip keeps it). If the lot also ran out, "needlot" is asked first, then "nexttr".
+- meta.backupReminders (default on): off hides the backup banner and the strip's backup item.
+- The app bar no longer shows the version; Settings > About does. The Update button and banner show only on the launcher and in Settings.
+
 ## 6-trailer projections (v0.16)
 PJ.forecast(L, 6, now) simulates +1 on a copy of the live state until 6 trailers finish, starting with the open one (its loaded count shown). When the lot list runs out, placeholder lots stand in, shown as "Next lot", "Next lot +1" and so on, with "Not entered yet" as the Lot # on their bills. Partly used lots contribute only what's left. Bills use today's date; finished trailers keep their finish date. Example with 32 per lot and 20 per trailer: T1 A20; T2 A12 B8; T3 B20; T4 B4 C16.
 

@@ -79,3 +79,8 @@ test('forecast with no lots at all still projects pallets as unknown lots', () =
   assert.equal(f.length, 2);
   assert.ok(PJ.bols(f[0].segs, 1, 'd', null).every(x => x.unknown));
 });
+
+test('built-in chart matches the 20-row photo with no setup', () => {
+  assert.deepEqual(PJ.table(PJ.DEFAULT_CHART, 20).map(r => r.lbs), CHART);
+  assert.equal(PJ.table(PJ.DEFAULT_CHART, 20)[19].bags, 600);
+});

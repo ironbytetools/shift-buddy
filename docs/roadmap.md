@@ -17,6 +17,7 @@
 - v0.14 (2026-12-18): Trailer projections with bills of lading per lot per trailer, pallet numbers and lot colors in the trailer strip, "Current Trailer" with an optional next trailer number.
 - v0.15 (2026-12-18): launcher layout: tools as full-screen mini apps from a tile Home, a Home and Count dock, no tab bars.
 - v0.16 (2026-12-18): Projections show the next 6 trailers with lot spill-over and bills of lading per lot per trailer.
+- v0.17 (2026-12-18): built-in weight chart, next trailer # prompt, backup reminders switch, version and Update moved to Settings and Home.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.

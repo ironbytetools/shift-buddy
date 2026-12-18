@@ -21,7 +21,7 @@
 <body>
 <div class="m-shell" id="app">
   <header class="m-appbar">
-    <div class="m-appbar-title"><span id="tool-title">Trailer Counter</span><span class="badge" id="ver-badge"></span><button class="btn btn-primary m-update" id="upd-btn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg><span id="upd-txt">Update</span></button></div>
+    <div class="m-appbar-title"><span id="tool-title">Trailer Counter</span><button class="btn btn-primary m-update" id="upd-btn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg><span id="upd-txt">Update</span></button></div>
     <div class="m-appbar-meta"><strong id="tp">0</strong> pallets this shift</div>
   </header>
   <div class="m-banners" id="banners"></div>
@@ -74,7 +74,6 @@
       </div>
       <div class="m-home" id="home-proj" hidden>
         <h2 class="form-title">Trailer projections</h2>
-        <div id="pj-chart"></div>
         <div id="pj-body"></div>
       </div>
       <div class="m-home" id="home-loaded" hidden>
@@ -252,11 +251,14 @@
       <div class="card">
         <h2 class="form-title">Backup</h2>
         <p class="m-muted" id="backup-status"></p>
+        <div class="switch-row m-switch" id="bk-remind-row"><button class="switch" role="switch" aria-checked="true" id="bk-remind" aria-labelledby="bk-remind-l"></button><span id="bk-remind-l">Backup reminders</span><span class="switch-state" id="bk-remind-s">On</span></div>
+        <p class="field-help">Off hides the "Back up your shifts" banner and the backup status at the bottom of the screen. Backups still work from here.</p>
         <button class="btn btn-primary m-wide" id="backup-now"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Back up everything (JSON)</button>
         <button class="btn m-wide" id="export-csv"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Export shifts (CSV)</button>
         <label class="btn m-wide m-file"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-upload-simple"/></svg>Import a backup or prototype file<input type="file" id="import-file" accept=".json,application/json,text/plain"></label>
         <p class="m-muted">Import adds what is missing and never replaces anything already on this phone.</p>
       </div>
+      <div class="card" id="set-chart"></div>
       <div class="card">
         <h2 class="form-title">Storage</h2>
         <div id="storage-status"></div>
@@ -268,7 +270,7 @@
           <dt>App version</dt><dd id="about-ver"></dd>
           <dt>Data schema</dt><dd id="about-schema"></dd>
           <dt>Offline copy</dt><dd id="about-sw"></dd>
-          <dt>Updates</dt><dd><button class="btn" id="check-upd"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg>Check now</button></dd>
+          <dt>Updates</dt><dd class="m-upd-dd"><button class="btn btn-primary" id="set-upd" hidden></button><button class="btn" id="check-upd"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg>Check now</button></dd>
           <dt>Saved shifts</dt><dd id="about-shifts"></dd>
         </dl>
       </div>
@@ -290,7 +292,7 @@
       <div class="field-group"><label class="field-label" id="ov-l1" for="ov-i"></label><input class="input m-input m-input-xl" id="ov-i" type="text" autocomplete="off" enterkeyhint="next"></div>
       <div class="field-group" id="ov-w2"><label class="field-label" id="ov-l2" for="ov-j"></label><input class="input m-input m-input-xl" id="ov-j" type="number" inputmode="numeric" enterkeyhint="done"></div>
     </div>
-    <div class="dialog-foot"><button class="btn m-action" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary m-action grow" value="ok" id="ov-s">Save</button></div>
+    <div class="dialog-foot"><button class="btn m-action" value="cancel" id="ov-c" formnovalidate>Cancel</button><button class="btn btn-primary m-action grow" value="ok" id="ov-s">Save</button></div>
   </form>
 </dialog>
 

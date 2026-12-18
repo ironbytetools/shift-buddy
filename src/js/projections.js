@@ -76,7 +76,7 @@
     return rows;
   }
 
-  var P = { AHEAD: 6, normChart: normChart, weight: weight, byLot: byLot, project: project, forecast: forecast, isUnknown: isUnknown, lotName: lotName, bols: bols, bolText: bolText, fmtLbs: fmtLbs, table: table };
+  var P = { AHEAD: 6, DEFAULT_CHART: { bags: 30, lbs: 1653.75 }, normChart: normChart, weight: weight, byLot: byLot, project: project, forecast: forecast, isUnknown: isUnknown, lotName: lotName, bols: bols, bolText: bolText, fmtLbs: fmtLbs, table: table };
   root.WSHProjections = P;
   if (typeof module !== "undefined" && module.exports) module.exports = P;
 })(typeof self !== "undefined" ? self : this);

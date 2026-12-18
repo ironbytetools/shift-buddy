@@ -204,3 +204,6 @@ button.m-trow:active{background:var(--color-bg-selected)}
 #home-main .m-home-date{flex-direction:row;align-items:baseline;gap:var(--space-2);padding:0}
 #home-main .m-home-date b{font-size:var(--fs-lg)}
 #home-main .m-home-go{min-height:calc(var(--control-h) * 1.5)}
+.m-switch{display:flex;width:100%;cursor:pointer;font-weight:var(--fw-semibold)}
+.m-switch .switch-state{margin-left:auto}
+.m-upd-dd{display:flex;flex-wrap:wrap;gap:var(--space-2)}

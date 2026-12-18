@@ -1,10 +1,11 @@
 const { chromium } = require('playwright-core');
 const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
 (async () => {
+  const skipNext = pg => pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); });
   const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const p = await ctx.newPage(); await skipNext(p); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const out = []; const ok = (n, c, x) => out.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: ' + x : ''));
   const BASE = process.env.BASE || 'http://localhost:8765/';
   await p.goto(BASE); await p.waitForTimeout(1500);
@@ -48,7 +49,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
   ok('backup includes the note', bk && bk.notes.length === 1 && bk.notes[0].issues.includes('Dock 4'));
   await ctx.setOffline(false);
   const c2 = await b.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
-  const p2 = await c2.newPage(); await p2.goto(BASE); await p2.waitForTimeout(1200);
+  const p2 = await c2.newPage(); await skipNext(p2); await p2.goto(BASE); await p2.waitForTimeout(1200);
   await go(p2, 'settings'); await p2.setInputFiles('#import-file', path);
   await p2.waitForSelector('#dlg-confirm[open]');
   ok('import lists the note', (await p2.textContent('#cf-b')).includes('1 handoff note to add'));
