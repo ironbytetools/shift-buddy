@@ -30,6 +30,7 @@
     <section class="m-view m-scroll" id="tool-home" data-title="Shift Buddy" hidden>
       <div class="m-home" id="home-main">
         <div class="m-home-date"><span id="home-day"></span><b id="home-date"></b></div>
+        <div class="m-gauge-card" id="home-gauge"></div>
         <div class="m-home-status" id="home-status"></div>
         <button class="btn btn-primary m-home-go" id="home-start"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="home-start-t">Start shift</span></button>
         <h2 class="m-group">Shift</h2>
@@ -108,8 +109,7 @@
         </div>
         <div class="m-prog">
           <div class="m-prog-head"><div class="m-prog-n"><span id="cnt">0</span><small> / <span id="tsz">20</span></small></div><div class="m-prog-togo" id="togo"></div></div>
-          <div class="m-segbar" id="bar"></div>
-          <div class="m-legend" id="leg"></div>
+          <div id="cmap"></div>
         </div>
         <button class="btn btn-primary m-tap-xl" id="add1"><b id="addb">+1</b><span id="addsub">PALLET</span></button>
         <div class="m-actions">
@@ -180,6 +180,12 @@
           <p class="field-help">Ending saves the shift to history. Discarding keeps it in the archive.</p>
         <button class="btn m-wide m-action-ok" id="endshift"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-floppy-disk"/></svg>End shift and save it</button>
         <button class="btn btn-danger m-wide" id="discard"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-folder"/></svg>Discard shift (kept in archive)</button>
+        </div>
+        <div class="card m-form">
+          <h2 class="form-title">Shift goal</h2>
+          <p class="field-help">Pallets you aim to load in a shift. Home shows your progress against it.</p>
+          <div class="field-group"><label class="field-label" for="s-goal">Pallets per shift</label><input class="input m-input" type="number" id="s-goal" min="1" inputmode="numeric"></div>
+          <div class="form-actions"><button class="btn btn-primary m-action" id="goal-save">Save goal</button></div>
         </div>
         <div class="card m-form" id="mat-card">
           <div class="m-card-head"><h2 class="form-title">Materials</h2><button class="btn" id="mat-add"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add</button></div>

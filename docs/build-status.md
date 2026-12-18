@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.17 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.18 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -21,10 +21,11 @@
 - Launcher layout (v0.15): Home is a launcher with the shift status, Start or Continue shift, and tiles in groups (Shift: Count, Lots, Checks, Log; Tools: Inventory, Projections, Notes; Records: Trends, Previous shift; Admin: Setup, Settings). Each tool opens full screen with its own title. The bottom tab bar and the Counter sub-tabs are gone. A bottom dock holds Home, plus Count while a shift is running.
 - 6-trailer projections (v0.16): Projections shows the trailer loading now plus the next 5, filled from the lot list in order with lots spilling across trailers (pallets per lot and per trailer from Setup). Each trailer opens to one bill of lading per lot (date, lot, trailer, pallets, bags, weight) with Copy. Past the end of the lot list, rows show "Next lot" until the lot is entered. Trailer numbers follow Next trailer # when set, then +1.
 - v0.17: the weight chart is built in (30 bags, 1,653.75 lbs per pallet, Brad's chart; he asked for it in the code), so Projections needs no setup; Settings shows it with a 1-to-20 check and an optional override with reset. Finishing a trailer (full or Done trailer) asks for the next trailer # unless one was set, with Skip; when the lot runs out on the same pallet, the lot question comes first. Backup reminders switch in Settings (hides the banner and the backup status). Version shows only in Settings; the Update button and banner show only on Home and in Settings.
+- v0.18: Count shows the trailer graphic (2 x 10 boxes, pallet numbers, lot colors, next box outlined, lot legend) in place of the progress bar. Home has a half-moon gauge of pallets against the shift goal (Setup, default 4 trailers = 80) with percent and a "to goal" or "Goal met" badge.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 53 trailer, materials, launcher and projections + 20 start-of-shift + 17 prompt and backup-switch checks pass (v0.17); unit 63. No schema change. Upgrade from v0.16 with a shift in progress kept every pallet and the materials list.
+- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 53 trailer, materials, launcher and projections + 20 start-of-shift + 24 prompt, backup, graphic and gauge checks pass (v0.18); unit 63. No schema change. Upgrade from v0.17 with a shift in progress kept every pallet and the materials list.
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 

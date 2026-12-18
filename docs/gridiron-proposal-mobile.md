@@ -53,3 +53,9 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Launcher groups | `.m-group`, `.m-tiles`, `.m-tile` | Uppercase muted group label over a two-column tile grid; tile is icon plus title plus one short line. |
 
 `.m-tabbar` and `.m-subtabs` are no longer used by the app.
+
+## v0.18 gauge (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Half-moon gauge | `.m-gauge-card`, `.m-gauge`, `.m-gauge-track`, `.m-gauge-fill(.met)`, `.m-gauge-val`, `.m-gauge-side` | Gridiron has a linear `.progress` only. SVG arc with pathLength 100 and stroke-dasharray; track sunken, fill accent, success when met; value, percent and an icon plus text badge beside it. Stroke width is in viewBox units. |
+| Next box | `.m-mini i.empty.next` | Accent outline on the box the next pallet goes into. |
