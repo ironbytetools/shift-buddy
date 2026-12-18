@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.20 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.21 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -24,6 +24,7 @@
 - v0.18: Count shows the trailer graphic (2 x 10 boxes, pallet numbers, lot colors, next box outlined, lot legend) in place of the progress bar. Home has a half-moon gauge of pallets against the shift goal (Setup, default 4 trailers = 80) with percent and a "to goal" or "Goal met" badge.
 - v0.19: Pace tool (goal gauge; On pace or Behind badge comparing this shift's pallets per hour with the last 20 saved shifts; load-time bar per full trailer with an average line and +/- time; the next 6 trailers drawn as pallet graphics). Inventory Management tool (Take inventory, on-hand vs minimum bars with Low badges and a minimum line, order banner, materials list moved from Setup, count history). Home shows this shift's last 5 trailer load-time bars. Trends has pallets per shift vs goal (bars, goal line, shifts that hit goal). Settings has a storage meter.
 - v0.20: Pace shift outlook (shift end from start + shift length, default 12 h; projected pallets at shift end; clock time the goal is reached or the rate needed; open trailer ahead or behind your average) and pallets by clock hour with a goal-pace line (js/pace.js). Trailer-done checklist popup after every finished trailer (paperwork in, dock disconnected, trailer unlocked; skippable, nothing saved), after the lot and next-trailer questions. Handoff notes add a pace line and low stock from the latest count. Inventory Management lists order list history with Copy. Setup has shift length.
+- v0.21: Full-screen fix for the installed iPhone app. iOS 26 standalone reports innerHeight short by about the status bar height; fitShell() in app.js sets --app-h to the screen height when installed and the gap is under 15% of the viewport (keyboard open or Safari: unchanged), and .m-shell uses height:var(--app-h,auto). No data changes.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results

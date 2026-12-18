@@ -1609,7 +1609,20 @@
     }).catch(function () { swState = "none"; render(); });
   }
 
+  function fitShell() {
+    var de = document.documentElement, ih = window.innerHeight;
+    var ios = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+    var land = window.matchMedia("(orientation: landscape)").matches;
+    var full = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    var gap = full - ih;
+    if (ios && gap > 0 && gap <= ih * 0.15) de.style.setProperty("--app-h", full + "px");
+    else de.style.removeProperty("--app-h");
+  }
+
   function boot() {
+    fitShell();
+    window.addEventListener("resize", fitShell);
+    window.addEventListener("orientationchange", function () { setTimeout(fitShell, 300); });
     window.DSPanel.init();
     bind();
     setPane("count");
