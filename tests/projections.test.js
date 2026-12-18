@@ -47,3 +47,35 @@ test('next trailer number is used when the trailer finishes, then cleared', () =
   assert.equal(n.nextTrailer, 1090);
   assert.equal(X.normLive(Object.assign({}, L, { nextTrailer: undefined })).nextTrailer, null);
 });
+
+test('forecast spills 32-pallet lots across 20-pallet trailers', () => {
+  const L = M.fresh(); L.lots = ['A', 'B', 'C', 'D']; L.lotLabel = 'A';
+  const f = PJ.forecast(L, 6, 1);
+  const rows = f.map(t => [t.trailer, PJ.byLot(t.segs).map(x => x.lot + x.pallets).join(' ')]);
+  assert.deepEqual(rows, [[1, 'A20'], [2, 'A12 B8'], [3, 'B20'], [4, 'B4 C16'], [5, 'C16 D4'], [6, 'D20']]);
+  assert.equal(L.cnt, 0); assert.equal(L.log.length, 0);
+  const b = PJ.bols(f[1].segs, f[1].trailer, '2026-12-18', { bags: 30, lbs: 1653.75 });
+  assert.deepEqual(b.map(x => [x.lot, x.pallets, x.bags, x.lbs]), [['A', 12, 360, 19845], ['B', 8, 240, 13230]]);
+});
+
+test('forecast starts mid-trailer and mid-lot, uses next trailer number, and fills unknown lots', () => {
+  const L = M.fresh(); L.lots = ['A', 'B']; L.lotLabel = 'A'; L.trailer = 50;
+  M.add(L, 25, 1);
+  L.nextTrailer = 90;
+  const f = PJ.forecast(L, 6, 2);
+  assert.equal(f.length, 6);
+  assert.deepEqual(f.map(t => t.trailer), [51, 90, 91, 92, 93, 94]);
+  assert.equal(f[0].loaded, 5); assert.equal(f[0].current, true);
+  const by = f.map(t => PJ.bols(t.segs, t.trailer, 'd', null).map(x => PJ.lotName(x) + ' ' + x.pallets).join(', '));
+  assert.deepEqual(by, ['A 12, B 8', 'B 20', 'B 4, Next lot 16', 'Next lot 16, Next lot +1 4', 'Next lot +1 20', 'Next lot +1 8, Next lot +2 12']);
+  const t3 = PJ.bols(f[2].segs, 91, 'd', null);
+  assert.match(PJ.bolText(t3[1]), /Lot #: \(not entered yet\)/);
+  assert.equal(L.cnt, 5); assert.equal(L.nextTrailer, 90);
+});
+
+test('forecast with no lots at all still projects pallets as unknown lots', () => {
+  const L = M.fresh(); L.lots = []; L.needLot = true;
+  const f = PJ.forecast(L, 2, 1);
+  assert.equal(f.length, 2);
+  assert.ok(PJ.bols(f[0].segs, 1, 'd', null).every(x => x.unknown));
+});

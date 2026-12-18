@@ -81,8 +81,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('projections ask for the weight chart first', (await p.textContent('#pj-body')).includes('Enter the weight chart') && await p.isVisible('#pj-save'));
   await p.fill('#pj-bags', '30'); await p.fill('#pj-lbs', '1653.75'); await p.click('#pj-save'); await p.waitForTimeout(300);
   const pj = await p.textContent('#pj-body');
-  ok('open trailer 3 projected full: 20 pallets, 33,075 lbs', pj.includes('Trailer 3 · projected full') && pj.includes('33,075 lbs'), pj.slice(0, 200));
-  ok('one bill of lading per lot on the trailer', (await p.locator('#pj-body > .m-bol').count()) === 1 && pj.includes('Bill of lading · Lot 0202'));
+  const rows = await p.$$eval('#pj-fc > .m-tr > .m-trow', b => b.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  ok('six trailers projected, starting with the one loading now', rows.length === 6 && rows[0].startsWith('3') && rows[0].includes('Loading 5/20'), JSON.stringify(rows));
+  ok('next trailer number is used and lot 0202 spills into it, then the next lot', rows[1].startsWith('77') && rows[1].includes('0202 4') && rows[1].includes('Next lot 16') && rows[2].startsWith('78') && rows[2].includes('Next lot +1 4'), rows[1] + ' | ' + rows[2]);
+  const open0 = await p.textContent('#pj-fc .m-tr.open');
+  ok('trailer loading now opens with one bill of lading: lot 0202, 600 bags, 33,075 lbs', (await p.locator('#pj-fc .m-tr.open .m-bol').count()) === 1 && open0.includes('Bill of lading · Lot 0202') && open0.includes('600') && open0.includes('33,075 lbs'), open0.slice(0, 300));
+  await p.click('#pj-fc [data-pj="f1"]');
+  const open1 = await p.textContent('#pj-fc .m-tr.open');
+  ok('trailer 77 has two bills of lading, the second waiting on a lot number', (await p.locator('#pj-fc .m-tr.open .m-bol').count()) === 2 && open1.includes('6,615 lbs') && open1.includes('26,460 lbs') && open1.includes('Not entered yet'), open1.slice(0, 300));
   await p.screenshot({ path: SHOTS + '/p1-proj.png', fullPage: true });
   await p.click('#pj-body [data-pj="t1"]');
   const t12 = await p.textContent('#pj-body .m-tr.open');

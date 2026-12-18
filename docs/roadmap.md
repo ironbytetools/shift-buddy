@@ -16,6 +16,7 @@
 - v0.13 (2026-12-17): Gridiron enterprise pass: phone data tables, status badges, key/value panels, Gridiron steps, banners and form sections, status strip. Count layout kept.
 - v0.14 (2026-12-18): Trailer projections with bills of lading per lot per trailer, pallet numbers and lot colors in the trailer strip, "Current Trailer" with an optional next trailer number.
 - v0.15 (2026-12-18): launcher layout: tools as full-screen mini apps from a tile Home, a Home and Count dock, no tab bars.
+- v0.16 (2026-12-18): Projections show the next 6 trailers with lot spill-over and bills of lading per lot per trailer.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.
@@ -24,7 +25,7 @@
 
 ## From Brad's notes (2026-12-17)
 - **Home / Start screen and Shift Tools menu:** date, Start, Shift log, Previous shift; tools grid (Lot/Trailer tracker, Take inventory, Trailer projections).
-- **Trailer projections:** v0.14 projects the open trailer. **v0.16 (next, picked):** project the next 6 trailers (crew averages 4 a shift) from the lot list: 20 pallets per trailer, lots load in list order and spill into the next trailer, with bills of lading per lot per trailer from the weight chart.
+- **Trailer projections:** v0.14 projects the open trailer. **Done in v0.16:** project the next 6 trailers (crew averages 4 a shift) from the lot list: 20 pallets per trailer, lots load in list order and spill into the next trailer, with bills of lading per lot per trailer from the weight chart.
 - **Start-of-shift module:** done in v0.12. Possible next: inventory history view, end-of-shift count. Was: inventory counts (warehouse and in machine), suggested orders against minimums (skippable), check trailers for pallets already loaded (lot numbers and quantity). Brad wants to discuss before building.
 
 - **Shift manager app:** tabled 2026-12-17. Pushing settings from a manager app would need a server or a shared file; revisit later.

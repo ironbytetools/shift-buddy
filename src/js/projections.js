@@ -34,16 +34,40 @@
     return { segs: segs, unknown: Math.max(0, C.tsz - got), added: got - L.cnt };
   }
 
+  var UNK = "\u2063?";
+
+  function isUnknown(lot) { return String(lot).indexOf(UNK) === 0; }
+
+  function unknownIndex(lot) { return isUnknown(lot) ? parseInt(String(lot).slice(UNK.length), 10) : 0; }
+
+  function forecast(L, count, now) {
+    var C = JSON.parse(JSON.stringify(L)), out = [], unk = 0, guard = 0;
+    if (!(C.tsz > 0) || !(C.lsz > 0)) return out;
+    for (var k = 0; k < count; k++) {
+      var no = C.trailer, loaded = C.cnt, done = null;
+      while (!done && guard++ < 1000) {
+        if (C.needLot) { unk++; M.switchLot(C, UNK + unk, 0); }
+        var r = M.add(C, C.tsz - C.cnt, now);
+        if (r.done) done = r.done;
+      }
+      if (!done) break;
+      out.push({ trailer: no, loaded: loaded, current: k === 0, segs: done.segs });
+    }
+    return out;
+  }
+
   function bols(segs, trailerNo, date, chart) {
     return byLot(segs).map(function (x) {
-      return { date: date, lot: x.lot, trailer: trailerNo, pallets: x.pallets, bags: chart ? x.pallets * chart.bags : null, lbs: chart ? weight(x.pallets, chart) : null, ranges: x.ranges };
+      return { date: date, lot: x.lot, unknown: isUnknown(x.lot), unknownIndex: unknownIndex(x.lot), trailer: trailerNo, pallets: x.pallets, bags: chart ? x.pallets * chart.bags : null, lbs: chart ? weight(x.pallets, chart) : null, ranges: x.ranges };
     });
   }
+
+  function lotName(b) { return b.unknown ? (b.unknownIndex > 1 ? "Next lot +" + (b.unknownIndex - 1) : "Next lot") : b.lot; }
 
   function fmtLbs(n) { return n == null ? "–" : n.toLocaleString("en-US") + " lbs"; }
 
   function bolText(b) {
-    return ["Bill of lading", "Date: " + b.date, "Lot #: " + b.lot, "Trailer #: " + b.trailer, "Pallets: " + b.pallets, "Bags: " + (b.bags == null ? "–" : b.bags), "Total weight: " + fmtLbs(b.lbs)].join("\n");
+    return ["Bill of lading", "Date: " + b.date, "Lot #: " + (b.unknown ? "(not entered yet)" : b.lot), "Trailer #: " + b.trailer, "Pallets: " + b.pallets, "Bags: " + (b.bags == null ? "–" : b.bags), "Total weight: " + fmtLbs(b.lbs)].join("\n");
   }
 
   function table(chart, max) {
@@ -52,7 +76,7 @@
     return rows;
   }
 
-  var P = { normChart: normChart, weight: weight, byLot: byLot, project: project, bols: bols, bolText: bolText, fmtLbs: fmtLbs, table: table };
+  var P = { AHEAD: 6, normChart: normChart, weight: weight, byLot: byLot, project: project, forecast: forecast, isUnknown: isUnknown, lotName: lotName, bols: bols, bolText: bolText, fmtLbs: fmtLbs, table: table };
   root.WSHProjections = P;
   if (typeof module !== "undefined" && module.exports) module.exports = P;
 })(typeof self !== "undefined" ? self : this);

@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.15 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.16 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -19,10 +19,11 @@
 - Gridiron pass (v0.13): Log, Past shifts and Materials are phone data tables with column headers and mono numbers; status shows as Gridiron badges (Loading, Unfinished, Edited, Removed, Now, Next, Done); Home and shift details use key/value panels; Setup uses form sections with an action bar; start of shift uses Gridiron steps and banners; a status strip shows save, online and backup state (hidden on Count).
 - Trailer projections (v0.14): enter the weight chart once (bags and pounds per pallet; kept on the phone and in backups, never in the code). Shows the open trailer projected full from the lot list, weight per lot, and one bill of lading per lot per trailer (date, lot, trailer, pallets, bags, total weight) with Copy. Finished trailers this shift list their bills too. Log trailer boxes show pallet numbers; each lot gets its own color from the 8 Gridiron chart colors, with a text legend. Count panel reads "Current Trailer" and shows "Next: N" when a next trailer number is set in the trailer edit dialog.
 - Launcher layout (v0.15): Home is a launcher with the shift status, Start or Continue shift, and tiles in groups (Shift: Count, Lots, Checks, Log; Tools: Inventory, Projections, Notes; Records: Trends, Previous shift; Admin: Setup, Settings). Each tool opens full screen with its own title. The bottom tab bar and the Counter sub-tabs are gone. A bottom dock holds Home, plus Count while a shift is running.
+- 6-trailer projections (v0.16): Projections shows the trailer loading now plus the next 5, filled from the lot list in order with lots spilling across trailers (pallets per lot and per trailer from Setup). Each trailer opens to one bill of lading per lot (date, lot, trailer, pallets, bags, weight) with Copy. Past the end of the lot list, rows show "Next lot" until the lot is entered. Trailer numbers follow Next trailer # when set, then +1.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 47 trailer, materials, launcher and projections + 20 start-of-shift checks pass (v0.15). No schema change in v0.15. Upgrade from v0.14 with a shift in progress kept every pallet and the materials list.
+- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 49 trailer, materials, launcher and projections + 20 start-of-shift checks pass (v0.16); unit 62. No schema change in v0.16. Upgrade from v0.15 with a shift in progress kept every pallet and the materials list.
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 
@@ -36,5 +37,5 @@
 ## Open action items
 1. **You:** accept or edit the Gridiron phone-layout proposal (gridiron-proposal-mobile.md), now including the v0.13 phone table, key/value and status strip patterns.
 2. **You:** install from Safari (Share, then Add to Home Screen), then run one shift in airplane mode on the iPhone and report anything off.
-3. **You:** confirm the weight chart reading (30 bags, 1,653.75 lbs per pallet) and enter it once under Shift tools, Trailer projections.
+3. **You:** check the 6-trailer projection against a real shift, and confirm the weight chart reading (30 bags, 1,653.75 lbs per pallet) and enter it once under Shift tools, Trailer projections.
 4. **You:** try Start shift on the phone: inventory, order list, loaded-trailer check.

@@ -449,7 +449,7 @@
     startFlow = false;
     if (a === "home") { homePage = "main"; setTool("home"); return; }
     if (a === "inv") { goHome("main"); openInv(); return; }
-    if (a === "proj") { pjOpen = null; pjEditChart = false; goHome("proj"); return; }
+    if (a === "proj") { pjOpen = "f0"; pjEditChart = false; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
     if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
     setTool(a);
@@ -693,8 +693,8 @@
   function weightChart() { return PJ.normChart(meta.weightChart); }
 
   function bolCard(b, key) {
-    return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · Lot ' + esc(b.lot) + '</h3><button class="btn" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
-      '<dl class="kv m-kvp"><dt>Date</dt><dd>' + esc(b.date) + "</dd><dt>Lot #</dt><dd>" + esc(b.lot) + '</dd><dt>Trailer #</dt><dd class="m-mono">' + b.trailer + '</dd><dt>Pallets</dt><dd class="m-mono">' + b.pallets + (b.ranges.length ? ' <span class="m-muted">' + b.ranges.join(", ") + "</span>" : "") + '</dd><dt>Bags</dt><dd class="m-mono">' + (b.bags == null ? "–" : b.bags) + '</dd><dt>Total weight</dt><dd class="m-mono">' + PJ.fmtLbs(b.lbs) + "</dd></dl></div>";
+    return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · ' + (b.unknown ? esc(PJ.lotName(b)) : "Lot " + esc(b.lot)) + '</h3><button class="btn" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
+      '<dl class="kv m-kvp"><dt>Date</dt><dd>' + esc(b.date) + "</dd><dt>Lot #</dt><dd>" + (b.unknown ? '<span class="m-muted">Not entered yet</span>' : esc(b.lot)) + '</dd><dt>Trailer #</dt><dd class="m-mono">' + b.trailer + '</dd><dt>Pallets</dt><dd class="m-mono">' + b.pallets + (b.ranges.length ? ' <span class="m-muted">' + b.ranges.join(", ") + "</span>" : "") + '</dd><dt>Bags</dt><dd class="m-mono">' + (b.bags == null ? "–" : b.bags) + '</dd><dt>Total weight</dt><dd class="m-mono">' + PJ.fmtLbs(b.lbs) + "</dd></dl></div>";
   }
 
   var bolIndex = {};
@@ -716,15 +716,19 @@
     $("pj-chart").innerHTML = ch;
     bolIndex = {};
     var b = "", today = M.ymd(now());
-    if (L.cnt > 0 || !L.needLot) {
-      var p = PJ.project(L, now()), list = PJ.bols(p.segs, L.trailer, today, c);
-      var tot = M.sumSegs(p.segs);
-      b += '<h3 class="form-title m-pj-h">Trailer ' + L.trailer + " · projected full</h3>";
-      b += '<p class="field-help">' + L.cnt + " loaded now, " + p.added + " more projected from your lot list" + (p.unknown ? ", " + p.unknown + " still need a lot number" : "") + ".</p>";
-      b += '<div class="m-table"><div class="m-table-head m-pjrow-cols"><span>Lot</span><span class="r">Pallets</span><span class="r">Weight</span></div>' + list.map(function (x) { return '<div class="m-trow m-pjrow-cols"><span><b>' + esc(x.lot) + '</b></span><span class="m-c-num">' + x.pallets + '</span><span class="m-c-num">' + PJ.fmtLbs(x.lbs) + "</span></div>"; }).join("") + (p.unknown ? '<div class="m-trow m-pjrow-cols"><span><span class="badge warning">' + icon("i-warning", "sm") + 'Lot needed</span></span><span class="m-c-num">' + p.unknown + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(p.unknown, c)) : "–") + "</span></div>" : "") + '<div class="m-trow m-pjrow-cols m-total"><span>Total</span><span class="m-c-num">' + (tot + p.unknown) + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(tot + p.unknown, c)) : "–") + "</span></div></div>";
-      b += '<p class="field-help">' + (list.length > 1 ? list.length + " lots on this trailer, so " + list.length + " bills of lading." : "One lot on this trailer, so one bill of lading.") + " Projected until the trailer is done.</p>";
-      b += bolSet(list, "p");
-    }
+    var fc = PJ.forecast(L, PJ.AHEAD, now()), anyUnk = false;
+    b += '<h3 class="form-title m-pj-h">Next ' + fc.length + " trailers</h3>";
+    b += '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Setup). Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
+    b += '<div class="m-table" id="pj-fc">';
+    fc.forEach(function (f, k) {
+      var ls = PJ.bols(f.segs, f.trailer, today, c), open = pjOpen === "f" + k;
+      if (ls.some(function (x) { return x.unknown; })) anyUnk = true;
+      b += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-pjt-cols m-li-tap" data-pj="f' + k + '" aria-expanded="' + open + '" aria-label="Trailer ' + f.trailer + (f.current ? ", loading now" : "") + '"><span class="m-c-tr">' + f.trailer + '</span><span class="m-c-lots">' + ls.map(function (x) { return "<span" + (x.unknown ? ' class="m-muted"' : "") + ">" + esc(PJ.lotName(x)) + ' <span class="m-mono">' + x.pallets + "</span></span>"; }).join("") + (f.current ? '<span class="badge accent">' + icon("i-clock", "sm") + "Loading " + f.loaded + "/" + L.tsz + "</span>" : "") + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(L.tsz, c)) : L.tsz) + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
+      if (open) b += '<div class="m-tr-dt">' + bolSet(ls, "f" + k + "-") + "</div>";
+      b += "</div>";
+    });
+    b += "</div>";
+    if (anyUnk) b += '<p class="field-help">Next lot: your lot list runs out there. Add lots on Count or Lots and the lot numbers fill in.</p>';
     if (L.log.length) {
       b += '<h3 class="form-title m-pj-h">Finished this shift</h3><div class="m-table">';
       for (var i = L.log.length - 1; i >= 0; i--) {

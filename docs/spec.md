@@ -43,6 +43,9 @@ Home is a launcher: date, shift status, Start or Continue shift, and tile groups
 ## Home and Shift Tools (v0.11, replaced by the launcher in v0.15)
 Home is the first tab: weekday and date, a status card (shift in progress with totals, or the last saved shift), a big Start shift or Continue shift button, and tiles for Shift log (this shift) and Previous shift (newest saved shift, opened expanded). Start shift opens Shift Tools: Lot and trailer tracker, Take inventory (v0.12), Trailer projections (v0.14). The app opens on Home when no shift is running, on the counter mid-shift, and on Notes when a handoff note is unread.
 
+## 6-trailer projections (v0.16)
+PJ.forecast(L, 6, now) simulates +1 on a copy of the live state until 6 trailers finish, starting with the open one (its loaded count shown). When the lot list runs out, placeholder lots stand in, shown as "Next lot", "Next lot +1" and so on, with "Not entered yet" as the Lot # on their bills. Partly used lots contribute only what's left. Bills use today's date; finished trailers keep their finish date. Example with 32 per lot and 20 per trailer: T1 A20; T2 A12 B8; T3 B20; T4 B4 C16.
+
 ## Trailer projections (v0.14)
 Weight chart: bags per pallet and pounds per pallet, stored in meta.weightChart (backups carry it; import adopts it only when none is set). Weight = round(pallets x lbs per pallet). Projection simulates +1 on a copy of the live state until the open trailer is full, following the lot list; if the list runs out, the rest shows as "Lot needed". Bills of lading: one per lot per trailer with date, lot, trailer, pallets (with sticker range), bags and total weight, copyable as text. Finished trailers this shift list theirs. Next trailer #: optional, set in the trailer edit dialog; Done trailer uses it once, then numbering goes back to +1. Lot colors: index in the lot list (hash for lots not on it), rotating through Gridiron chart slots 1 to 8, always with a text legend.
 
