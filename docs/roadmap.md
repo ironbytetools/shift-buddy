@@ -23,9 +23,9 @@
 - v0.20 (2026-12-18): Pace outlook and hourly bars, trailer-done checklist, handoff pace and stock lines, order list history.
 - v0.21 (2026-12-18): Full screen on the installed iPhone app (clipped the dock; replaced in v0.22).
 - v0.22 (2026-12-18): Downtime log, Equipment check, Reject pallet log, lot colors per trailer, End shift on Home, delete archived shifts, screen fit fix.
+- v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 
 ## Next (picked 2026-12-18)
-- v0.23: Shift Schedule (fixed 4-week 12-hour rotation from Brad's chart; asks rotation start date and starting day; edit any day: date, times, type Day, Night, OT Day, OT Night, Off; add extra days; scheduled vs worked hours, regular and OT, week and period totals; next shift). Records (best shift, fastest trailer, streaks).
 - Dropped 2026-12-18: trailer inspection, seal numbers, multi-line (Brad does not inspect or record seals and loads from one line).
 
 ## Next (pick list: I build only what you pick)

@@ -73,8 +73,8 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.reload();
   await p.waitForTimeout(600);
   ok('offline: counts persist across immediate reload (last tap kept)', (await p.textContent('#trn')) === '3' && (await p.textContent('#tp')) === '40', await p.textContent('#tp'));
-  await go(p, 'setup');
-  await p.click('#endshift');
+  await go(p, 'home');
+  await p.click('#home-end');
   await p.screenshot({ path: SHOTS + '/03-end-dialog.png' });
   await p.click('#cf-ok');
   await p.waitForTimeout(400);
@@ -94,9 +94,13 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p, 'lots'); await p.click('#lot-text-toggle'); await p.fill('#lotta', 'X1'); await p.click('#savelist');
   ok('letter lots still work via text editor', (await p.textContent('#lotlist')).includes('X1')); await go(p, 'count');
   await p.tap('#add5');
-  await go(p, 'setup'); await p.click('#discard'); await p.click('#cf-ok'); await p.waitForTimeout(300);
+  ok('Setup has no Shift panel', (await p.locator('#endshift, #discard').count()) === 0);
+  await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(400);
+  if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
   await go(p, 'log'); await p.click('[data-lm=past]');
-  ok('discard goes to archive, not deleted', (await p.textContent('#archlist')).includes('Discarded'), await p.textContent('#archlist'));
+  await p.click('#pastlist .m-shift-hd >> nth=0'); await p.click('[data-arch]'); await p.click('#cf-ok'); await p.waitForTimeout(300);
+  if (!(await p.isVisible('#archlist .m-shift-hd'))) await p.click('#toggle-arch');
+  ok('ended shift archives, not deleted', (await p.locator('#archlist .m-shift-hd').count()) === 1, await p.textContent('#archlist'));
   await go(p, 'settings');
   await p.screenshot({ path: SHOTS + '/05-settings-offline.png' });
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), p.click('#backup-now')]);

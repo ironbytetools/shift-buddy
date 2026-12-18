@@ -63,7 +63,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('goal setting changes the gauge; met shows icon and text', (await p.textContent('#home-gauge')).includes('Goal met') && (await p.textContent('#home-gauge')).includes('of 60 pallets') && (await p.locator('#home-gauge .badge.success svg').count()) === 1);
   await p.reload(); await p.waitForTimeout(900);
   ok('offline reload keeps the goal', (await p.textContent('#home-gauge')).includes('of 60 pallets'));
-  await go(p, 'setup'); await p.click('#endshift'); await p.click('#cf-ok'); await p.waitForTimeout(500);
+  await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(500);
   if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
   await go(p, 'home');
   ok('backup reminder shows by default after a saved shift', (await p.isVisible('#go-backup')) && (await p.textContent('#strip')).includes('No backup'));

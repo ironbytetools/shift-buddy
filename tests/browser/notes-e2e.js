@@ -16,7 +16,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
   await p.tap('#add1'); await p.tap('#add1');
   await go(p, 'check'); await p.click('input[data-id=pre-film]'); await p.click('input[data-id=post-sweep]');
   await ctx.setOffline(true);
-  await go(p, 'setup'); await p.click('#endshift'); await p.click('#cf-ok'); await p.waitForTimeout(500);
+  await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(500);
   ok('offline: End shift opens a note with a snapshot of the saved shift', await p.isVisible('#nt-compose') && (await p.textContent('#nt-snap')).includes('Trailer 2 open: 7 of 20') && (await p.textContent('#nt-snap')).includes('last saved shift'), await p.textContent('#nt-snap'));
   ok('snapshot names next lot and unchecked items', (await p.textContent('#nt-snap')).includes('Lot N-1: pallet #28 next') && (await p.textContent('#nt-snap')).includes('Lot queue: N-2, N-3') && !(await p.textContent('#nt-snap')).includes('Sweep'));
   await p.click('input[name=equip][value=issue]');

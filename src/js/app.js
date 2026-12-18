@@ -260,6 +260,8 @@
     if (tool === "down") renderDown();
     if (tool === "equip") renderEquip();
     if (tool === "reject") renderReject();
+    if (tool === "sched") renderSched();
+    if (tool === "rec") renderRecords();
     renderLogTiles();
     if (tool === "notes" && noteMode === "list") renderNotes();
     tick();
@@ -465,7 +467,7 @@
 
   function setTool(t) {
     tool = t;
-    ["home", "counter", "pace", "stock", "down", "equip", "reject", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    ["home", "counter", "pace", "stock", "down", "equip", "reject", "sched", "rec", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
     if (t === "settings") { refreshStorage(); chartEdit = false; renderSetChart(); }
     render();
     renderChrome();
@@ -498,7 +500,8 @@
     if (a === "inv") { goHome("main"); openInv(); return; }
     if (a === "pace") { setTool("pace"); $("tool-pace").scrollTop = 0; return; }
     if (a === "stock") { setTool("stock"); $("tool-stock").scrollTop = 0; return; }
-    if (a === "down" || a === "equip" || a === "reject") { setTool(a); $("tool-" + a).scrollTop = 0; return; }
+    if (a === "sched") { scWeek = null; scSetup = false; }
+    if (a === "down" || a === "equip" || a === "reject" || a === "sched" || a === "rec") { setTool(a); $("tool-" + a).scrollTop = 0; return; }
     if (a === "proj") { pjOpen = "f0"; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
     if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
@@ -1193,6 +1196,7 @@
     var iplan = X.planMerge(inventories, inc.inventories || [], t);
     var lplan = X.planMerge(logs, inc.logs || [], t);
     var inChart = !PJ.normChart(meta.weightChart) && inc.meta ? PJ.normChart(inc.meta.weightChart) : null;
+    var inSched = !SC.norm(meta.schedule) && inc.meta ? SC.norm(inc.meta.schedule) : null;
     var haveNames = materials.filter(function (m) { return !m.archivedAt; }).map(function (m) { return m.name.toLowerCase(); });
     mplan.add = mplan.add.filter(function (m) { return m.archivedAt || haveNames.indexOf(m.name.toLowerCase()) < 0; });
     var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
@@ -1201,6 +1205,7 @@
       (nplan.add.length ? "<li>" + icon("i-file", "sm") + nplan.add.length + " handoff note" + (nplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (mplan.add.length ? "<li>" + icon("i-database", "sm") + mplan.add.length + " material" + (mplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (inChart ? "<li>" + icon("i-graph", "sm") + "Weight chart (you have none set)</li>" : "") +
+      (inSched ? "<li>" + icon("i-calendar-blank", "sm") + "Rotation settings (you have none set)</li>" : "") +
       (iplan.add.length ? "<li>" + icon("i-database", "sm") + iplan.add.length + " inventory count" + (iplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (lplan.add.length ? "<li>" + icon("i-file", "sm") + lplan.add.length + " log entr" + (lplan.add.length === 1 ? "y" : "ies") + " (downtime, equipment, rejects) to add</li>" : "") +
       (dd.dropped ? "<li>" + icon("i-x-circle", "sm") + dd.dropped + " shift" + (dd.dropped === 1 ? "" : "s") + " you deleted, skipped</li>" : "") +
@@ -1208,7 +1213,7 @@
       (adopt ? "<li>" + icon("i-caret-right", "sm") + "Unfinished shift becomes your current shift (yours is empty)</li>" : "") +
       (liveRec ? "<li>" + icon("i-folder", "sm") + "Unfinished shift saved as a record; your current shift is untouched</li>" : "") +
       "</ul><p>Nothing on this phone is replaced.</p>";
-    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !iplan.add.length && !lplan.add.length && !inChart && !adopt) { if (newTomb) saveTomb(tomb); toast("Nothing new in that file", "info"); return Promise.resolve(); }
+    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !iplan.add.length && !lplan.add.length && !inChart && !inSched && !adopt) { if (newTomb) saveTomb(tomb); toast("Nothing new in that file", "info"); return Promise.resolve(); }
     return confirmBox("Import data", body, "Import", false).then(function (ok) {
       if (!ok) return;
       var snap = { id: "import-" + t, kind: "import-log", at: t, source: sourceName, added: plan.add.map(function (r) { return r.id; }), adoptedLive: !!adopt };
@@ -1223,6 +1228,7 @@
         inventories = inventories.concat(iplan.add);
         logs = logs.concat(lplan.add);
         if (newTomb) saveTomb(tomb);
+        if (inSched) { meta.schedule = inSched; enqueue(function () { return db.setMeta("schedule", inSched); }); }
         if (inChart) { meta.weightChart = inChart; enqueue(function () { return db.setMeta("weightChart", inChart); }); }
         if (adopt) { L = adopt; undo = []; }
         render();
@@ -1277,8 +1283,11 @@
   function renderLogTiles() {
     var od = LG.openDown(logs), op = logs.filter(function (r) { return r.kind === "reject" && r.status === "open"; }).length;
     var eq = logs.filter(function (r) { return r.kind === "equip"; }).sort(function (a, b) { return b.at - a.at; })[0];
-    $("tool-down-s").textContent = od ? "Down: " + od.reason : "Why you stopped";
-    $("tool-reject-s").textContent = op ? op + " open" : "None open";
+    function alertSpan(el, on, text) { el.innerHTML = (on ? icon("i-warning", "sm") : "") + esc(text); el.classList.toggle("on", !!on); }
+    alertSpan($("tool-down-s"), od, od ? "Down: " + od.reason : "Why you stopped");
+    alertSpan($("tool-reject-s"), op, op ? op + " open" : "None open");
+    var scc = schedCfg();
+    $("tool-sched-s").textContent = scc ? (function (n) { return n ? (n.now ? "On shift now" : "Next " + dayLabel(n.start)) : "Rotation and hours"; })(SC.next(scc, SC.overrides(logs), now())) : "Set up rotation";
     $("tool-equip-s").textContent = eq ? "Last " + dayLabel(eq.at) + " " + clock(eq.at) : "Forklift pre-use";
   }
 
@@ -1411,6 +1420,139 @@
       var b = e.target.closest("[data-rj]");
       if (b) { var r = logs.filter(function (x) { return x.id === b.dataset.rj; })[0]; if (r) putLog(LG.setResolved(r, b.dataset.on === "1", now()), b.dataset.on === "1" ? "Marked resolved" : "Reopened"); }
     });
+  }
+
+  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scSetup = false, scEdit = null;
+  function fmtH(x) { return (Math.round(x * 10) / 10) + " h"; }
+  function schedCfg() { return SC.norm(meta.schedule); }
+  function workedList() {
+    var l = shifts.filter(function (s) { return !s.archivedAt; }).slice();
+    if (shiftRunning() && L.shiftStart) l.push({ startedAt: L.shiftStart, endedAt: now() });
+    return l;
+  }
+  function typeBadge(t) {
+    var m = { day: ["info", "i-clock"], night: ["accent", "i-clock"], otday: ["warning", "i-plus"], otnight: ["warning", "i-plus"], off: ["", "i-minus"] }[t] || ["", "i-minus"];
+    return '<span class="badge ' + m[0] + '">' + icon(m[1], "sm") + SC.TYPES[t] + "</span>";
+  }
+  function t12(hm) { var m = SC.mins(hm); if (m == null) return ""; var d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); return d.toLocaleTimeString([], m % 60 ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" }); }
+  function nextText(n) {
+    if (!n) return "No shift in the next 10 weeks";
+    return (n.now ? "" : dayLabel(n.start) + " · ") + SC.TYPES[n.plan.type] + " " + clock(n.start) + " – " + clock(n.end);
+  }
+
+  function renderSched() {
+    var cfg = schedCfg(), h = "", t = now(), today = SC.keyOf(t);
+    if (!cfg || scSetup) {
+      var c = cfg || { anchor: today, anchorDay: 0, dayStart: SC.DEF.dayStart, nightStart: SC.DEF.nightStart };
+      h += '<div class="card m-form" id="sc-setup"><h2 class="form-title">' + (cfg ? "Rotation settings" : "Set up your rotation") + '</h2><p class="field-help">The 12-hour rotation repeats every 4 weeks. Pick a date and which day of the rotation it is; the app fills in the rest.</p>';
+      h += '<div class="field-group"><label class="field-label" for="sc-anchor">Rotation start date</label><input class="input" type="date" id="sc-anchor" value="' + esc(c.anchor) + '"></div>';
+      h += '<div class="field-group"><label class="field-label" for="sc-aday">That date is rotation day</label><select class="select" id="sc-aday">';
+      for (var i = 0; i < 28; i++) h += '<option value="' + i + '"' + (i === c.anchorDay ? " selected" : "") + ">" + (i + 1) + ". " + SC.rotLabel(i) + "</option>";
+      h += "</select></div>";
+      h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="sc-ds">Day shift starts</label><input class="input" type="time" id="sc-ds" value="' + esc(c.dayStart) + '"></div><div class="field-group"><label class="field-label" for="sc-ns">Night shift starts</label><input class="input" type="time" id="sc-ns" value="' + esc(c.nightStart) + '"></div></div>';
+      h += '<div class="m-btnrow">' + (cfg ? '<button class="btn m-action" id="sc-setup-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action grow" id="sc-setup-save">' + icon("i-floppy-disk") + "Save rotation</button></div>";
+      if (cfg) h += '<p class="field-help">Days you edited keep your edits.</p>';
+      h += "</div>";
+      if (!cfg) { $("sched-body").innerHTML = h; return; }
+    }
+    var ovr = SC.overrides(logs), n = SC.next(cfg, ovr, t);
+    h += '<div class="card" id="sc-next"><h2 class="form-title">' + (n && n.now ? "On shift now" : "Next shift") + "</h2><p><b>" + esc(nextText(n)) + "</b></p>" + (n && !n.now ? '<p class="m-muted">' + icon("i-clock", "sm") + " Starts in " + fmtMin(n.start - t) + "</p>" : "") + "</div>";
+    var ws = scWeek || SC.weekStart(today), wk = SC.summary(cfg, ovr, workedList(), ws, 7);
+    h += '<div class="card" id="sc-week"><div class="m-card-head"><button class="btn m-appbar-btn" id="sc-prev" aria-label="Previous week">' + icon("i-caret-left") + '</button><h2 class="form-title">Week of ' + new Date(SC.parse(ws)).toLocaleDateString([], { month: "short", day: "numeric" }) + '</h2><button class="btn m-appbar-btn" id="sc-next-w" aria-label="Next week">' + icon("i-caret-right") + "</button></div><div class=\"m-table\">";
+    wk.rows.forEach(function (r) {
+      var p = r.plan, d = SC.parse(r.date), isT = r.date === today;
+      h += '<button class="m-trow m-sc-cols m-li-tap' + (isT ? " m-sc-today" : "") + '" data-scd="' + r.date + '" aria-label="' + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + ", " + SC.TYPES[p.type]) + '"><span class="m-sc-d"><b>' + d.toLocaleDateString([], { weekday: "short" }) + "</b><small>" + d.toLocaleDateString([], { month: "short", day: "numeric" }) + "</small></span><span>" + typeBadge(p.type) + (p.src === "edit" ? '<small class="m-muted"> edited</small>' : "") + (isT ? '<small class="m-muted"> today</small>' : "") + '</span><span class="m-mono">' + (p.type === "off" ? "" : t12(p.start) + " – " + t12(p.end)) + '</span><span class="m-c-num">' + (r.worked ? fmtH(r.worked) : "") + "</span></button>";
+    });
+    h += '</div><p class="field-help">Tap a day to change its date, times or shift. The right column is hours you worked.</p><button class="btn m-wide m-action" id="sc-add">' + icon("i-plus") + "Add a day</button></div>";
+    function hoursCard(id, title, s) {
+      var tt = s.total;
+      return '<div class="card" id="' + id + '"><h2 class="form-title">' + title + '</h2><div class="m-table"><div class="m-table-head m-hr-cols"><span></span><span class="r">Scheduled</span><span class="r">Worked</span></div>' +
+        '<div class="m-trow m-hr-cols"><span>Regular</span><span class="m-c-num">' + fmtH(tt.sched) + '</span><span class="m-c-num">' + fmtH(tt.worked) + "</span></div>" +
+        '<div class="m-trow m-hr-cols"><span>OT</span><span class="m-c-num">' + fmtH(tt.schedOT) + '</span><span class="m-c-num">' + fmtH(tt.workedOT) + "</span></div>" +
+        '<div class="m-trow m-hr-cols"><b>Total</b><b class="m-c-num">' + fmtH(tt.sched + tt.schedOT) + '</b><b class="m-c-num">' + fmtH(tt.worked + tt.workedOT) + "</b></div></div></div>";
+    }
+    h += hoursCard("sc-hours-w", "Hours this week", wk);
+    var ps = SC.periodStart(cfg, ws);
+    h += hoursCard("sc-hours-p", "Hours this rotation (" + new Date(SC.parse(ps)).toLocaleDateString([], { month: "short", day: "numeric" }) + " – " + new Date(SC.parse(SC.add(ps, 27))).toLocaleDateString([], { month: "short", day: "numeric" }) + ")", SC.summary(cfg, ovr, workedList(), ps, 28));
+    h += '<p class="field-help">Worked hours come from your shift start and end. Hours on an OT or off day count as OT.</p>';
+    if (!scSetup) h += '<button class="btn m-wide" id="sc-settings">' + icon("i-gear") + "Rotation settings</button>";
+    $("sched-body").innerHTML = h;
+  }
+
+  function openSchedDay(date) {
+    var cfg = schedCfg(), p = SC.plan(cfg, SC.overrides(logs), date), add = !date;
+    if (add) { date = SC.add(SC.keyOf(now()), 1); p = { date: date, type: "otday", start: cfg.dayStart, end: SC.hhmm(SC.mins(cfg.dayStart) + cfg.hours * 60), note: "", src: "new" }; }
+    scEdit = { orig: add ? null : date, src: p.src };
+    $("sc-t").textContent = add ? "Add a day" : new Date(SC.parse(date)).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    $("sc-date").value = date; $("sc-type").value = p.type;
+    $("sc-start").value = p.start || (p.type === "night" || p.type === "otnight" ? cfg.nightStart : cfg.dayStart);
+    $("sc-end").value = p.end || SC.hhmm(SC.mins($("sc-start").value) + cfg.hours * 60);
+    $("sc-note").value = p.note || "";
+    $("sc-reset").hidden = p.src !== "edit";
+    scTypeChange(false);
+    $("dlg-sched").returnValue = "";
+    window.DSPanel.open($("dlg-sched"), { opener: document.activeElement });
+  }
+
+  function scTypeChange(setTimes) {
+    var cfg = schedCfg(), t = $("sc-type").value;
+    $("sc-times").hidden = t === "off";
+    if (setTimes && t !== "off") { var st = t === "night" || t === "otnight" ? cfg.nightStart : cfg.dayStart; $("sc-start").value = st; $("sc-end").value = SC.hhmm(SC.mins(st) + cfg.hours * 60); }
+    $("sc-help").textContent = scEdit && scEdit.orig ? "Change the date to move this shift; the old date becomes Off." : "";
+  }
+
+  function saveSchedDay() {
+    var d = $("sc-date").value, t = $("sc-type").value, recs = [], tm = now();
+    if (!SC.valid(d)) { toast("Pick a date", "warning"); return; }
+    if (t !== "off" && (SC.mins($("sc-start").value) == null || SC.mins($("sc-end").value) == null)) { toast("Enter start and end times", "warning"); return; }
+    var prev = function (k) { var o = SC.overrides(logs)[k]; return o ? { revs: o.revs } : {}; };
+    recs.push(SC.editRec(d, Object.assign(prev(d), { type: t, start: $("sc-start").value, end: $("sc-end").value, note: $("sc-note").value }), tm));
+    if (scEdit && scEdit.orig && scEdit.orig !== d) recs.push(SC.editRec(scEdit.orig, Object.assign(prev(scEdit.orig), { type: "off", note: "Moved to " + d }), tm));
+    recs.reduce(function (pr, r) { return pr.then(function () { return putLog(r); }); }, Promise.resolve()).then(function () { toast(scEdit && scEdit.orig && scEdit.orig !== d ? "Shift moved" : "Day saved", "success"); scEdit = null; });
+  }
+
+  function renderRecords() {
+    var g = shiftGoal(), r = RC.compute(shifts, g), h = "";
+    if (!r.shifts) { $("rec-body").innerHTML = '<div class="card m-empty">' + icon("i-info", "sm") + " Records start after your first saved shift.</div>"; return; }
+    var tot = M.shiftPallets(L);
+    h += '<div class="card" id="rec-best"><h2 class="form-title">Personal bests</h2><dl class="kv m-kvp">';
+    h += "<dt>Most pallets</dt><dd><span><b>" + r.best.value + "</b> · " + dayLabel(r.best.at) + "</span></dd>";
+    if (r.bestPph) h += "<dt>Best pallets/hr</dt><dd><span><b>" + Math.round(r.bestPph.value) + "</b> · " + dayLabel(r.bestPph.at) + "</span></dd>";
+    if (r.fastest) h += "<dt>Fastest trailer</dt><dd><span><b>" + M.fmt(r.fastest.value) + "</b> · trailer " + esc(r.fastest.trailer) + ", " + dayLabel(r.fastest.at) + "</span></dd>";
+    h += "<dt>Most trailers</dt><dd><span><b>" + r.most.value + "</b> · " + dayLabel(r.most.at) + "</span></dd></dl>";
+    if (shiftRunning()) h += "<p>" + (tot > r.best.value ? '<span class="badge success">' + icon("i-trophy", "sm") + "New best this shift: " + tot + " pallets</span>" : '<span class="badge">' + icon("i-trophy", "sm") + (r.best.value - tot + 1) + " more pallets to beat your best</span>") + "</p>";
+    h += "</div>";
+    h += '<div class="card" id="rec-streak"><h2 class="form-title">Goal streak</h2><dl class="kv m-kvp"><dt>Current</dt><dd><span><b>' + r.streak + "</b> shift" + (r.streak === 1 ? "" : "s") + " at " + g + "+ pallets</span></dd><dt>Best</dt><dd><span><b>" + r.bestStreak + "</b> shift" + (r.bestStreak === 1 ? "" : "s") + (r.bestStreakEnd ? " · ended " + dayLabel(r.bestStreakEnd) : "") + "</span></dd></dl><p class=\"field-help\">Counts saved shifts that reached your shift goal (" + g + ", set in Setup).</p></div>";
+    h += '<div class="card" id="rec-tot"><h2 class="form-title">All time</h2><dl class="kv m-kvp"><dt>Shifts</dt><dd class="m-mono">' + r.shifts + '</dd><dt>Pallets</dt><dd class="m-mono">' + r.pallets.toLocaleString("en-US") + '</dd><dt>Trailers</dt><dd class="m-mono">' + r.trailers + "</dd></dl></div>";
+    $("rec-body").innerHTML = h;
+  }
+
+  function bindSched() {
+    $("sched-body").addEventListener("click", function (e) {
+      if (e.target.closest("#sc-setup-save")) {
+        var a = $("sc-anchor").value;
+        if (!SC.valid(a)) { toast("Pick the rotation start date", "warning"); return; }
+        var c = { anchor: a, anchorDay: +$("sc-aday").value, dayStart: $("sc-ds").value || SC.DEF.dayStart, nightStart: $("sc-ns").value || SC.DEF.nightStart, hours: 12 };
+        meta.schedule = c; scSetup = false;
+        enqueue(function () { return db.setMeta("schedule", c); }).then(function () { if (!saveFailed) toast("Rotation saved", "success"); render(); });
+        return;
+      }
+      if (e.target.closest("#sc-setup-cancel")) { scSetup = false; renderSched(); return; }
+      if (e.target.closest("#sc-settings")) { scSetup = true; renderSched(); $("tool-sched").scrollTop = 0; return; }
+      if (e.target.closest("#sc-prev")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), -7); renderSched(); return; }
+      if (e.target.closest("#sc-next-w")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), 7); renderSched(); return; }
+      if (e.target.closest("#sc-add")) { openSchedDay(null); return; }
+      var d = e.target.closest("[data-scd]");
+      if (d) openSchedDay(d.dataset.scd);
+    });
+    $("sc-type").addEventListener("change", function () { scTypeChange(true); });
+    $("sc-reset").onclick = function () {
+      var k = scEdit && scEdit.orig; if (!k) return;
+      var o = SC.overrides(logs)[k];
+      putLog(SC.editRec(k, { type: "rot", revs: o ? o.revs : [] }, now()), "Back to the rotation");
+      $("dlg-sched").close();
+    };
+    $("dlg-sched").addEventListener("close", function () { if ($("dlg-sched").returnValue === "ok") saveSchedDay(); });
   }
 
   function fmtBytes(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
@@ -1570,7 +1712,7 @@
         });
       };
     });
-    $("endshift").onclick = function () {
+    function endShift() {
       if (M.isEmpty(L)) {
         confirmBox("Start a new shift?", "<p>Nothing was counted this shift, so there is nothing to save. Your lot list and checklist start fresh.</p>", "Start new shift", false).then(function (ok) { if (ok) closeShift("saved").then(function () { toast("New shift started", "info"); }); });
         return;
@@ -1584,15 +1726,8 @@
           setTool("notes"); openCompose();
         });
       });
-    };
-    $("home-end").onclick = function () { $("endshift").onclick(); };
-    $("discard").onclick = function () {
-      if (M.isEmpty(L)) { toast("Nothing counted to discard", "info"); return; }
-      confirmBox("Discard this shift?", "<p>The shift leaves your history and stats but is kept in the archive, where you can restore it.</p>", "Discard shift", true).then(function (ok) {
-        if (!ok) return;
-        closeShift("discarded").then(function (rec) { if (rec) toast("Shift discarded to archive", "info"); });
-      });
-    };
+    }
+    $("home-end").onclick = endShift;
     document.querySelectorAll("[data-tr]").forEach(function (b) { b.onclick = function () { trRange = b.dataset.tr; renderTrends(); }; });
     document.querySelectorAll("[data-lm]").forEach(function (b) { b.onclick = function () { logMode = b.dataset.lm; render(); }; });
     $("exall").onclick = function () { exportCsv(sortedShifts(false), "shift-buddy-shifts-" + M.ymd(now()) + ".csv"); };
@@ -1843,6 +1978,7 @@
     window.DSPanel.init();
     bind();
     bindLogs();
+    bindSched();
     setPane("count");
     return DB.open().then(function (d) {
       db = d;

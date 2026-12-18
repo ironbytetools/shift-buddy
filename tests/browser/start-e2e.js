@@ -67,7 +67,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('Cancel returns to Inventory Management', await p.isVisible('#tool-stock') && (await p.textContent('#tool-title')) === 'Inventory Management');
   const n = await p.evaluate(async () => { const r = indexedDB.open('warehouse-shift-hub'); const d = await new Promise(res => { r.onsuccess = () => res(r.result); }); return new Promise(res => { const q = d.transaction('inventories').objectStore('inventories').getAll(); q.onsuccess = () => res(q.result); }); });
   ok('inventory stored once with kind start', n.length === 1 && n[0].kind === 'start' && n[0].counts.length === 5);
-  await go(p, 'setup'); await p.click('#endshift'); await p.click('#cf-ok'); await p.waitForTimeout(500);
+  await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(500);
   await go(p, 'home');
   await p.click('#home-start'); await p.click('#inv-skip'); await p.click('#ld-none'); await p.waitForTimeout(300);
   ok('skip inventory, nothing loaded: counter opens and shift is running', (await p.textContent('#tool-title')) === 'Count' && (await p.textContent('#trn')) === '1' && (await p.textContent('#cnt')) === '0');

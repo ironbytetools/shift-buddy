@@ -20,7 +20,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('previous shift disabled with no saved shifts', await p.isDisabled('#home-prev'));
   await p.screenshot({ path: SHOTS + '/h1-home.png' });
   const tiles = await p.$$eval('#home-main [data-app]', b => b.map(x => x.dataset.app).join(','));
-  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,pace,log,down,stock,proj,notes,equip,reject,trends,prev,setup,settings', tiles);
+  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,pace,log,down,stock,proj,notes,equip,reject,trends,prev,sched,rec,setup,settings', tiles);
   ok('launcher has no dock and no tab bar', await p.isHidden('#dock') && (await p.locator('.m-tabbar,.m-subtabs').count()) === 0);
   await p.screenshot({ path: SHOTS + '/h2-tools.png' });
   await go(p, 'count');
@@ -110,7 +110,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.screenshot({ path: SHOTS + '/h3-home-running.png' });
   await go(p, 'log');
   ok('Log tile opens this shift\'s log', await p.isVisible('#cp-log') && await p.isVisible('#lm-this'));
-    await go(p, 'setup'); await p.click('#endshift'); await p.click('#cf-ok'); await p.waitForTimeout(400);
+    await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(400);
   if (await p.isVisible('#dlg-note[open]').catch(() => false)) await p.keyboard.press('Escape');
   await go(p, 'home');
   ok('after End shift, home shows the last shift', (await p.textContent('#home-status')).includes('Last shift') && !(await p.isDisabled('#home-prev')));

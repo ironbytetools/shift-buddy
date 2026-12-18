@@ -177,7 +177,7 @@
     return o;
   }
 
-  var LOG_KINDS = ["down", "equip", "reject"];
+  var LOG_KINDS = ["down", "equip", "reject", "sched"];
   function normLog(r) {
     if (!isObj(r) || !r.id || LOG_KINDS.indexOf(r.kind) < 0) return null;
     var str = function (x) { return x == null ? "" : String(x); };
@@ -185,6 +185,7 @@
     if (r.kind === "down") { o.reason = str(r.reason) || "Other"; o.start = num(r.start, o.at); o.end = r.end == null ? null : num(r.end, null); }
     if (r.kind === "equip") { o.unit = str(r.unit); o.items = (Array.isArray(r.items) ? r.items : []).filter(isObj).map(function (i) { return { id: str(i.id), label: str(i.label), ok: i.ok === true ? true : i.ok === false ? false : null }; }); }
     if (r.kind === "reject") { o.lot = str(r.lot); o.sticker = str(r.sticker); o.reason = str(r.reason) || "Other"; o.held = str(r.held); o.status = r.status === "resolved" ? "resolved" : "open"; o.resolvedAt = r.resolvedAt == null ? null : num(r.resolvedAt, null); }
+    if (r.kind === "sched") { if (!/^\d{4}-\d{2}-\d{2}$/.test(str(r.date))) return null; o.date = str(r.date); o.type = ["day", "night", "otday", "otnight", "off", "rot"].indexOf(r.type) >= 0 ? r.type : "off"; o.start = str(r.start); o.end = str(r.end); }
     if (r.conflictOf) o.conflictOf = String(r.conflictOf);
     if (r.importedAt) o.importedAt = num(r.importedAt, 0);
     return o;

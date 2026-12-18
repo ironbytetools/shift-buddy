@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.22
+**Current version:** v0.23
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -126,6 +126,7 @@ Rules:
 | v0.19 | 2026-12-18 | Pace tool, Inventory Management tool, more graphics |
 | v0.20 | 2026-12-18 | Pace outlook and hourly bars, trailer-done checklist, handoff and order history |
 | v0.21 | 2026-12-18 | Full screen on installed iPhone (no blank band at the bottom) |
+| v0.23 | 2026-12-18 | Schedule with regular and OT hours, Records, app-icon Home, Setup Shift panel removed |
 | v0.22 | 2026-12-18 | Downtime, Equipment check, Rejects, lot colors, End shift on Home, delete archived shifts, screen fit fix |
 
 ## Open items

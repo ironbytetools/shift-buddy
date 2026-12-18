@@ -1,0 +1,85 @@
+const { chromium } = require('playwright-core');
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
+const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const out = [];
+const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
+(async () => {
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: 'America/Chicago' });
+  const p = await ctx.newPage(); await skipNext(p);
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.clock.install({ time: new Date('2026-12-17T19:30:00-06:00') });
+  await p.goto(BASE);
+  await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  await ctx.setOffline(true);
+  const row = d => '[data-scd="' + d + '"]';
+
+  ok('Schedule and Records tiles on Home', await p.isVisible('[data-app=sched]') && await p.isVisible('[data-app=rec]') && (await p.textContent('#tool-sched-s')) === 'Set up rotation');
+  await go(p, 'sched');
+  ok('first open asks for the rotation start date and day', await p.isVisible('#sc-anchor') && (await p.locator('#sc-aday option').count()) === 28 && (await p.textContent('#sc-aday option >> nth=10')).includes('Week 2 Thu · Night'));
+  await p.screenshot({ path: SHOTS + '/s1-setup.png' });
+  await p.fill('#sc-anchor', '2026-12-07'); await p.selectOption('#sc-aday', '0'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
+  ok('next shift: on shift now, Thursday night 7 PM to 7 AM', (await p.textContent('#sc-next')).includes('On shift now') && (await p.textContent('#sc-next')).includes('Night 7:00 PM – 7:00 AM'), await p.textContent('#sc-next'));
+  ok('week of Dec 14: Mon-Wed off, Thu-Sun night', (await p.locator('#sc-week [data-scd]').count()) === 7 && (await p.textContent(row('2026-12-14'))).includes('Off') && (await p.textContent(row('2026-12-17'))).includes('Night') && (await p.textContent(row('2026-12-20'))).includes('Night'));
+  ok('hours this week: 48 scheduled regular', (await p.textContent('#sc-hours-w')).includes('48 h'));
+  await p.screenshot({ path: SHOTS + '/s2-week.png' });
+
+  await p.click(row('2026-12-15')); await p.waitForTimeout(200);
+  ok('tapping a day opens the editor', await p.isVisible('#dlg-sched[open]') && (await p.inputValue('#sc-date')) === '2026-12-15' && (await p.inputValue('#sc-type')) === 'off' && !(await p.isVisible('#sc-times')));
+  await p.selectOption('#sc-type', 'otday'); await p.waitForTimeout(100);
+  ok('picking OT Day fills day times', (await p.inputValue('#sc-start')) === '07:00' && (await p.inputValue('#sc-end')) === '19:00');
+  await p.fill('#sc-end', '15:00'); await p.click('#sc-save'); await p.waitForTimeout(400);
+  ok('edited day shows OT Day, edited, 8 OT hours', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-15'))).includes('edited') && (await p.textContent('#sc-hours-w')).includes('8 h'));
+  await p.click(row('2026-12-18')); await p.waitForTimeout(200);
+  await p.fill('#sc-date', '2026-12-16'); await p.click('#sc-save'); await p.waitForTimeout(500);
+  ok('changing the date moves the shift: Dec 16 night, Dec 18 off', (await p.textContent(row('2026-12-16'))).includes('Night') && (await p.textContent(row('2026-12-18'))).includes('Off'));
+  await p.click(row('2026-12-18')); await p.waitForTimeout(200);
+  ok('an edited day offers Back to the rotation', await p.isVisible('#sc-reset'));
+  await p.click('#sc-reset'); await p.waitForTimeout(400);
+  ok('reset restores the rotation for that day', (await p.textContent(row('2026-12-18'))).includes('Night') && !(await p.textContent(row('2026-12-18'))).includes('edited'));
+  await p.click('#sc-add'); await p.waitForTimeout(200);
+  await p.fill('#sc-date', '2026-12-22'); await p.selectOption('#sc-type', 'otnight'); await p.click('#sc-save'); await p.waitForTimeout(400);
+  await p.click('#sc-next-w'); await p.waitForTimeout(200);
+  ok('added day shows next week as OT Night', (await p.textContent(row('2026-12-22'))).includes('OT Night'));
+  await p.click('#sc-prev'); await p.waitForTimeout(200);
+
+  await go(p, 'count');
+  await p.tap('#add1'); await p.waitForTimeout(200);
+  await p.clock.fastForward('03:00:00'); await p.waitForTimeout(300);
+  await go(p, 'sched');
+  const th = await p.textContent(row('2026-12-17'));
+  ok('the running shift counts as worked hours on Thursday', /3(\.\d)? h/.test(th), th);
+  await go(p, 'home');
+  ok('Schedule tile says on shift now', (await p.textContent('#tool-sched-s')) === 'On shift now');
+  await go(p, 'count');
+  for (let i = 0; i < 4; i++) await p.tap('#add5');
+  await p.waitForTimeout(200);
+  await go(p, 'home');
+  await p.click('#home-end'); await p.waitForTimeout(200); await p.click('#cf-ok'); await p.waitForTimeout(600);
+  if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
+  await go(p, 'rec');
+  ok('Records: most pallets 21 and fastest trailer after one saved shift', (await p.textContent('#rec-best')).includes('21') && (await p.textContent('#rec-best')).includes('Fastest trailer') && (await p.textContent('#rec-tot')).includes('21'));
+  ok('Records: goal streak shown', (await p.textContent('#rec-streak')).includes('Current') && (await p.textContent('#rec-streak')).includes('Best'));
+  await p.screenshot({ path: SHOTS + '/s3-records.png' });
+
+  await p.reload(); await p.waitForTimeout(900);
+  await go(p, 'sched');
+  ok('offline reload keeps the rotation and edits', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-16'))).includes('Night'));
+  await p.click('#sc-settings'); await p.waitForTimeout(200);
+  ok('rotation settings reopen with saved values', (await p.inputValue('#sc-anchor')) === '2026-12-07' && (await p.inputValue('#sc-aday')) === '0');
+  await p.selectOption('#sc-aday', '7'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
+  ok('changing the rotation day keeps edited days', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-18'))).includes('Day') && !(await p.textContent(row('2026-12-18'))).includes('Night'));
+  for (const a of ['sched', 'rec']) {
+    await go(p, a);
+    const r = await p.evaluate(() => { const d = document.getElementById('dock').getBoundingClientRect(); return d.bottom <= window.innerHeight + 0.5 && d.top > 0; });
+    ok('dock fully on screen on ' + a, r);
+  }
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  console.log(out.join('\n'));
+  await b.close();
+})().catch(e => { console.log(out.join('\n')); console.log('CRASH', e); process.exit(1); });
