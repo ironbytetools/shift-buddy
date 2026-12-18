@@ -9,6 +9,7 @@ const VER = 'v' + fs.readFileSync(ROOT + '/src/js/version.js', 'utf8').match(/AP
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
+  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, acceptDownloads: true });
   const p = await ctx.newPage();
@@ -19,14 +20,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.waitForFunction(() => navigator.serviceWorker.controller || document.querySelector('#about-sw').textContent.includes('Installed'), null, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(800);
   ok('fresh install opens on Home', (await p.textContent('#tool-title')) === 'Shift Buddy' && await p.isVisible('#home-start'));
-  await p.click('.m-tabbar-item[data-tool=counter]');
+  await go(p, 'count');
   ok('version badge shows ' + VER, (await p.textContent('#ver-badge')) === VER);
   await p.screenshot({ path: SHOTS + '/01-count-empty-se.png' });
   const noScroll = await p.evaluate(() => { const e = document.getElementById('cp-count'); return [e.scrollHeight, e.clientHeight, document.documentElement.scrollHeight, innerHeight]; });
   ok('count screen fits iPhone SE without scrolling', noScroll[0] <= noScroll[1] + 1 && noScroll[2] <= noScroll[3], JSON.stringify(noScroll));
   const addBox = await p.locator('#add1').boundingBox();
   ok('+1 button is huge (>= 120 css px tall, full width)', addBox.height >= 120 && addBox.width >= 340, JSON.stringify(addBox));
-  await p.click('[data-cp=lots]');
+  await go(p, 'lots');
   ok('lot entry uses the number pad', (await p.getAttribute('#lot-add', 'inputmode')) === 'numeric' && (await p.getAttribute('#s-lot', 'inputmode')) === 'numeric');
   ok('text editor hidden by default', await p.isHidden('#lot-text'));
   await p.fill('#lot-add', '0101'); await p.click('#lot-add-btn');
@@ -39,7 +40,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#lotlist [data-rm="2"]');
   ok('remove drops lot 0103', (await p.locator('#lotlist .m-lot').count()) === 2 && !(await p.textContent('#lotlist')).includes('0103'));
   await p.screenshot({ path: SHOTS + '/02a-lots-pane.png' });
-  await p.click('[data-cp=count]');
+  await go(p, 'count');
   ok('lot list starts first lot', (await p.textContent('#lotn')) === '0101');
   for (let i = 0; i < 4; i++) await p.tap('#add5');
   for (let i = 0; i < 3; i++) await p.tap('#add1');
@@ -50,9 +51,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   for (let i = 0; i < 3; i++) await p.tap('#add5');
   ok('lot rolled to 0102 at 32', (await p.textContent('#lotn')) === '0102', await p.textContent('#lotn'));
   await p.screenshot({ path: SHOTS + '/02-count-mid.png' });
-  await p.click('[data-cp=check]');
+  await go(p, 'check');
   await p.click('input[data-id=pre-film]');
-  await p.click('[data-cp=count]');
+  await go(p, 'count');
   await p.reload();
   await p.waitForTimeout(600);
   ok('state survives reload (IndexedDB)', (await p.textContent('#cnt')) === '17' && (await p.textContent('#lotn')) === '0102', await p.textContent('#cnt'));
@@ -71,16 +72,16 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.reload();
   await p.waitForTimeout(600);
   ok('offline: counts persist across immediate reload (last tap kept)', (await p.textContent('#trn')) === '3' && (await p.textContent('#tp')) === '40', await p.textContent('#tp'));
-  await p.click('[data-cp=setup]');
+  await go(p, 'setup');
   await p.click('#endshift');
   await p.screenshot({ path: SHOTS + '/03-end-dialog.png' });
   await p.click('#cf-ok');
   await p.waitForTimeout(400);
   ok('offline: end shift saves record and opens a handoff note', await p.isVisible('#nt-compose') && (await p.textContent('#tp')) === '0');
   await p.click('#nt-cancel');
-  await p.click('.m-tabbar-item[data-tool=counter]');
-  ok('counter waits on Lots for the next shift', !(await p.isHidden('#cp-lots')));
-  await p.click('[data-cp=log]'); await p.click('[data-lm=past]');
+  await go(p, 'count');
+  ok('Count opens for the next shift', await p.isVisible('#cp-count'), await p.textContent('#lotbtn'));
+  await go(p, 'log'); await p.click('[data-lm=past]');
   await p.click('.m-shift-hd');
   await p.screenshot({ path: SHOTS + '/04-past-shift.png', fullPage: false });
   const pastTxt = await p.textContent('#pastlist');
@@ -89,14 +90,13 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('archive hides shift, archive toggle offers it', (await p.textContent('#pastlist')).includes('No saved shifts') && (await p.textContent('#toggle-arch')).includes('(1)'));
   await p.click('#toggle-arch'); await p.click('#archlist .m-shift-hd'); await p.click('[data-restore]'); await p.waitForTimeout(300);
   ok('restore brings it back', !(await p.textContent('#pastlist')).includes('No saved shifts'));
-  await p.click('[data-cp=lots]'); await p.click('#lot-text-toggle'); await p.fill('#lotta', 'X1'); await p.click('#savelist');
-  ok('letter lots still work via text editor', (await p.textContent('#lotlist')).includes('X1')); await p.click('[data-cp=count]');
+  await go(p, 'lots'); await p.click('#lot-text-toggle'); await p.fill('#lotta', 'X1'); await p.click('#savelist');
+  ok('letter lots still work via text editor', (await p.textContent('#lotlist')).includes('X1')); await go(p, 'count');
   await p.tap('#add5');
-  await p.click('[data-cp=setup]'); await p.click('#discard'); await p.click('#cf-ok'); await p.waitForTimeout(300);
-  await p.click('.m-tabbar-item[data-tool=counter]');
-  await p.click('[data-cp=log]'); await p.click('[data-lm=past]');
+  await go(p, 'setup'); await p.click('#discard'); await p.click('#cf-ok'); await p.waitForTimeout(300);
+  await go(p, 'log'); await p.click('[data-lm=past]');
   ok('discard goes to archive, not deleted', (await p.textContent('#archlist')).includes('Discarded'), await p.textContent('#archlist'));
-  await p.click('#open-settings');
+  await go(p, 'settings');
   await p.screenshot({ path: SHOTS + '/05-settings-offline.png' });
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), p.click('#backup-now')]);
   let backupPath = null;
@@ -124,8 +124,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   if (again2) { await p.click('#dlg-confirm button[value=cancel]'); }
   await ctx.setOffline(false);
   ok('no page errors', errs.length === 0, errs.join(' | '));
-  await p.click('.m-tabbar-item[data-tool=counter]');
-  await p.click('[data-cp=count]');
+  await go(p, 'count');
   await p.screenshot({ path: SHOTS + '/07-imported-needlot.png' });
 
   const p2ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -134,11 +133,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p2.setInputFiles('#import-file', backupPath);
   await p2.waitForSelector('#dlg-confirm[open]');
   await p2.click('#cf-ok'); await p2.waitForTimeout(400);
-  await p2.click('#open-settings');
+  await go(p2, 'settings');
   ok('restore backup on a fresh phone: 1 active + 1 archived shift', (await p2.textContent('#about-shifts')) === '1 (+1 archived)', await p2.textContent('#about-shifts'));
-  await p2.click('.m-tabbar-item[data-tool=trends]');
+  await go(p2, 'trends');
   await p2.screenshot({ path: SHOTS + '/08-trends-placeholder.png' });
-  await p2.click('.m-tabbar-item[data-tool=counter]');
+  await go(p2, 'count');
   await p2.screenshot({ path: SHOTS + '/09-count-390.png' });
 
   const p3 = await ctx.newPage();
@@ -153,14 +152,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p3.waitForTimeout(2500);
   ok('update: Count screen shows the compact Update button in the app bar', (await p3.isVisible('#upd-btn')) && (await p3.textContent('#upd-txt')).includes('0.1-test-update'), await p3.textContent('#upd-txt'));
   ok('update: no banner on the Count screen', !(await p3.isVisible('#apply-update')), await p3.evaluate(() => navigator.serviceWorker.getRegistration().then(r => [!!r.waiting, !!r.installing, document.getElementById('dlg-edit').open, document.getElementById('banners').innerHTML.length].join())));
-  await p3.click('[data-cp=log]');
+  await go(p3, 'log');
   await p3.waitForSelector('#apply-update', { timeout: 15000 }).catch(() => {});
   ok('update: banner appears and app keeps running old version until tapped', (await p3.isVisible('#apply-update')) && (await p3.textContent('#ver-badge')) === before);
   await p3.screenshot({ path: SHOTS + '/10-update-banner.png' });
   await Promise.all([p3.waitForNavigation({ timeout: 10000 }).catch(() => {}), p3.click('#apply-update')]);
   await p3.waitForTimeout(1000);
   if (await p3.isVisible('#dlg-edit[open]')) await p3.click('#dlg-edit button[value=cancel]');
-  await p3.click('[data-cp=count]');
+  await go(p3, 'count');
   const fit = await p3.evaluate(() => { const e = document.getElementById('cp-count'); return e.scrollHeight <= e.clientHeight + 1; });
   ok('count screen still fits with banners pending', fit);
   ok('update: new version running after tap, data intact', (await p3.textContent('#ver-badge')) === 'v0.1-test-update' && (await p3.textContent('#tp')) === tpBefore, (await p3.textContent('#ver-badge')) + ' ' + tpBefore);

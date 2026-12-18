@@ -37,7 +37,10 @@ Changes from the prototype: trailer lists are oldest first; checklists keyed by 
 ## Trailer edits and pallet map (v0.9)
 Log → tap any trailer (this shift or a saved shift) to expand it inline (v0.10): a compact 2 x 10 strip of lot blocks, front on the left, with a lot legend, plus Edit and Remove. No per-pallet text and no popup; the edit form is the only dialog. Load order assumed: pallets 1 and 2 side by side at the nose, then pairs toward the doors. Finished trailers can be edited (trailer number, lot rows with first sticker and count, note) or removed. Removed trailers leave totals, times, Trends and CSV, stay listed under Removed trailers, and can be restored. Edits to the shift in progress don't move the counter's current lot or sticker. The open trailer's map is view only.
 
-## Home and Shift Tools (v0.11)
+## Launcher and mini apps (v0.15)
+Home is a launcher: date, shift status, Start or Continue shift, and tile groups Shift (Count, Lots, Checks, Log), Tools (Inventory, Projections, Notes), Records (Trends, Previous shift), Admin (Setup, Settings). Every tile opens a full-screen mini app titled with its name. A bottom dock shows Home on every mini app and Count while a shift is running (not on Count itself). The launcher has no dock. Start shift still runs inventory then the loaded-trailer check, with Back between steps; outside that flow the dock is the only way back. Tests navigate with a go(page, app) helper: Home in the dock, then [data-app].
+
+## Home and Shift Tools (v0.11, replaced by the launcher in v0.15)
 Home is the first tab: weekday and date, a status card (shift in progress with totals, or the last saved shift), a big Start shift or Continue shift button, and tiles for Shift log (this shift) and Previous shift (newest saved shift, opened expanded). Start shift opens Shift Tools: Lot and trailer tracker, Take inventory (v0.12), Trailer projections (v0.14). The app opens on Home when no shift is running, on the counter mid-shift, and on Notes when a handoff note is unread.
 
 ## Trailer projections (v0.14)

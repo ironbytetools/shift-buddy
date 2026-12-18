@@ -45,3 +45,11 @@ The dataviz validator fails the lightness band for dark slots 1 (#E69F00) and 2 
 | Lot color rotation | `.m-lc-0` to `.m-lc-7` | Sets `--seg` to `--chart-1..8` and the ink to the matching `--chart-ink-on-*` so the pallet number in each box stays readable. Used by the trailer strip, segment bar and legend. |
 
 Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (with ink pairs) in 1.1, validated against the dark and light surfaces. Until then lots rotate through 8, and the legend text carries identity.
+
+## v0.15 launcher (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Mini-app dock | `.m-dock`, `.m-dock-btn` | Replaces `.m-tabbar`. Bottom bar with Home (bordered) and Count (primary, only while a shift runs). Same place on every screen, in thumb reach. |
+| Launcher groups | `.m-group`, `.m-tiles`, `.m-tile` | Uppercase muted group label over a two-column tile grid; tile is icon plus title plus one short line. |
+
+`.m-tabbar` and `.m-subtabs` are no longer used by the app.

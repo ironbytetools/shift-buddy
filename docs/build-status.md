@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.14 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.15 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -18,10 +18,11 @@
 - Start of shift (v0.12): Start shift runs inventory (skippable) with order suggestions and a copyable order list, then asks whether a trailer is already partly loaded and carries it into the counter without counting those pallets toward the shift.
 - Gridiron pass (v0.13): Log, Past shifts and Materials are phone data tables with column headers and mono numbers; status shows as Gridiron badges (Loading, Unfinished, Edited, Removed, Now, Next, Done); Home and shift details use key/value panels; Setup uses form sections with an action bar; start of shift uses Gridiron steps and banners; a status strip shows save, online and backup state (hidden on Count).
 - Trailer projections (v0.14): enter the weight chart once (bags and pounds per pallet; kept on the phone and in backups, never in the code). Shows the open trailer projected full from the lot list, weight per lot, and one bill of lading per lot per trailer (date, lot, trailer, pallets, bags, total weight) with Copy. Finished trailers this shift list their bills too. Log trailer boxes show pallet numbers; each lot gets its own color from the 8 Gridiron chart colors, with a text legend. Count panel reads "Current Trailer" and shows "Next: N" when a next trailer number is set in the trailer edit dialog.
+- Launcher layout (v0.15): Home is a launcher with the shift status, Start or Continue shift, and tiles in groups (Shift: Count, Lots, Checks, Log; Tools: Inventory, Projections, Notes; Records: Trends, Previous shift; Admin: Setup, Settings). Each tool opens full screen with its own title. The bottom tab bar and the Counter sub-tabs are gone. A bottom dock holds Home, plus Count while a shift is running.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 46 trailer, materials, Home and projections + 20 start-of-shift checks pass (v0.14). No schema change in v0.14 (live state gains nextTrailer). Upgrade from v0.13 with a shift in progress kept every pallet.
+- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 47 trailer, materials, launcher and projections + 20 start-of-shift checks pass (v0.15). No schema change in v0.15. Upgrade from v0.14 with a shift in progress kept every pallet and the materials list.
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 

@@ -1,16 +1,17 @@
 const { chromium } = require('playwright-core');
 (async () => {
+  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const out = []; const ok = (n, c, x) => out.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: ' + x : ''));
   await p.goto((process.env.BASE || 'http://localhost:8765/')); await p.waitForTimeout(1500);
-  await p.click('.m-tabbar-item[data-tool=trends]');
+  await go(p, 'trends');
   ok('empty state shows with no shifts', await p.isVisible('#tr-empty'));
   await p.setInputFiles('#import-file', require('path').resolve(__dirname, '../fixtures/sample-backup-24-shifts.json'));
   await p.waitForSelector('#dlg-confirm[open]'); await p.click('#cf-ok'); await p.waitForTimeout(500);
   await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(1200);
-  await p.click('.m-tabbar-item[data-tool=trends]'); await p.waitForTimeout(500);
+  await go(p, 'trends'); await p.waitForTimeout(500);
   ok('offline: trends render', await p.isVisible('#tr-body'));
   await p.click('[data-tr=all]'); await p.waitForTimeout(400);
   ok('all-range shift count 24', (await p.textContent('#tr-shifts')) === '24');

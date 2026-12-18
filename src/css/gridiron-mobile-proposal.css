@@ -52,3 +52,9 @@ button{touch-action:manipulation}
 .m-lc-7{--seg:var(--chart-8);--ink:var(--chart-ink-on-light)}
 .m-segbar [class^=m-lc-]{background:var(--seg)}
 .m-legend [class^=m-lc-]::before{content:"";width:var(--space-3);height:var(--space-3);background:var(--seg);flex:none}
+.m-dock{display:flex;gap:var(--space-3);padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));background:var(--color-bg-raised);border-top:1px solid var(--color-border-subtle)}
+.m-dock[hidden]{display:none}
+.m-dock-btn{flex:1;min-height:var(--hit-min);gap:var(--space-2);font-size:var(--fs-lg)}
+.m-dock-btn[hidden]{display:none}
+.m-shell:has(.m-dock[hidden]) .m-strip{padding-bottom:env(safe-area-inset-bottom)}
+.m-group{margin:var(--space-2) 0 0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.06em}

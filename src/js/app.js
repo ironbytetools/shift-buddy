@@ -240,6 +240,7 @@
     renderStrip();
     renderSettings();
     renderBanners();
+    renderChrome();
     if (tool === "trends") renderTrends();
     if (tool === "notes" && noteMode === "list") renderNotes();
     tick();
@@ -420,18 +421,39 @@
   function setTool(t) {
     tool = t;
     ["home", "counter", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
-    document.querySelectorAll(".m-tabbar-item").forEach(function (b) { if (b.dataset.tool === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    $("tool-title").textContent = $("tool-" + t).dataset.title;
     if (t === "settings") refreshStorage();
     render();
+    renderChrome();
     if (t === "notes") renderNotes();
   }
 
   function setPane(p) {
     cpane = p;
-    document.querySelectorAll("[data-cp]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.cp === p)); });
     ["count", "check", "lots", "log", "setup"].forEach(function (k) { $("cp-" + k).hidden = k !== p; });
     renderBanners();
+    renderChrome();
+  }
+
+  var PANE_TITLE = { count: "Count", check: "Checks", lots: "Lots", log: "Log", setup: "Setup" };
+  var HOME_TITLE = { main: "Shift Buddy", inv: "Inventory", invdone: "Inventory", loaded: "Start shift", proj: "Trailer projections" };
+  function renderChrome() {
+    var t = tool === "counter" ? PANE_TITLE[cpane] : tool === "home" ? HOME_TITLE[homePage] : $("tool-" + tool).dataset.title;
+    $("tool-title").textContent = t;
+    var launcher = tool === "home" && homePage === "main";
+    $("dock").hidden = launcher;
+    $("dock-count").hidden = !shiftRunning() || (tool === "counter" && cpane === "count");
+    document.querySelectorAll("[data-home=back]").forEach(function (b) { b.hidden = !startFlow; });
+  }
+
+  function openApp(a) {
+    startFlow = false;
+    if (a === "home") { homePage = "main"; setTool("home"); return; }
+    if (a === "inv") { goHome("main"); openInv(); return; }
+    if (a === "proj") { pjOpen = null; pjEditChart = false; goHome("proj"); return; }
+    if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
+    if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
+    setTool(a);
+    if (a === "notes") $("tool-notes").scrollTop = 0;
   }
 
   var ovMode = null;
@@ -663,8 +685,8 @@
     $("home-prev").disabled = !last;
     $("home-prev-s").textContent = last ? dayLabel(last.endedAt) + " · " + last.pallets + " pallets" : "None saved yet";
     var li = latestInv();
-    $("tool-inv-s").textContent = li ? "Last count " + dayLabel(li.at) + " " + clock(li.at) : "Count materials, see what to order";
-    ["main", "tools", "inv", "invdone", "loaded", "proj"].forEach(function (k) { $("home-" + k).hidden = homePage !== k; });
+    $("tool-inv-s").textContent = li ? "Counted " + new Date(li.at).toLocaleDateString([], { weekday: "short" }) + " " + clock(li.at) : "See what to order";
+    ["main", "inv", "invdone", "loaded", "proj"].forEach(function (k) { $("home-" + k).hidden = homePage !== k; });
     if (homePage === "proj") renderProj();
   }
 
@@ -802,7 +824,7 @@
     setTool("counter"); setPane("count");
   }
 
-  function goHome(p) { homePage = p; renderHome(); $("tool-home").scrollTop = 0; }
+  function goHome(p) { homePage = p; if (tool !== "home") setTool("home"); renderHome(); renderChrome(); $("tool-home").scrollTop = 0; }
 
   function askLot() {
     openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: 1, ok: "Start lot" });
@@ -1002,9 +1024,9 @@
   }
 
   function bind() {
-    document.querySelectorAll(".m-tabbar-item").forEach(function (b) { b.onclick = function () { if (b.dataset.tool === "home") { startFlow = false; homePage = "main"; } setTool(b.dataset.tool); }; });
-    $("open-settings").onclick = function () { setTool(tool === "settings" ? "counter" : "settings"); };
-    document.querySelectorAll("[data-cp]").forEach(function (b) { b.onclick = function () { setPane(b.dataset.cp); }; });
+    document.querySelectorAll("[data-app]").forEach(function (b) { b.onclick = function () { openApp(b.dataset.app); }; });
+    $("dock-home").onclick = function () { openApp("home"); };
+    $("dock-count").onclick = function () { openApp("count"); };
     $("add1").onclick = function () { add(1); };
     $("add5").onclick = function () { add(5); };
     $("undo").onclick = function () {
@@ -1134,9 +1156,6 @@
       startFlow = true; lastInv = null;
       openInv();
     };
-    $("home-tools-btn").onclick = function () { startFlow = false; goHome("tools"); };
-    $("tool-go-inv").onclick = function () { startFlow = false; openInv(); };
-    $("tool-go-proj").onclick = function () { startFlow = false; pjOpen = null; pjEditChart = false; goHome("proj"); };
     $("home-proj").addEventListener("click", function (e) {
       var t = e.target;
       if (t.closest("#pj-edit")) { pjEditChart = true; renderProj(); return; }
@@ -1163,13 +1182,12 @@
     });
     $("tool-home").addEventListener("click", function (e) {
       var b = e.target.closest("[data-home=back]");
-      if (b && homePage === "proj") { goHome("tools"); return; }
-      if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { goHome(startFlow ? "main" : "tools"); startFlow = startFlow && homePage !== "main"; } return; }
+      if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { goHome("main"); startFlow = false; } return; }
       if (e.target.closest("#inv-setup")) { startFlow = false; goHome("main"); setTool("counter"); setPane("setup"); }
     });
     $("inv-save").onclick = saveInv;
-    $("inv-skip").onclick = function () { lastInv = null; if (startFlow) openLoaded(); else goHome("tools"); };
-    $("inv-next").onclick = function () { if (startFlow) openLoaded(); else goHome("tools"); };
+    $("inv-skip").onclick = function () { lastInv = null; if (startFlow) openLoaded(); else goHome("main"); };
+    $("inv-next").onclick = function () { if (startFlow) openLoaded(); else goHome("main"); };
     $("inv-copy").onclick = function () {
       if (!lastInv) return;
       var txt = MAT.orderText(MAT.suggest(lastInv.counts), dayLabel(lastInv.at) + " " + clock(lastInv.at));
@@ -1185,10 +1203,6 @@
       undo.push(snap); save(); startFlow = false; goHome("main"); setTool("counter"); setPane("count");
       toast("Trailer " + L.trailer + ": " + r.pallets + " already on it. Lot " + L.lotLabel + ", pallet #" + (L.used + 1) + " next", "success");
     };
-    $("tools-back").onclick = function () { goHome("main"); };
-    $("home-log").onclick = function () { setTool("counter"); setPane("log"); logMode = "this"; render(); };
-    $("home-prev").onclick = function () { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setTool("counter"); setPane("log"); render(); };
-    $("tool-go-counter").onclick = function () { setTool("counter"); setPane("count"); };
     $("mat-add").onclick = function () { openMat(null); };
     $("mt-save").onclick = saveMat;
     $("mt-arch").onclick = function () { var id = matEdit; $("dlg-mat").close(); archiveMat(id, true); };
