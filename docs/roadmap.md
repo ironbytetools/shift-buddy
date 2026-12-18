@@ -19,9 +19,11 @@
 - v0.16 (2026-12-18): Projections show the next 6 trailers with lot spill-over and bills of lading per lot per trailer.
 - v0.17 (2026-12-18): built-in weight chart, next trailer # prompt, backup reminders switch, version and Update moved to Settings and Home.
 - v0.18 (2026-12-18): trailer graphic on Count, shift goal gauge on Home.
+- v0.19 (2026-12-18): Pace tool, Inventory Management tool, trailer bars on Home, goal bars on Trends, storage meter.
 
 ## Next (picked 2026-12-18)
-- v0.19: Pace tool (on pace or behind, load-time bars with average, 6 projected trailers as graphics); Inventory Management tool (materials, counts, orders, on-hand vs minimum bars, history); trailer strip on Home; goal line on Trends; storage meter in Settings.
+- v0.20: order list history in Inventory Management, Equipment Check tool, handoff improvements (pace summary and low stock on the note), Reject Pallet log (separate from counts; design sent to Brad).
+- Waiting on Brad: pace metrics P1 to P4 (recommended P2, P3), warehouse tools W1 to W4.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.

@@ -73,11 +73,11 @@
   }
 
   function miniMap(segs, tsz, lots, live) {
-    var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return "Lot " + x.lot + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
+    var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return lotText(x.lot) + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
     var nextSet = false;
     rows.forEach(function (r) { r.forEach(function (c) { if (c) { h += '<i class="' + lotClass(c.lot, lots) + '">' + (c.num != null ? c.num : "") + "</i>"; return; } var nx = live && !nextSet; if (nx) nextSet = true; h += '<i class="empty' + (nx ? " next" : "") + '"></i>'; }); });
     h += '</div><div class="m-mini-ends"><span>' + icon("i-caret-left", "sm") + "Front</span><span>Back" + icon("i-caret-right", "sm") + "</span></div>";
-    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot, lots) + '">Lot ' + esc(x.lot) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
+    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot, lots) + '">' + esc(lotText(x.lot)) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
     return h;
   }
 
@@ -235,6 +235,8 @@
     renderBanners();
     renderChrome();
     if (tool === "trends") renderTrends();
+    if (tool === "pace") renderPace();
+    if (tool === "stock") renderStock();
     if (tool === "notes" && noteMode === "list") renderNotes();
     tick();
   }
@@ -351,7 +353,9 @@
     $("tr-pallets").textContent = t.pallets;
     $("tr-avg").textContent = M.fmt(t.avgFullMs);
     $("tr-pph").textContent = t.pph != null ? Math.round(t.pph) : "–";
-    var last = t.rows.slice(-10);
+    var last = t.rows.slice(-10), goal = shiftGoal(), hit = t.rows.filter(function (r) { return r.pallets >= goal; }).length;
+    $("tr-goal").innerHTML = '<h2 class="form-title">Pallets per shift vs goal</h2><p class="m-gp">' + (hit ? '<span class="badge success">' + icon("i-check-circle", "sm") : '<span class="badge">' + icon("i-info", "sm")) + hit + " of " + t.count + " shifts hit " + goal + "</span></p>" +
+      hbars(last.map(function (r) { return { label: shiftLabel(r.startedAt), value: r.pallets, cls: r.pallets >= goal ? "met" : "", text: r.pallets + (r.pallets >= goal ? " <small>" + icon("i-check", "sm") + "</small>" : "") }; }), Math.max.apply(null, last.map(function (r) { return r.pallets; })), { value: goal, label: "Goal " + goal + " pallets" + (last.length < t.rows.length ? " · latest 10 of " + t.rows.length : "") });
     var rangeTxt = trRange === "all" ? "all saved shifts" : "last " + trRange + " days";
     chart("pph", { type: "hbar", title: "Pallets per hour by shift", desc: (last.length < t.rows.length ? "Latest 10 of " + t.rows.length + " shifts" : rangeTxt), xName: "Shift", x: last.map(function (r) { return shiftLabel(r.startedAt); }), series: [{ id: "pph", name: "Pallets per hour", values: last.map(function (r) { return r.pph == null ? null : Math.round(r.pph); }) }], format: function (v) { return v == null ? "no data" : Math.round(v) + " /hr"; } });
     chart("time", { type: "hbar", title: "Average full-trailer time by shift", desc: "Minutes per full trailer; early closes left out", xName: "Shift", x: last.map(function (r) { return shiftLabel(r.startedAt); }), series: [{ id: "min", name: "Minutes per trailer", values: last.map(function (r) { return r.avgFullMs == null ? null : Math.round(r.avgFullMs / 6000) / 10; }) }], format: function (v) { return v == null ? "no data" : v.toFixed(1); } });
@@ -416,7 +420,7 @@
 
   function setTool(t) {
     tool = t;
-    ["home", "counter", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    ["home", "counter", "pace", "stock", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
     if (t === "settings") { refreshStorage(); chartEdit = false; renderSetChart(); }
     render();
     renderChrome();
@@ -431,7 +435,7 @@
   }
 
   var PANE_TITLE = { count: "Count", check: "Checks", lots: "Lots", log: "Log", setup: "Setup" };
-  var HOME_TITLE = { main: "Shift Buddy", inv: "Inventory", invdone: "Inventory", loaded: "Start shift", proj: "Trailer projections" };
+  var HOME_TITLE = { main: "Shift Buddy", inv: "Take inventory", invdone: "Order suggestions", loaded: "Start shift", proj: "Trailer projections" };
   function renderChrome() {
     var t = tool === "counter" ? PANE_TITLE[cpane] : tool === "home" ? HOME_TITLE[homePage] : $("tool-" + tool).dataset.title;
     $("tool-title").textContent = t;
@@ -447,6 +451,8 @@
     startFlow = false;
     if (a === "home") { homePage = "main"; setTool("home"); return; }
     if (a === "inv") { goHome("main"); openInv(); return; }
+    if (a === "pace") { setTool("pace"); $("tool-pace").scrollTop = 0; return; }
+    if (a === "stock") { setTool("stock"); $("tool-stock").scrollTop = 0; return; }
     if (a === "proj") { pjOpen = "f0"; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
     if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
@@ -679,6 +685,89 @@
       (met ? '<span class="badge success">' + icon("i-check-circle", "sm") + "Goal met</span>" : '<span class="badge">' + icon("i-clock", "sm") + (goal - val) + " to goal</span>") + "</div>";
   }
 
+  function hbars(rows, max, ref) {
+    max = Math.max(max, ref ? ref.value : 0, 1);
+    var h = '<div class="m-hbars">';
+    rows.forEach(function (x) {
+      h += '<div class="m-hbar"><span class="m-hbar-l">' + x.label + (x.sub ? "<small>" + x.sub + "</small>" : "") + '</span><span class="m-hbar-t"><i class="' + (x.cls || "") + '" style="width:' + Math.max(1, Math.round(x.value / max * 100)) + '%"></i>' + (ref ? '<u style="left:' + Math.round(ref.value / max * 100) + '%"></u>' : "") + '</span><span class="m-hbar-v">' + x.text + "</span></div>";
+    });
+    if (ref) h += '<div class="m-hbar-ref"><u></u>' + esc(ref.label) + "</div>";
+    return h + "</div>";
+  }
+
+  function loadBars(log, n) {
+    var tt = log.filter(function (t) { return t.dur > 0 && t.note !== "closed early" && !t.carried; });
+    if (!tt.length) return "";
+    var avg = tt.reduce(function (a, t) { return a + t.dur; }, 0) / tt.length, show = n ? tt.slice(-n) : tt;
+    var max = Math.max.apply(null, show.map(function (t) { return t.dur; }));
+    return hbars(show.map(function (t) {
+      var d = t.dur - avg, dm = Math.round(Math.abs(d) / 1000) >= 30 ? (d > 0 ? "+" : "−") + M.fmt(Math.abs(d)) : "avg";
+      return { label: "Trailer " + t.trailer, value: t.dur, cls: d > 30000 ? "slow" : "", text: M.fmt(t.dur) + ' <small>' + dm + "</small>" };
+    }), max, { value: avg, label: "Average " + M.fmt(avg) + " (" + tt.length + " full trailer" + (tt.length === 1 ? "" : "s") + ")" });
+  }
+
+  function lotText(l) { return PJ.isUnknown(l) ? PJ.lotName({ unknown: true, unknownIndex: parseInt(String(l).slice(2), 10) }) : "Lot " + l; }
+
+  function avgPph() {
+    var rows = shifts.filter(function (x) { return !x.archivedAt; }).map(TR.shiftStats).filter(function (r) { return r.pph != null; }).slice(-20);
+    if (!rows.length) return null;
+    return rows.reduce(function (a, r) { return a + r.pph; }, 0) / rows.length;
+  }
+
+  function paceStatus() {
+    var st = M.stats(L.log), cur = st.pph && st.sd >= 60000 ? st.pph : null, avg = avgPph();
+    if (cur == null) return { html: '<span class="badge">' + icon("i-info", "sm") + "Not enough data yet</span>", cur: cur, avg: avg };
+    if (avg == null) return { html: '<span class="badge">' + icon("i-info", "sm") + "No past shifts to compare</span>", cur: cur, avg: avg };
+    var diff = Math.round(cur - avg);
+    if (cur >= avg * 0.95) return { html: '<span class="badge success">' + icon("i-check-circle", "sm") + "On pace" + (diff > 0 ? ": " + diff + "/hr above average" : "") + "</span>", cur: cur, avg: avg, ok: true };
+    return { html: '<span class="badge warning">' + icon("i-warning", "sm") + "Behind: " + Math.abs(diff) + "/hr below average</span>", cur: cur, avg: avg, ok: false };
+  }
+
+  function renderPace() {
+    var h = "", ps = paceStatus(), tot = M.shiftPallets(L);
+    h += '<div class="m-gauge-card">' + gauge(tot, shiftGoal(), "This shift") + "</div>";
+    h += '<div class="card"><h2 class="form-title">Pace</h2><p id="pace-status">' + ps.html + '</p><dl class="kv m-kvp"><dt>This shift</dt><dd class="m-mono">' + (ps.cur != null ? Math.round(ps.cur) + " /hr" : "–") + '</dd><dt>Your average</dt><dd class="m-mono">' + (ps.avg != null ? Math.round(ps.avg) + " /hr" : "–") + "</dd></dl><p class=\"field-help\">Pallets per hour on timed trailers, against your last 20 saved shifts.</p></div>";
+    var lb = loadBars(L.log, 0);
+    h += '<div class="card" id="pace-load"><h2 class="form-title">Load time per trailer</h2>' + (lb || '<p class="m-muted">' + icon("i-info", "sm") + " Finish a full trailer to see load times.</p>") + "</div>";
+    var fc = PJ.forecast(L, PJ.AHEAD, now());
+    h += '<div class="card" id="pace-next"><h2 class="form-title">Next ' + fc.length + " trailers</h2>";
+    fc.forEach(function (f) {
+      h += '<div class="m-pace-tr"><h3 class="m-pace-trh">Trailer ' + f.trailer + (f.current ? ' <span class="badge accent">' + icon("i-clock", "sm") + "Loading " + f.loaded + "/" + L.tsz + "</span>" : "") + "</h3>" + miniMap(f.segs, L.tsz, L.lots) + "</div>";
+    });
+    h += "</div>";
+    $("pace-body").innerHTML = h;
+  }
+
+  var stockOpen = null;
+  function renderStock() {
+    var li = latestInv(), h = "";
+    if (li) {
+      var s = MAT.suggest(li.counts), rows = [], max = 1;
+      li.counts.forEach(function (c) { var have = MAT.total(c); if (have == null) return; max = Math.max(max, have, c.min || 0); rows.push(c); });
+      h += '<div class="card"><h2 class="form-title">On hand vs minimum</h2><p class="m-muted">Counted ' + dayLabel(li.at) + " " + clock(li.at) + "</p>";
+      h += '<div class="m-hbars">' + rows.map(function (c) {
+        var have = MAT.total(c), low = c.min != null && have < c.min;
+        return '<div class="m-hbar"><span class="m-hbar-l">' + esc(c.name) + (low ? '<small><span class="badge warning">' + icon("i-warning", "sm") + "Low</span></small>" : "") + '</span><span class="m-hbar-t"><i class="' + (low ? "low" : "") + '" style="width:' + Math.max(1, Math.round(have / max * 100)) + '%"></i>' + (c.min != null ? '<u style="left:' + Math.round(c.min / max * 100) + '%"></u>' : "") + '</span><span class="m-hbar-v">' + have + (c.min != null ? " <small>min " + c.min + "</small>" : "") + "</span></div>";
+      }).join("") + '<div class="m-hbar-ref"><u></u>Minimum</div></div>';
+      if (s.order.length) h += '<div class="banner warning" role="status">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Order ' + s.order.length + '</div><div class="b-msg">' + s.order.map(function (o) { return esc(o.name) + ": " + o.short + (o.unit ? " " + esc(o.unit) : ""); }).join(", ") + "</div></div></div>";
+      else h += '<div class="banner success" role="status">' + icon("i-check-circle") + '<div class="b-body"><div class="b-title">Nothing below minimum</div></div></div>';
+      h += "</div>";
+    } else h += '<div class="card"><p class="m-muted">' + icon("i-info", "sm") + " No counts yet. Take inventory to see stock against minimums.</p></div>";
+    $("stock-body").innerHTML = h;
+    var list = inventories.slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 15), hh = "";
+    if (list.length) {
+      hh = '<div class="card"><h2 class="form-title">Count history</h2><div class="m-table">';
+      list.forEach(function (iv) {
+        var s2 = MAT.suggest(iv.counts), open = stockOpen === iv.id;
+        hh += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-ih-cols m-li-tap" data-ih="' + esc(iv.id) + '" aria-expanded="' + open + '"><span>' + dayLabel(iv.at) + " " + clock(iv.at) + '</span><span>' + (iv.kind === "start" ? "Start of shift" : "Count") + "</span><span>" + (s2.order.length ? '<span class="badge warning">' + icon("i-warning", "sm") + s2.order.length + " low</span>" : '<span class="badge success">' + icon("i-check", "sm") + "OK</span>") + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
+        if (open) hh += '<div class="m-tr-dt"><dl class="kv m-kvp">' + iv.counts.map(function (c) { var t = MAT.total(c); return "<dt>" + esc(c.name) + '</dt><dd class="m-mono">' + (t == null ? "–" : t) + (c.min != null ? " / min " + c.min : "") + "</dd>"; }).join("") + "</dl></div>";
+        hh += "</div>";
+      });
+      hh += "</div></div>";
+    }
+    $("stock-hist").innerHTML = hh;
+  }
+
   function shiftRunning() { return !M.isEmpty(L) || !!L.shiftStart; }
 
   function renderHome() {
@@ -697,6 +786,9 @@
     var gv = shiftRunning() ? tot : last ? last.pallets : null;
     $("home-gauge").hidden = gv == null;
     $("home-gauge").innerHTML = gv == null ? "" : gauge(gv, shiftGoal(), shiftRunning() ? "This shift" : "Last shift");
+    var hb = shiftRunning() ? loadBars(L.log, 5) : "";
+    $("home-bars").hidden = !hb;
+    $("home-bars").innerHTML = hb ? '<h2 class="form-title">This shift\'s trailers</h2>' + hb : "";
     $("home-prev").disabled = !last;
     $("home-prev-s").textContent = last ? dayLabel(last.endedAt) + " · " + last.pallets + " pallets" : "None saved yet";
     var li = latestInv();
@@ -775,7 +867,7 @@
 
   function openInv() {
     var act = MAT.sorted(materials, false), h = "";
-    if (!act.length) h = '<div class="card"><p class="m-status warn">' + icon("i-warning", "sm") + 'No materials set up yet</p><p class="m-muted">Add the materials you keep stocked in Setup → Materials, with their minimums.</p><button class="btn m-wide" id="inv-setup">Set up materials</button></div>';
+    if (!act.length) h = '<div class="card"><p class="m-status warn">' + icon("i-warning", "sm") + 'No materials set up yet</p><p class="m-muted">Add the materials you keep stocked in Inventory Management, with their minimums.</p><button class="btn m-wide" id="inv-setup">Set up materials</button></div>';
     act.forEach(function (m) {
       var f = function (k, lb) { return '<div class="field-group"><label class="field-label" for="iv-' + k + "-" + esc(m.id) + '">' + lb + '</label><input class="input m-input" id="iv-' + k + "-" + esc(m.id) + '" data-iv="' + esc(m.id) + '" data-k="' + k + '" type="number" inputmode="numeric" min="0"></div>'; };
       h += '<div class="card m-inv"><div class="m-inv-hd"><b>' + esc(m.name) + '</b><span class="m-muted">' + (m.min != null ? "Min " + m.min + (m.unit ? " " + esc(m.unit) : "") : (m.unit ? esc(m.unit) : "No minimum")) + "</span></div><div class=\"m-form-grid\">";
@@ -1036,13 +1128,20 @@
     });
   }
 
+  function fmtBytes(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+
+  function storageMeter(e) {
+    var q = e.quota || 0, pct = q ? e.usage / q * 100 : 0;
+    return '<div class="m-meter"><div class="progress-meta"><span>Space used</span><span>' + fmtBytes(e.usage) + (q ? " of " + fmtBytes(q) : "") + "</span></div>" + (q ? '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '" aria-label="Storage used"><div style="width:' + Math.max(1, Math.min(100, pct)).toFixed(1) + '%"></div></div><p class="m-muted">' + (pct < 0.1 ? "Less than 0.1" : pct.toFixed(1)) + "% of what this phone allows the app</p>" : "") + "</div>";
+  }
+
   function refreshStorage() {
     var el = $("storage-status");
     if (!navigator.storage || !navigator.storage.persisted) { el.innerHTML = '<p class="m-muted">' + icon("i-info", "sm") + "This browser does not report storage status.</p>"; $("persist-btn").hidden = true; return; }
     Promise.all([navigator.storage.persisted(), navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null)]).then(function (r) {
       var p = r[0], e = r[1];
       el.innerHTML = '<p class="m-status ' + (p ? "ok" : "warn") + '">' + (p ? icon("i-lock", "sm") + "Persistent: the phone will not clear this data on its own" : icon("i-warning", "sm") + "Not persistent yet: the phone may clear data under storage pressure. Back up regularly.") + "</p>" +
-        (e && e.usage != null ? '<p class="m-muted">Using ' + (e.usage / 1024).toFixed(0) + " KB</p>" : "");
+        (e && e.usage != null ? storageMeter(e) : "");
       $("persist-btn").hidden = p;
     });
   }
@@ -1239,12 +1338,14 @@
     });
     $("tool-home").addEventListener("click", function (e) {
       var b = e.target.closest("[data-home=back]");
-      if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { goHome("main"); startFlow = false; } return; }
-      if (e.target.closest("#inv-setup")) { startFlow = false; goHome("main"); setTool("counter"); setPane("setup"); }
+      if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { startFlow = false; if (homePage === "inv" || homePage === "invdone") openApp("stock"); else goHome("main"); } return; }
+      if (e.target.closest("#inv-setup")) { openApp("stock"); }
     });
     $("inv-save").onclick = saveInv;
-    $("inv-skip").onclick = function () { lastInv = null; if (startFlow) openLoaded(); else goHome("main"); };
-    $("inv-next").onclick = function () { if (startFlow) openLoaded(); else goHome("main"); };
+    $("inv-skip").onclick = function () { lastInv = null; if (startFlow) openLoaded(); else openApp("stock"); };
+    $("inv-next").onclick = function () { if (startFlow) openLoaded(); else openApp("stock"); };
+    $("stock-count").onclick = function () { startFlow = false; goHome("main"); openInv(); };
+    $("stock-hist").addEventListener("click", function (e) { var b = e.target.closest("[data-ih]"); if (b) { stockOpen = stockOpen === b.dataset.ih ? null : b.dataset.ih; renderStock(); } });
     $("inv-copy").onclick = function () {
       if (!lastInv) return;
       var txt = MAT.orderText(MAT.suggest(lastInv.counts), dayLabel(lastInv.at) + " " + clock(lastInv.at));

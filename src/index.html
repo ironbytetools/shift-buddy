@@ -31,6 +31,7 @@
       <div class="m-home" id="home-main">
         <div class="m-home-date"><span id="home-day"></span><b id="home-date"></b></div>
         <div class="m-gauge-card" id="home-gauge"></div>
+        <div class="card" id="home-bars" hidden></div>
         <div class="m-home-status" id="home-status"></div>
         <button class="btn btn-primary m-home-go" id="home-start"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="home-start-t">Start shift</span></button>
         <h2 class="m-group">Shift</h2>
@@ -38,11 +39,12 @@
           <button class="btn m-tile" data-app="count"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg><b>Count</b><span>Pallets, trailers</span></button>
           <button class="btn m-tile" data-app="lots"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-columns"/></svg><b>Lots</b><span>Lot queue</span></button>
           <button class="btn m-tile" data-app="check"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-check-circle"/></svg><b>Checks</b><span>Pre and post</span></button>
+          <button class="btn m-tile" data-app="pace"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-clock"/></svg><b>Pace</b><span>On pace, load times</span></button>
           <button class="btn m-tile" data-app="log"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-sidebar-simple"/></svg><b>Log</b><span>This shift</span></button>
         </div>
         <h2 class="m-group">Tools</h2>
         <div class="m-tiles">
-          <button class="btn m-tile" data-app="inv"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Inventory</b><span id="tool-inv-s"></span></button>
+          <button class="btn m-tile" data-app="stock"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Inventory</b><span id="tool-inv-s"></span></button>
           <button class="btn m-tile" data-app="proj"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-graph"/></svg><b>Projections</b><span>Bills of lading</span></button>
           <button class="btn m-tile" data-app="notes"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-file"/></svg><b>Notes</b><span>Next shift</span></button>
         </div>
@@ -53,7 +55,7 @@
         </div>
         <h2 class="m-group">Admin</h2>
         <div class="m-tiles">
-          <button class="btn m-tile" data-app="setup"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg><b>Setup</b><span>Materials, end shift</span></button>
+          <button class="btn m-tile" data-app="setup"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg><b>Setup</b><span>Trailer, lots, end shift</span></button>
           <button class="btn m-tile" data-app="settings"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-floppy-disk"/></svg><b>Settings</b><span>Backup, import</span></button>
         </div>
       </div>
@@ -187,6 +189,17 @@
           <div class="field-group"><label class="field-label" for="s-goal">Pallets per shift</label><input class="input m-input" type="number" id="s-goal" min="1" inputmode="numeric"></div>
           <div class="form-actions"><button class="btn btn-primary m-action" id="goal-save">Save goal</button></div>
         </div>
+      </div>
+    </section>
+
+    <section class="m-view m-scroll" id="tool-pace" data-title="Pace" hidden>
+      <div id="pace-body"></div>
+    </section>
+
+    <section class="m-view m-scroll" id="tool-stock" data-title="Inventory Management" hidden>
+      <div class="m-home">
+        <button class="btn btn-primary m-wide m-action" id="stock-count"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Take inventory</button>
+        <div id="stock-body"></div>
         <div class="card m-form" id="mat-card">
           <div class="m-card-head"><h2 class="form-title">Materials</h2><button class="btn" id="mat-add"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add</button></div>
           <p class="field-help">What you keep stocked, with the minimum to have on hand. Tap a material to edit it.</p>
@@ -195,6 +208,7 @@
           <button class="btn m-wide" id="mat-arch-toggle" hidden></button>
           <div class="m-table" id="matarch" hidden></div>
         </div>
+        <div id="stock-hist"></div>
       </div>
     </section>
 
@@ -212,6 +226,7 @@
           <div class="m-stat"><b id="tr-avg">–</b><span>Avg trailer</span></div>
           <div class="m-stat"><b id="tr-pph">–</b><span>Pallets/hr</span></div>
         </div>
+        <div class="card" id="tr-goal"></div>
         <div id="ch-pph"></div>
         <div id="ch-time"></div>
         <div id="ch-dow"></div>

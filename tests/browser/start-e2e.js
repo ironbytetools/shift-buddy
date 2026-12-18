@@ -61,10 +61,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p, 'home');
   ok('home shows Continue', (await p.textContent('#home-start-t')) === 'Continue shift');
   ok('Inventory tile shows the last count', (await p.textContent('#tool-inv-s')).startsWith('Counted'));
-  await go(p, 'inv');
+  await go(p, 'stock'); await p.click('#stock-count');
   ok('ad hoc inventory has Cancel and no step label', (await p.textContent('#inv-skip')) === 'Cancel' && (await p.textContent('#inv-step')) === '');
   await p.click('#inv-skip');
-  ok('Cancel returns to the launcher', await p.isVisible('#home-main') && await p.isHidden('#dock'));
+  ok('Cancel returns to Inventory Management', await p.isVisible('#tool-stock') && (await p.textContent('#tool-title')) === 'Inventory Management');
   const n = await p.evaluate(async () => { const r = indexedDB.open('warehouse-shift-hub'); const d = await new Promise(res => { r.onsuccess = () => res(r.result); }); return new Promise(res => { const q = d.transaction('inventories').objectStore('inventories').getAll(); q.onsuccess = () => res(q.result); }); });
   ok('inventory stored once with kind start', n.length === 1 && n[0].kind === 'start' && n[0].counts.length === 5);
   await go(p, 'setup'); await p.click('#endshift'); await p.click('#cf-ok'); await p.waitForTimeout(500);

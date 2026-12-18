@@ -20,7 +20,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('previous shift disabled with no saved shifts', await p.isDisabled('#home-prev'));
   await p.screenshot({ path: SHOTS + '/h1-home.png' });
   const tiles = await p.$$eval('#home-main [data-app]', b => b.map(x => x.dataset.app).join(','));
-  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,log,inv,proj,notes,trends,prev,setup,settings', tiles);
+  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,pace,log,stock,proj,notes,trends,prev,setup,settings', tiles);
   ok('launcher has no dock and no tab bar', await p.isHidden('#dock') && (await p.locator('.m-tabbar,.m-subtabs').count()) === 0);
   await p.screenshot({ path: SHOTS + '/h2-tools.png' });
   await go(p, 'count');
@@ -126,7 +126,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.reload(); await p.waitForTimeout(700);
   const rec = await p.evaluate(() => window.WSHApp.shifts()[0]);
   ok('saved shift change persisted with history', rec.removed.length === 1 && rec.revs.length === 1 && rec.pallets === 25, JSON.stringify({ r: rec.removed.length, v: rec.revs, p: rec.pallets }));
-  await go(p, 'setup');
+  await go(p, 'stock');
   ok('materials: empty list offers a starter list', await p.isVisible('#mat-starter'));
   await p.click('#mat-starter'); await p.waitForTimeout(300);
   ok('materials: starter list adds 5', (await p.locator('#matlist [data-mat]').count()) === 5);
@@ -143,7 +143,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('materials: archive hides it and keeps it under Archived', !(await p.textContent('#matlist')).includes('Film') && (await p.textContent('#mat-arch-toggle')).includes('(1)'));
   await p.screenshot({ path: SHOTS + '/t7-materials.png', fullPage: true });
   await p.reload(); await p.waitForTimeout(700);
-  await go(p, 'setup');
+  await go(p, 'stock');
   ok('materials: offline reload keeps the list', (await p.locator('#matlist [data-mat]').count()) === 5 && (await p.textContent('#matlist')).includes('Glue'));
   await p.click('#mat-arch-toggle'); await p.click('#matarch [data-mat-restore]'); await p.waitForTimeout(300);
   ok('materials: restore brings Film back', (await p.locator('#matlist [data-mat]').count()) === 6);

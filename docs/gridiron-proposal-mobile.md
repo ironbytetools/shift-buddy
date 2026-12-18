@@ -59,3 +59,9 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 |---|---|---|
 | Half-moon gauge | `.m-gauge-card`, `.m-gauge`, `.m-gauge-track`, `.m-gauge-fill(.met)`, `.m-gauge-val`, `.m-gauge-side` | Gridiron has a linear `.progress` only. SVG arc with pathLength 100 and stroke-dasharray; track sunken, fill accent, success when met; value, percent and an icon plus text badge beside it. Stroke width is in viewBox units. |
 | Next box | `.m-mini i.empty.next` | Accent outline on the box the next pallet goes into. |
+
+## v0.19 bars (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Bar with reference line | `.m-hbars`, `.m-hbar`, `.m-hbar-l`, `.m-hbar-t` (`i` bar, `u` reference), `.m-hbar-v`, `.m-hbar-ref` | DSChart has no reference line (average, minimum, goal). Label, bar and value on one row, value always in text; reference line labeled under the list. Bar states `.slow`, `.low` (warning) and `.met` (success) always come with text or a badge. |
+| Storage meter | `.m-meter` around stock `.progress` | Uses Gridiron progress with progress-meta text. |
