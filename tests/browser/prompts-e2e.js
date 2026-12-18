@@ -25,7 +25,13 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('finishing a trailer with no next # asks for it', (await dlg()) === 'nexttr' && (await p.textContent('#ov-t')) === 'Trailer 1 done' && (await p.inputValue('#ov-i')) === '2' && (await p.textContent('#ov-c')) === 'Skip');
   await p.screenshot({ path: SHOTS + '/q1-next-trailer.png' });
   await p.fill('#ov-i', '500'); await p.click('#ov-s'); await p.waitForTimeout(200);
-  ok('entered number becomes the current trailer', (await dlg()) === null && (await p.textContent('#trn')) === '500');
+  ok('then the trailer-done checklist pops up with three checks', await p.isVisible('#dlg-depart[open]') && (await p.textContent('#dp-t')) === 'Trailer 1 done' && (await p.locator('#dlg-depart [data-dep]').count()) === 3 && (await p.textContent('#dlg-depart')).includes('Paperwork is in the trailer') && (await p.textContent('#dlg-depart')).includes('Dock disconnected') && (await p.textContent('#dlg-depart')).includes('Trailer unlocked'));
+  await p.screenshot({ path: SHOTS + '/q5-depart.png' });
+  for (const c of await p.$$('#dlg-depart [data-dep]')) await c.check();
+  await p.click('#dp-ok'); await p.waitForTimeout(200);
+  ok('all checked: confirmed and closed', !(await p.isVisible('#dlg-depart[open]')) && (await p.textContent('#toasts, body')).includes('Trailer 1 ready to go'));
+  await p.addLocatorHandler(p.locator('#dlg-depart[open]'), async () => { await p.click('#dp-skip'); });
+  ok('entered number becomes the current trailer', (await p.textContent('#trn')) === '500');
   await p.click('#trbtn'); await p.fill('#ov-j', '600'); await p.click('#ov-s'); await p.waitForTimeout(200);
   await tapN(4);
   ok('no prompt when the next trailer # was already set', (await dlg()) === null && (await p.textContent('#trn')) === '600');

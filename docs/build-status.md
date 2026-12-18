@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.19 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.20 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -23,10 +23,11 @@
 - v0.17: the weight chart is built in (30 bags, 1,653.75 lbs per pallet, Brad's chart; he asked for it in the code), so Projections needs no setup; Settings shows it with a 1-to-20 check and an optional override with reset. Finishing a trailer (full or Done trailer) asks for the next trailer # unless one was set, with Skip; when the lot runs out on the same pallet, the lot question comes first. Backup reminders switch in Settings (hides the banner and the backup status). Version shows only in Settings; the Update button and banner show only on Home and in Settings.
 - v0.18: Count shows the trailer graphic (2 x 10 boxes, pallet numbers, lot colors, next box outlined, lot legend) in place of the progress bar. Home has a half-moon gauge of pallets against the shift goal (Setup, default 4 trailers = 80) with percent and a "to goal" or "Goal met" badge.
 - v0.19: Pace tool (goal gauge; On pace or Behind badge comparing this shift's pallets per hour with the last 20 saved shifts; load-time bar per full trailer with an average line and +/- time; the next 6 trailers drawn as pallet graphics). Inventory Management tool (Take inventory, on-hand vs minimum bars with Low badges and a minimum line, order banner, materials list moved from Setup, count history). Home shows this shift's last 5 trailer load-time bars. Trends has pallets per shift vs goal (bars, goal line, shifts that hit goal). Settings has a storage meter.
+- v0.20: Pace shift outlook (shift end from start + shift length, default 12 h; projected pallets at shift end; clock time the goal is reached or the rate needed; open trailer ahead or behind your average) and pallets by clock hour with a goal-pace line (js/pace.js). Trailer-done checklist popup after every finished trailer (paperwork in, dock disconnected, trailer unlocked; skippable, nothing saved), after the lot and next-trailer questions. Handoff notes add a pace line and low stock from the latest count. Inventory Management lists order list history with Copy. Setup has shift length.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
-- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 53 trailer, materials, launcher and projections + 20 start-of-shift + 24 prompt, backup, graphic and gauge + 20 Pace, inventory, Trends goal and storage checks pass (v0.19); unit 63. No schema change. Upgrade from v0.18 with a shift in progress kept every pallet and the materials list.
+- Unit: 59/59 pass. Browser (headless Chrome, iPhone SE size, offline mode): 43 core + 8 Trends + 14 Notes + 53 trailer, materials, launcher and projections + 20 start-of-shift + 24 prompt, backup, graphic and gauge + 26 prompt + 24 Pace and inventory checks pass (v0.20); unit 68. No schema change. Upgrade from v0.19 with a shift in progress kept every pallet and the materials list.
 - Live site checked 2026-12-16 in headless Chrome: v0.3 loads, the service worker installs, and the app reopens and keeps counting offline.
 - Brad installed v0.4 on his iPhone on 2026-12-16 and it worked. An airplane-mode shift on the phone is still pending.
 

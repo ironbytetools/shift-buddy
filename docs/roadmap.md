@@ -20,10 +20,10 @@
 - v0.17 (2026-12-18): built-in weight chart, next trailer # prompt, backup reminders switch, version and Update moved to Settings and Home.
 - v0.18 (2026-12-18): trailer graphic on Count, shift goal gauge on Home.
 - v0.19 (2026-12-18): Pace tool, Inventory Management tool, trailer bars on Home, goal bars on Trends, storage meter.
+- v0.20 (2026-12-18): Pace outlook and hourly bars, trailer-done checklist, handoff pace and stock lines, order list history.
 
 ## Next (picked 2026-12-18)
-- v0.20: order list history in Inventory Management, Equipment Check tool, handoff improvements (pace summary and low stock on the note), Reject Pallet log (separate from counts; design sent to Brad).
-- Waiting on Brad: pace metrics P1 to P4 (recommended P2, P3), warehouse tools W1 to W4.
+- v0.21: Downtime log (one-tap reasons, start and stop, feeds Pace), Equipment Check tool with history, Reject Pallet log (lot, sticker, reason, held where, Open or Resolved; never changes counts). New data stores: schema 5, IndexedDB 4, migration tested.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.

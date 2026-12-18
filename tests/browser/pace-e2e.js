@@ -6,7 +6,7 @@ const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
-  const skipNext = pg => pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); });
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
   const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -39,6 +39,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('slower trailer marked by bar class and text', (await p.locator('#pace-load i.slow').count()) === 1);
   ok('six projected trailers drawn as pallet graphics', (await p.locator('#pace-next .m-pace-tr').count()) === 6 && (await p.locator('#pace-next .m-pace-tr .m-mini').count()) === 6 && /Loading \d+\/20/.test(await p.textContent('#pace-next .m-pace-tr')));
   ok('unknown lots read Next lot in the legend', (await p.textContent('#pace-next')).includes('Next lot'));
+  const outl = await p.textContent('#pace-outlook');
+  ok('outlook: shift end 12 h after start, projection, goal time and this trailer', outl.includes('(12 h)') && /\d+ pallets/.test(outl) && /About|Not by shift end|Goal met/.test(outl) && /Ahead by|Behind by|On your average/.test(outl) && (await p.locator('#pace-outlook .badge svg').count()) >= 3, outl.replace(/\s+/g, ' ').slice(0, 300));
+  ok('pallets per hour by clock hour with goal pace line', (await p.locator('#pace-hours .m-hbar').count()) >= 1 && (await p.textContent('#pace-hours')).includes('Goal pace 6.7/hr (80 in 12 h)'));
   await p.screenshot({ path: SHOTS + '/v1-pace.png' });
   await p.evaluate(() => document.getElementById('pace-load').scrollIntoView()); await p.screenshot({ path: SHOTS + '/v2-pace-bars.png' });
   await go(p, 'home');
@@ -62,6 +65,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#stock-hist [data-ih]'); await p.waitForTimeout(150);
   ok('history detail shows each count', (await p.textContent('#stock-hist .m-tr-dt')).includes('Stretch wrap'));
   await p.screenshot({ path: SHOTS + '/v3-stock.png' });
+  ok('order list history lists the count with a Copy button', (await p.locator('#order-hist [data-ol]').count()) === 1 && (await p.textContent('#order-hist')).includes('Stretch wrap 5 rolls'));
+  await go(p, 'notes'); await p.click('#nt-new'); await p.waitForTimeout(200);
+  const snap = await p.textContent('#nt-snap');
+  ok('handoff note carries the pace summary and low stock', /Pace: 4\d of 80 goal/.test(snap) && snap.includes('Low stock') && snap.includes('Stretch wrap need 5 rolls'), snap.slice(-260));
+  await p.click('#nt-cancel');
   await go(p, 'trends'); await p.click('[data-tr=all]'); await p.waitForTimeout(300);
   const tg = await p.textContent('#tr-goal');
   ok('Trends: pallets per shift vs goal with hit count and goal line', /\d+ of 24 shifts hit 80/.test(tg) && (await p.locator('#tr-goal .m-hbar').count()) === 10 && tg.includes('Goal 80 pallets'), tg.slice(0, 120));

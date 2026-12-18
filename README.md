@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.19
+**Current version:** v0.20
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -124,6 +124,7 @@ Rules:
 | v0.17 | 2026-12-18 | Built-in weight chart, next trailer prompt, backup reminders switch, version and Update placement |
 | v0.18 | 2026-12-18 | Trailer graphic on Count, shift goal gauge on Home |
 | v0.19 | 2026-12-18 | Pace tool, Inventory Management tool, more graphics |
+| v0.20 | 2026-12-18 | Pace outlook and hourly bars, trailer-done checklist, handoff and order history |
 
 ## Open items
 

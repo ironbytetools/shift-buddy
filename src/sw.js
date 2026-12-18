@@ -1,4 +1,4 @@
-var VERSION = "0.19";
+var VERSION = "0.20";
 var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",
@@ -8,6 +8,7 @@ var ASSETS = [
   "js/model.js",
   "js/materials.js",
   "js/projections.js",
+  "js/pace.js",
   "js/migrate.js",
   "js/trends.js",
   "js/notes.js",

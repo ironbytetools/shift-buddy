@@ -184,10 +184,13 @@
         <button class="btn btn-danger m-wide" id="discard"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-folder"/></svg>Discard shift (kept in archive)</button>
         </div>
         <div class="card m-form">
-          <h2 class="form-title">Shift goal</h2>
+          <h2 class="form-title">Shift goal and length</h2>
           <p class="field-help">Pallets you aim to load in a shift. Home shows your progress against it.</p>
-          <div class="field-group"><label class="field-label" for="s-goal">Pallets per shift</label><input class="input m-input" type="number" id="s-goal" min="1" inputmode="numeric"></div>
-          <div class="form-actions"><button class="btn btn-primary m-action" id="goal-save">Save goal</button></div>
+          <div class="m-form-grid">
+            <div class="field-group"><label class="field-label" for="s-goal">Pallets per shift</label><input class="input m-input" type="number" id="s-goal" min="1" inputmode="numeric"></div>
+            <div class="field-group"><label class="field-label" for="s-hours">Shift length (hours)</label><input class="input m-input" type="number" id="s-hours" min="1" max="24" inputmode="numeric"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary m-action" id="goal-save">Save</button></div>
         </div>
       </div>
     </section>
@@ -347,6 +350,19 @@
   </form>
 </dialog>
 
+<dialog class="dlg dlg-sm m-dialog" id="dlg-depart" aria-labelledby="dp-t">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="dp-t"></h2></div>
+    <div class="dialog-body">
+      <p class="m-muted">Before the trailer leaves:</p>
+      <label class="check m-check m-dep"><input type="checkbox" data-dep="paper"><span>Paperwork is in the trailer</span></label>
+      <label class="check m-check m-dep"><input type="checkbox" data-dep="dock"><span>Dock disconnected</span></label>
+      <label class="check m-check m-dep"><input type="checkbox" data-dep="lock"><span>Trailer unlocked</span></label>
+    </div>
+    <div class="dialog-foot"><button class="btn m-action" value="cancel" id="dp-skip">Skip</button><button class="btn btn-primary m-action grow" value="ok" id="dp-ok">Done</button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg dlg-sm m-dialog" id="dlg-confirm" aria-labelledby="cf-t">
   <form method="dialog">
     <div class="dialog-head"><h2 id="cf-t"></h2></div>
@@ -363,6 +379,7 @@
 <script src="js/model.js"></script>
 <script src="js/materials.js"></script>
 <script src="js/projections.js"></script>
+<script src="js/pace.js"></script>
 <script src="js/migrate.js"></script>
 <script src="js/trends.js"></script>
 <script src="js/notes.js"></script>
