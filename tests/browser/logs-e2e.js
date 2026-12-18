@@ -1,0 +1,130 @@
+const { chromium } = require('playwright-core');
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
+const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const out = [];
+const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
+(async () => {
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+  const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage(); await skipNext(p);
+  let lotN = 700; await p.addLocatorHandler(p.locator('#dlg-edit[open][data-mode=needlot]'), async () => { await p.fill('#ov-i', String(lotN++)); await p.click('#ov-s'); });
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.clock.install();
+  await p.goto(BASE);
+  await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  await ctx.setOffline(true);
+
+  await go(p, 'setup');
+  await p.fill('#s-lsz', '2'); await p.click('#apply'); await p.waitForTimeout(200);
+  await go(p, 'count');
+  for (let i = 0; i < 17; i++) { await p.tap('#add1'); await p.waitForTimeout(60); }
+  await p.waitForTimeout(300);
+  const groups = await p.$$eval('#cmap .m-mini i:not(.empty)', c => { const m = {}; c.forEach((x, i) => { const lot = Math.floor(i / 2); m[lot] = m[lot] || new Set(); m[lot].add(x.className); }); return Object.values(m).map(s => [...s].join(',')); });
+  const uniq = new Set(groups);
+  ok('nine lots on one trailer: each lot one color, no two lots share a color (8 colors, 9th repeats only the furthest)', groups.length === 9 && groups.every(g => !g.includes(',')) && uniq.size === 8 && groups[0] !== groups[1] && groups[7] !== groups[8], groups.join(' '));
+  await p.screenshot({ path: SHOTS + '/l1-colors.png' });
+  await go(p, 'setup');
+  await p.fill('#s-lsz', '32'); await p.click('#apply'); await p.waitForTimeout(200);
+
+  await go(p, 'home');
+  ok('Home shows End shift while a shift runs', await p.isVisible('#home-end'));
+  ok('Downtime, Equipment check and Rejects tiles on Home', await p.isVisible('[data-app=down]') && await p.isVisible('[data-app=equip]') && await p.isVisible('[data-app=reject]'));
+  await go(p, 'down');
+  ok('Downtime offers one-tap reasons', (await p.locator('[data-dn]').count()) === 6);
+  await p.click('[data-dn="Machine down"]'); await p.waitForTimeout(300);
+  ok('tapping a reason starts the clock', await p.isVisible('#dn-open') && (await p.textContent('#dn-open')).includes('Machine down') && await p.isVisible('#dn-stop'));
+  await p.clock.fastForward('10:00'); await p.waitForTimeout(300);
+  await p.click('#dn-stop'); await p.waitForTimeout(300);
+  ok('Back to work ends it: 10 min logged by reason', (await p.textContent('#dn-sum')).includes('10 min') && (await p.textContent('#dn-sum')).includes('Machine down') && (await p.locator('#dn-sum .m-hbar').count()) === 1);
+  await p.click('[data-dn="Break"]'); await p.waitForTimeout(300);
+  await go(p, 'home');
+  ok('Home shows the downtime banner and tile', (await p.textContent('#home-down')).includes('Break') && (await p.textContent('#tool-down-s')).includes('Break'));
+  await p.clock.fastForward('05:00');
+  await go(p, 'count'); await p.tap('#add1'); await p.waitForTimeout(300);
+  ok('counting a pallet ends downtime', (await p.textContent('#toasts')).includes('Back to work') );
+  await go(p, 'down');
+  ok('two stops, 15 min total', (await p.textContent('#dn-sum')).includes('15 min') && (await p.locator('#dn-sum .m-dn-cols').count()) === 2 && !(await p.isVisible('#dn-open')));
+  await p.screenshot({ path: SHOTS + '/l2-downtime.png' });
+  await go(p, 'pace');
+  ok('Pace shows downtime and the working rate', (await p.textContent('#pace-outlook')).includes('Downtime') && (await p.textContent('#pace-outlook')).includes('Working rate'));
+
+  await go(p, 'equip');
+  await p.fill('#eq-unit', 'FL-3');
+  await p.click('#eq-all'); await p.waitForTimeout(100);
+  await p.click('[data-eq=tires][data-v="0"]'); await p.waitForTimeout(100);
+  ok('All OK then one Problem: 10 of 10 marked', (await p.textContent('#eq-save')).includes('10 of 10') && (await p.getAttribute('[data-eq=tires][data-v="0"]', 'aria-pressed')) === 'true');
+  await p.fill('#eq-note', 'Left front low'); await p.click('#eq-save'); await p.waitForTimeout(300);
+  ok('saved check shows in history with 1 problem', (await p.textContent('#eq-hist')).includes('1 problem') && (await p.textContent('#eq-hist')).includes('FL-3'));
+  ok('unit is remembered for the next check', (await p.inputValue('#eq-unit')) === 'FL-3');
+  await p.click('#eq-all'); await p.click('#eq-save'); await p.waitForTimeout(300);
+  ok('a clean check shows Pass', (await p.textContent('#eq-hist')).includes('Pass'));
+  await p.click('#eq-hist [data-eqh] >> nth=1'); await p.waitForTimeout(150);
+  ok('history row opens to the items and note', (await p.textContent('#eq-hist')).includes('Left front low') && (await p.textContent('#eq-hist')).includes('Tires'));
+  await p.screenshot({ path: SHOTS + '/l3-equip.png' });
+
+  await go(p, 'home');
+  const tpBefore = await p.textContent('#tp');
+  await go(p, 'reject');
+  ok('reject form defaults to the current lot', (await p.inputValue('#rj-lot')) !== '');
+  await p.fill('#rj-st', '14'); await p.selectOption('#rj-rs', 'Damaged'); await p.fill('#rj-held', 'Bay 3');
+  await p.click('#rj-save'); await p.waitForTimeout(300);
+  ok('reject shows as Open', (await p.textContent('#rj-open')).includes('#14') && (await p.textContent('#rj-open')).includes('Damaged') && (await p.textContent('#rj-open')).includes('Bay 3'));
+  ok('held-where is remembered', (await p.inputValue('#rj-held')) === 'Bay 3');
+  await go(p, 'home');
+  ok('a reject never changes the counts', (await p.textContent('#tp')) === tpBefore && (await p.textContent('#tool-reject-s')) === '1 open');
+  await go(p, 'reject');
+  await p.click('[data-rj]'); await p.waitForTimeout(300);
+  ok('Resolve moves it out of Open', (await p.textContent('#rj-open')).includes('No open rejects') && (await p.textContent('#rj-toggle')).includes('Resolved (1)'));
+  await p.click('#rj-toggle'); await p.waitForTimeout(150);
+  await p.screenshot({ path: SHOTS + '/l4-reject.png' });
+
+  await p.reload(); await p.waitForTimeout(900);
+  await go(p, 'down');
+  ok('offline reload keeps downtime', (await p.textContent('#dn-sum')).includes('15 min'));
+  await go(p, 'equip');
+  ok('offline reload keeps equipment checks', (await p.locator('#eq-hist [data-eqh]').count()) === 2);
+  await go(p, 'home');
+  ok('offline reload keeps rejects (resolved)', (await p.textContent('#tool-reject-s')) === 'None open');
+
+  await p.click('#home-end'); await p.waitForTimeout(200);
+  ok('End shift on Home asks to confirm', await p.isVisible('#dlg-confirm[open]') && (await p.textContent('#cf-t')) === 'End shift?');
+  await p.click('#cf-ok'); await p.waitForTimeout(600);
+  if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
+  await go(p, 'home');
+  ok('after ending, Home offers Start shift and hides End shift', (await p.textContent('#home-start-t')) === 'Start shift' && !(await p.isVisible('#home-end')));
+  await go(p, 'log');
+  await p.click('[data-lm=past]'); await p.waitForTimeout(200);
+  await p.click('[data-sh] >> nth=0'); await p.waitForTimeout(200);
+  await p.click('[data-arch]'); await p.waitForTimeout(200); await p.click('#cf-ok'); await p.waitForTimeout(400);
+  await p.click('#toggle-arch'); await p.waitForTimeout(200);
+  await p.click('#archlist [data-sh]'); await p.waitForTimeout(200);
+  ok('archived shift offers Restore and Delete', await p.isVisible('[data-restore]') && await p.isVisible('[data-del]'));
+  await p.click('[data-del]'); await p.waitForTimeout(200);
+  ok('Delete asks to type DELETE', (await p.textContent('#cf-b')).includes('Type DELETE'));
+  await p.fill('#cf-type', 'nope'); await p.click('#cf-ok'); await p.waitForTimeout(300);
+  ok('wrong word: nothing deleted', (await p.locator('#archlist [data-sh]').count()) === 1);
+  await p.click('[data-del]'); await p.waitForTimeout(200);
+  await p.fill('#cf-type', 'delete'); await p.click('#cf-ok'); await p.waitForTimeout(400);
+  ok('typed DELETE removes it', (await p.locator('#archlist [data-sh]').count()) === 0);
+  await p.reload(); await p.waitForTimeout(900);
+  const st = await p.evaluate(() => new Promise(r => { const q = indexedDB.open('warehouse-shift-hub'); q.onsuccess = () => { const db = q.result; const t = db.transaction(['shifts', 'meta']); const a = t.objectStore('shifts').getAll(); const m = t.objectStore('meta').get('deletedShifts'); t.oncomplete = () => r({ n: a.result.length, tomb: m.result && m.result.value.length }); }; }));
+  ok('after reload: shift gone, one tombstone kept for imports', st.n === 0 && st.tomb === 1, JSON.stringify(st));
+  for (const vp of [{ width: 375, height: 667 }, { width: 393, height: 852 }, { width: 430, height: 932 }]) {
+    await p.setViewportSize(vp);
+    const bad = [];
+    for (const a of ['count', 'lots', 'check', 'pace', 'log', 'down', 'stock', 'notes', 'equip', 'reject', 'trends', 'setup', 'settings']) {
+      await go(p, a);
+      const r = await p.evaluate(() => { const d = document.getElementById('dock'), s = document.querySelector('.m-strip'), h = window.innerHeight; const db = d.hidden ? null : d.getBoundingClientRect(); const sb = s && !s.hidden && s.offsetParent ? s.getBoundingClientRect() : null; return { h, dock: db && db.bottom, dockTop: db && db.top, strip: sb && sb.bottom }; });
+      if (r.dock == null || r.dock > r.h + 0.5 || r.dockTop < 0 || (r.strip != null && r.strip > r.h + 0.5)) bad.push(a + ':' + JSON.stringify(r));
+    }
+    ok('dock and status strip fully on screen on every tool at ' + vp.width + 'x' + vp.height, bad.length === 0, bad.join(' '));
+  }
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  console.log(out.join('\n'));
+  await b.close();
+})().catch(e => { console.log(out.join('\n')); console.log('CRASH', e); process.exit(1); });

@@ -103,7 +103,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   let backupPath = null;
   if (dl) { backupPath = SHOTS + '/backup.json'; await dl.saveAs(backupPath); }
   const bk = backupPath ? JSON.parse(fs.readFileSync(backupPath, 'utf8')) : null;
-  ok('offline backup downloads one JSON with all shifts incl. archived', bk && bk.format === 'warehouse-shift-hub-backup' && bk.shifts.length === 2 && bk.schemaVersion === 4, bk ? bk.shifts.length : 'no download');
+  ok('offline backup downloads one JSON with all shifts incl. archived', bk && bk.format === 'warehouse-shift-hub-backup' && bk.shifts.length === 2 && bk.schemaVersion === 5 && Array.isArray(bk.logs), bk ? bk.shifts.length : 'no download');
   await p.waitForTimeout(300);
   ok('backup recorded', (await p.textContent('#backup-status')).includes('Last backup'));
   await p.setInputFiles('#import-file', ROOT + '/tests/fixtures/prototype-localstorage.json');

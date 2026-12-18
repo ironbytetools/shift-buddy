@@ -1,7 +1,7 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
   var MAT = root.WSHMaterials || (typeof require !== "undefined" ? require("./materials.js") : null);
-  var SCHEMA = 4;
+  var SCHEMA = 5;
   var FORMAT = "warehouse-shift-hub-backup";
   var PROTO_FORMAT = "flaker-tracker-export";
   var PROTO_LIVE = "flaker-tracker-v1";
@@ -156,6 +156,11 @@
       b.inventories = Array.isArray(b.inventories) ? b.inventories : [];
       b.schemaVersion = 4;
       return b;
+    },
+    4: function (b) {
+      b.logs = Array.isArray(b.logs) ? b.logs : [];
+      b.schemaVersion = 5;
+      return b;
     }
   };
 
@@ -167,6 +172,19 @@
       counts: r.counts.filter(isObj).map(function (c) { return { materialId: String(c.materialId || ""), name: String(c.name || ""), unit: String(c.unit || ""), min: nn(c.min), place: String(c.place || "warehouse"), warehouse: nn(c.warehouse), machine: nn(c.machine) }; }),
       updatedAt: num(r.updatedAt, num(r.at, 0))
     };
+    if (r.conflictOf) o.conflictOf = String(r.conflictOf);
+    if (r.importedAt) o.importedAt = num(r.importedAt, 0);
+    return o;
+  }
+
+  var LOG_KINDS = ["down", "equip", "reject"];
+  function normLog(r) {
+    if (!isObj(r) || !r.id || LOG_KINDS.indexOf(r.kind) < 0) return null;
+    var str = function (x) { return x == null ? "" : String(x); };
+    var o = { id: String(r.id), kind: r.kind, at: num(r.at, 0), note: str(r.note), updatedAt: num(r.updatedAt, num(r.at, 0)), revs: Array.isArray(r.revs) ? r.revs.map(String) : [] };
+    if (r.kind === "down") { o.reason = str(r.reason) || "Other"; o.start = num(r.start, o.at); o.end = r.end == null ? null : num(r.end, null); }
+    if (r.kind === "equip") { o.unit = str(r.unit); o.items = (Array.isArray(r.items) ? r.items : []).filter(isObj).map(function (i) { return { id: str(i.id), label: str(i.label), ok: i.ok === true ? true : i.ok === false ? false : null }; }); }
+    if (r.kind === "reject") { o.lot = str(r.lot); o.sticker = str(r.sticker); o.reason = str(r.reason) || "Other"; o.held = str(r.held); o.status = r.status === "resolved" ? "resolved" : "open"; o.resolvedAt = r.resolvedAt == null ? null : num(r.resolvedAt, null); }
     if (r.conflictOf) o.conflictOf = String(r.conflictOf);
     if (r.importedAt) o.importedAt = num(r.importedAt, 0);
     return o;
@@ -198,6 +216,7 @@
         notes: Array.isArray(b.notes) ? b.notes.filter(function (n) { return isObj(n) && n.id; }) : [],
         materials: (Array.isArray(b.materials) ? b.materials : []).map(MAT.norm).filter(Boolean),
         inventories: (Array.isArray(b.inventories) ? b.inventories : []).map(normInventory).filter(Boolean),
+        logs: (Array.isArray(b.logs) ? b.logs : []).map(normLog).filter(Boolean),
         meta: isObj(b.meta) ? b.meta : {},
         schemaVersion: SCHEMA
       };
@@ -214,6 +233,7 @@
       notes: [],
       materials: [],
       inventories: [],
+      logs: [],
       schemaVersion: 0
     };
   }
@@ -260,6 +280,19 @@
     return { add: add, same: same, conflicts: conflicts, older: older };
   }
 
+  function tombstones(local, incomingMeta) {
+    var out = (local || []).slice();
+    var inc = incomingMeta && Array.isArray(incomingMeta.deletedShifts) ? incomingMeta.deletedShifts : [];
+    inc.forEach(function (id) { if (typeof id === "string" && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+
+  function dropDeleted(list, ids) {
+    var kept = [], dropped = 0;
+    list.forEach(function (r) { if (ids.indexOf(r.id) >= 0 || (r.conflictOf && ids.indexOf(r.conflictOf) >= 0)) dropped++; else kept.push(r); });
+    return { kept: kept, dropped: dropped };
+  }
+
   function liveRecord(L, now, source) {
     var last = [L.tStart, L.shiftStart].concat(L.log.map(function (t) { return t.end; })).filter(function (x) { return x; });
     var at = last.length ? Math.max.apply(null, last) : now;
@@ -270,7 +303,7 @@
     return r;
   }
 
-  function buildBackup(meta, live, shifts, notes, now, appVersion, materials, inventories) {
+  function buildBackup(meta, live, shifts, notes, now, appVersion, materials, inventories, logs) {
     return {
       format: FORMAT,
       schemaVersion: SCHEMA,
@@ -281,14 +314,15 @@
       shifts: shifts,
       notes: notes,
       materials: materials || [],
-      inventories: inventories || []
+      inventories: inventories || [],
+      logs: logs || []
     };
   }
 
   var X = {
     SCHEMA: SCHEMA, FORMAT: FORMAT, PROTO_FORMAT: PROTO_FORMAT, PROTO_LIVE: PROTO_LIVE, PROTO_SHIFTS: PROTO_SHIFTS,
     MIGRATIONS: MIGRATIONS, fromPrototypeLive: fromPrototypeLive, fromPrototypeShift: fromPrototypeShift,
-    normLive: normLive, normShift: normShift, normInventory: normInventory, readIncoming: readIncoming, planMerge: planMerge,
+    normLive: normLive, normShift: normShift, normInventory: normInventory, normLog: normLog, readIncoming: readIncoming, planMerge: planMerge, tombstones: tombstones, dropDeleted: dropDeleted,
     liveRecord: liveRecord, buildBackup: buildBackup, canon: canon, hash: hash, contentKey: contentKey
   };
   root.WSHMigrate = X;

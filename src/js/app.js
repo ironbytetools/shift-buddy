@@ -1,11 +1,11 @@
 (function () {
-  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, PC = window.WSHPace, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
+  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, PC = window.WSHPace, LG = window.WSHLogs, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null, openTr = null;
   var trRange = "30", charts = {};
-  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, inventories = [], startFlow = false, lastInv = null;
+  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, inventories = [], logs = [], startFlow = false, lastInv = null;
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
@@ -66,18 +66,37 @@
   }
 
   var LOT_COLORS = 8;
-  function lotClass(lot, lots) {
-    var i = (lots || []).indexOf(lot);
-    if (i < 0) { i = 0; for (var k = 0; k < String(lot).length; k++) i = (i * 31 + String(lot).charCodeAt(k)) >>> 0; }
-    return "m-lc-" + (i % LOT_COLORS);
+  function lotOrder(trs, lots) {
+    var o = [];
+    function a(l) { if (o.indexOf(l) < 0) o.push(l); }
+    (trs || []).forEach(function (t) { (t && t.segs || []).forEach(function (x) { a(x.lot); }); });
+    (lots || []).forEach(a);
+    return o;
+  }
+
+  function liveOrder(extra) { return lotOrder(L.log.concat([{ segs: L.segs }], extra || []), L.lots); }
+
+  function lotColors(segs, order) {
+    var map = {}, used = [];
+    segs.forEach(function (x) {
+      if (map[x.lot] != null) return;
+      var i = (order || []).indexOf(x.lot);
+      if (i < 0) { i = 0; for (var k = 0; k < String(x.lot).length; k++) i = (i * 31 + String(x.lot).charCodeAt(k)) >>> 0; }
+      var c = i % LOT_COLORS, n = 0;
+      while (used.indexOf(c) >= 0 && n < LOT_COLORS) { c = (c + 1) % LOT_COLORS; n++; }
+      map[x.lot] = c; used.push(c);
+    });
+    return map;
   }
 
   function miniMap(segs, tsz, lots, live) {
+    var cmap = lotColors(segs, lots);
+    function lotClass(l) { return "m-lc-" + cmap[l]; }
     var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return lotText(x.lot) + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
     var nextSet = false;
-    rows.forEach(function (r) { r.forEach(function (c) { if (c) { h += '<i class="' + lotClass(c.lot, lots) + '">' + (c.num != null ? c.num : "") + "</i>"; return; } var nx = live && !nextSet; if (nx) nextSet = true; h += '<i class="empty' + (nx ? " next" : "") + '"></i>'; }); });
+    rows.forEach(function (r) { r.forEach(function (c) { if (c) { h += '<i class="' + lotClass(c.lot) + '">' + (c.num != null ? c.num : "") + "</i>"; return; } var nx = live && !nextSet; if (nx) nextSet = true; h += '<i class="empty' + (nx ? " next" : "") + '"></i>'; }); });
     h += '</div><div class="m-mini-ends"><span>' + icon("i-caret-left", "sm") + "Front</span><span>Back" + icon("i-caret-right", "sm") + "</span></div>";
-    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot, lots) + '">' + esc(lotText(x.lot)) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
+    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot) + '">' + esc(lotText(x.lot)) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
     return h;
   }
 
@@ -133,12 +152,13 @@
       var lp0 = (sh.lots || []).filter(function (l) { return (sh.lotUsed || {})[l] > 0; }).map(function (l) { return esc(l) + " (" + sh.lotUsed[l] + ")"; });
       h += '<dl class="kv m-kvp"><dt>Time</dt><dd class="m-mono">' + clock(sh.startedAt || sh.endedAt) + " – " + clock(sh.endedAt) + "</dd><dt>Trailers</dt><dd class=\"m-mono\">" + sh.trailers.length + "</dd><dt>Pallets</dt><dd class=\"m-mono\">" + sh.pallets + "</dd><dt>Avg trailer</dt><dd class=\"m-mono\">" + M.fmt(sh.avgMs) + "</dd><dt>Checklist</dt><dd>pre " + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  post " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</dd>" + (lp0.length ? "<dt>Lots run</dt><dd>" + lp0.join(", ") + "</dd>" : "") + "</dl>";
       h += '<p class="field-help m-hint">Tap a trailer to see how it was loaded or to edit it.</p><div class="m-table">' + TR_HEAD;
-      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried }, sh.id + "|open", "unfinished", sh.tsz, false, false, sh.lots);
-      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, "done", sh.tsz, true, false, sh.lots);
+      var shOrd = lotOrder(sh.trailers.concat(sh.open ? [sh.open] : []), sh.lots);
+      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried }, sh.id + "|open", "unfinished", sh.tsz, false, false, shOrd);
+      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, "done", sh.tsz, true, false, shOrd);
       h += "</div>";
       if ((sh.removed || []).length) h += '<p class="field-help m-hint">Removed trailers (not counted)</p><div class="m-table">' + removedRows(sh.removed, sh.id) + "</div>";
       h += '<div class="m-btnrow"><button class="btn m-action" data-ex="' + esc(sh.id) + '">' + icon("i-download-simple") + "Export CSV</button>";
-      if (sh.archivedAt) h += '<button class="btn m-action" data-restore="' + esc(sh.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button>";
+      if (sh.archivedAt) h += '<button class="btn m-action" data-restore="' + esc(sh.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button>" + '<button class="btn btn-danger m-action" data-del="' + esc(sh.id) + '">' + icon("i-trash") + "Delete</button>";
       else h += '<button class="btn btn-danger m-action" data-arch="' + esc(sh.id) + '">' + icon("i-folder") + "Archive</button>";
       h += "</div></div>";
     }
@@ -169,7 +189,7 @@
       $("addsub").textContent = "PALLET #" + (L.used + 1);
     }
     $("togo").textContent = (L.tsz - L.cnt) + " to go";
-    $("cmap").innerHTML = L.segs.length ? miniMap(L.segs, L.tsz, L.lots, true) : miniMap([], L.tsz, L.lots, true).replace('<div class="m-legend"></div>', '<div class="m-legend"><span class="m-muted">Tap +1 to start trailer ' + L.trailer + "</span></div>");
+    $("cmap").innerHTML = L.segs.length ? miniMap(L.segs, L.tsz, liveOrder(), true) : miniMap([], L.tsz, liveOrder(), true).replace('<div class="m-legend"></div>', '<div class="m-legend"><span class="m-muted">Tap +1 to start trailer ' + L.trailer + "</span></div>");
     $("last").textContent = M.fmt(st.last);
     $("avg").textContent = M.fmt(st.avg);
     $("pph").textContent = st.pph && st.sd >= 60000 ? Math.round(st.pph) : "–";
@@ -180,8 +200,8 @@
     $("g-pal").textContent = M.shiftPallets(L);
     $("g-avg").textContent = M.fmt(st.avg);
     var h = "";
-    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs, total: L.cnt, carried: Math.min(L.carried || 0, L.cnt) }, "live|open", "loading", L.tsz, false, false, L.lots);
-    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, "done", L.tsz, true, true, L.lots);
+    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs, total: L.cnt, carried: Math.min(L.carried || 0, L.cnt) }, "live|open", "loading", L.tsz, false, false, liveOrder());
+    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, "done", L.tsz, true, true, liveOrder());
     h = h ? TR_HEAD + h : '<div class="m-empty">No trailers yet</div>';
     $("loglist").innerHTML = h;
     var rmn = (L.removed || []).length;
@@ -195,7 +215,7 @@
     var live = sortedShifts(false), arch = sortedShifts(true);
     $("exall").disabled = !live.length;
     var ph = "";
-    if (!live.length) ph = '<div class="card m-empty">No saved shifts yet. Use End shift on the Setup tab to save one.</div>';
+    if (!live.length) ph = '<div class="card m-empty">No saved shifts yet. Use End shift on Home to save one.</div>';
     live.forEach(function (sh) { ph += shiftCard(sh); });
     $("pastlist").innerHTML = ph;
     $("toggle-arch").hidden = !arch.length;
@@ -237,6 +257,10 @@
     if (tool === "trends") renderTrends();
     if (tool === "pace") renderPace();
     if (tool === "stock") renderStock();
+    if (tool === "down") renderDown();
+    if (tool === "equip") renderEquip();
+    if (tool === "reject") renderReject();
+    renderLogTiles();
     if (tool === "notes" && noteMode === "list") renderNotes();
     tick();
   }
@@ -395,7 +419,11 @@
     $("tr-lots").innerHTML = '<dl class="kv m-kvp"><dt>Lots run</dt><dd>' + t.lots.lotRuns + "</dd><dt>Different lot numbers</dt><dd>" + t.lots.distinct + "</dd><dt>Lots per shift</dt><dd>" + (t.lots.lotRuns / t.count).toFixed(1) + "</dd></dl>";
   }
 
-  function tick() { $("el").textContent = L.tStart ? M.fmt(now() - L.tStart) : "0:00"; }
+  function tick() {
+    $("el").textContent = L.tStart ? M.fmt(now() - L.tStart) : "0:00";
+    var od = LG.openDown(logs);
+    if (od && tool === "down" && $("dn-el")) $("dn-el").textContent = M.fmt(now() - od.start);
+  }
 
   function daysSince(ms) { return ms ? (now() - ms) / 86400000 : Infinity; }
 
@@ -437,7 +465,7 @@
 
   function setTool(t) {
     tool = t;
-    ["home", "counter", "pace", "stock", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    ["home", "counter", "pace", "stock", "down", "equip", "reject", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
     if (t === "settings") { refreshStorage(); chartEdit = false; renderSetChart(); }
     render();
     renderChrome();
@@ -470,6 +498,7 @@
     if (a === "inv") { goHome("main"); openInv(); return; }
     if (a === "pace") { setTool("pace"); $("tool-pace").scrollTop = 0; return; }
     if (a === "stock") { setTool("stock"); $("tool-stock").scrollTop = 0; return; }
+    if (a === "down" || a === "equip" || a === "reject") { setTool(a); $("tool-" + a).scrollTop = 0; return; }
     if (a === "proj") { pjOpen = "f0"; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
     if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
@@ -755,7 +784,9 @@
       o += "<dt>Goal reached</dt><dd>" + (tg.met ? '<span class="badge success">' + icon("i-check-circle", "sm") + "Goal met</span>" : tg.unknown ? '<span class="m-muted">Need a few more minutes</span>' : tg.byEnd ? '<span class="badge success">' + icon("i-clock", "sm") + "About " + clock(tg.at) + "</span>" : '<span class="badge warning">' + icon("i-warning", "sm") + "Not by shift end: need " + Math.ceil(tg.needRate) + "/hr</span>") + "</dd>";
       o += "<dt>This trailer</dt><dd>" + (tv ? '<span class="badge ' + (tv.diff <= 0 ? "success" : "warning") + '">' + icon(tv.diff <= 0 ? "i-check-circle" : "i-warning", "sm") + (Math.abs(tv.diff) < 30000 ? "On your average" : (tv.diff <= 0 ? "Ahead by " : "Behind by ") + M.fmt(Math.abs(tv.diff))) + "</span>" : '<span class="m-muted">After your first full trailer</span>') + "</dd>";
       o += "<dt>Pallets/hr</dt><dd class=\"m-mono\">" + (pe.perHour == null ? "–" : Math.round(pe.perHour) + " overall") + "</dd></dl>";
-      o += '<p class="field-help">Projections use your overall rate since the shift started, breaks included.</p>';
+      var dsh = downShift(t), wk = PC.start(L) ? t - PC.start(L) - dsh.total : 0;
+      if (dsh.total > 0) o += '<dl class="kv m-kvp"><dt>Downtime</dt><dd><span>' + fmtMin(dsh.total) + (dsh.byReason[0] ? " · most " + esc(dsh.byReason[0].reason) : "") + "</span></dd><dt>Working rate</dt><dd class=\"m-mono\">" + (wk >= 300000 ? Math.round(M.shiftPallets(L) / (wk / 3600000)) + " /hr" : "–") + "</dd></dl>";
+      o += '<p class="field-help">Projections use your overall rate since the shift started, breaks included.' + (dsh.total > 0 ? " Working rate leaves out logged downtime." : "") + "</p>";
     }
     o += "</div>";
     h += o;
@@ -766,10 +797,10 @@
     }
     var lb = loadBars(L.log, 0);
     h += '<div class="card" id="pace-load"><h2 class="form-title">Load time per trailer</h2>' + (lb || '<p class="m-muted">' + icon("i-info", "sm") + " Finish a full trailer to see load times.</p>") + "</div>";
-    var fc = PJ.forecast(L, PJ.AHEAD, now());
+    var fc = PJ.forecast(L, PJ.AHEAD, now()), fOrd = liveOrder(fc);
     h += '<div class="card" id="pace-next"><h2 class="form-title">Next ' + fc.length + " trailers</h2>";
     fc.forEach(function (f) {
-      h += '<div class="m-pace-tr"><h3 class="m-pace-trh">Trailer ' + f.trailer + (f.current ? ' <span class="badge accent">' + icon("i-clock", "sm") + "Loading " + f.loaded + "/" + L.tsz + "</span>" : "") + "</h3>" + miniMap(f.segs, L.tsz, L.lots) + "</div>";
+      h += '<div class="m-pace-tr"><h3 class="m-pace-trh">Trailer ' + f.trailer + (f.current ? ' <span class="badge accent">' + icon("i-clock", "sm") + "Loading " + f.loaded + "/" + L.tsz + "</span>" : "") + "</h3>" + miniMap(f.segs, L.tsz, fOrd) + "</div>";
     });
     h += "</div>";
     $("pace-body").innerHTML = h;
@@ -822,10 +853,14 @@
     if (shiftRunning()) {
       h = '<dl class="kv m-kvp"><dt>Status</dt><dd><span class="badge success">' + icon("i-clock", "sm") + "Shift in progress</span></dd>" + (L.shiftStart ? '<dt>Started</dt><dd class="m-mono">' + clock(L.shiftStart) + "</dd>" : "") + '<dt>Trailers done</dt><dd class="m-mono">' + L.log.length + "</dd><dt>Loading</dt><dd><span>Trailer " + L.trailer + " · " + L.cnt + "/" + L.tsz + " · lot " + esc(L.needLot ? "needed" : L.lotLabel) + "</span></dd></dl>";
       $("home-start-t").textContent = "Continue shift";
+      $("home-end").hidden = false;
     } else {
       h = '<dl class="kv m-kvp"><dt>Status</dt><dd><span class="badge">' + icon("i-info", "sm") + "No shift in progress</span></dd>" + (last ? "<dt>Last shift</dt><dd>" + dayLabel(last.endedAt) + '</dd><dt>Pallets</dt><dd class="m-mono">' + last.pallets + '</dd><dt>Trailers</dt><dd class="m-mono">' + last.trailers.length + "</dd>" : "<dt>Last shift</dt><dd>None saved yet</dd>") + "</dl>";
       $("home-start-t").textContent = "Start shift";
+      $("home-end").hidden = true;
     }
+    var odh = LG.openDown(logs);
+    if (odh) h = '<div class="banner warning" id="home-down">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Down: ' + esc(odh.reason) + '</div><div class="b-text">Since ' + clock(odh.start) + ". Open Downtime or count a pallet to end it.</div></div></div>" + h;
     $("home-status").innerHTML = h;
     var gv = shiftRunning() ? tot : last ? last.pallets : null;
     $("home-gauge").hidden = gv == null;
@@ -1045,7 +1080,10 @@
     push();
     var hadNext = !!L.nextTrailer;
     var r = M.add(L, n, now());
-    save(); render();
+    save();
+    var od = LG.openDown(logs);
+    if (od) { var ended = LG.endDown(od, now()); putLog(ended); toast("Back to work. " + od.reason + ": " + fmtMin(ended.end - ended.start), "info"); }
+    render();
     buzz(r.needLot ? [60, 80, 60] : r.done ? [40, 60, 40] : 12);
     if (afterFinish(r, hadNext)) { if (r.done) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur), "success"); return; }
     if (r.done && r.rolled) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur) + "  ·  Lot " + L.lotLabel, "success");
@@ -1119,7 +1157,7 @@
   function backupNow() {
     return db.exportAll().then(function (d) {
       var t = now();
-      var b = X.buildBackup(d.meta, d.live, d.shifts, d.notes, t, window.APP_VERSION, d.materials, d.inventories);
+      var b = X.buildBackup(d.meta, d.live, d.shifts, d.notes, t, window.APP_VERSION, d.materials, d.inventories, d.logs);
       var name = "shift-buddy-backup-" + M.ymd(t) + ".json";
       return download(name, JSON.stringify(b, null, 1), "application/json").then(function (ok) {
         if (!ok) return;
@@ -1147,10 +1185,13 @@
     }
     var incoming = inc.shifts.slice();
     if (liveRec) incoming.push(liveRec);
+    var tomb = X.tombstones(meta.deletedShifts, inc.meta), dd = X.dropDeleted(incoming, tomb), newTomb = tomb.length > (meta.deletedShifts || []).length;
+    incoming = dd.kept;
     var plan = X.planMerge(shifts, incoming, t);
     var nplan = X.planMerge(notes, inc.notes.map(N.normNote).filter(Boolean), t, ["readAt"]);
     var mplan = X.planMerge(materials, inc.materials || [], t, ["order"]);
     var iplan = X.planMerge(inventories, inc.inventories || [], t);
+    var lplan = X.planMerge(logs, inc.logs || [], t);
     var inChart = !PJ.normChart(meta.weightChart) && inc.meta ? PJ.normChart(inc.meta.weightChart) : null;
     var haveNames = materials.filter(function (m) { return !m.archivedAt; }).map(function (m) { return m.name.toLowerCase(); });
     mplan.add = mplan.add.filter(function (m) { return m.archivedAt || haveNames.indexOf(m.name.toLowerCase()) < 0; });
@@ -1161,16 +1202,18 @@
       (mplan.add.length ? "<li>" + icon("i-database", "sm") + mplan.add.length + " material" + (mplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (inChart ? "<li>" + icon("i-graph", "sm") + "Weight chart (you have none set)</li>" : "") +
       (iplan.add.length ? "<li>" + icon("i-database", "sm") + iplan.add.length + " inventory count" + (iplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
+      (lplan.add.length ? "<li>" + icon("i-file", "sm") + lplan.add.length + " log entr" + (lplan.add.length === 1 ? "y" : "ies") + " (downtime, equipment, rejects) to add</li>" : "") +
+      (dd.dropped ? "<li>" + icon("i-x-circle", "sm") + dd.dropped + " shift" + (dd.dropped === 1 ? "" : "s") + " you deleted, skipped</li>" : "") +
       (plan.conflicts ? "<li>" + icon("i-copy", "sm") + plan.conflicts + " differ from the copy here, added as separate records</li>" : "") +
       (adopt ? "<li>" + icon("i-caret-right", "sm") + "Unfinished shift becomes your current shift (yours is empty)</li>" : "") +
       (liveRec ? "<li>" + icon("i-folder", "sm") + "Unfinished shift saved as a record; your current shift is untouched</li>" : "") +
       "</ul><p>Nothing on this phone is replaced.</p>";
-    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !iplan.add.length && !inChart && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
+    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !iplan.add.length && !lplan.add.length && !inChart && !adopt) { if (newTomb) saveTomb(tomb); toast("Nothing new in that file", "info"); return Promise.resolve(); }
     return confirmBox("Import data", body, "Import", false).then(function (ok) {
       if (!ok) return;
       var snap = { id: "import-" + t, kind: "import-log", at: t, source: sourceName, added: plan.add.map(function (r) { return r.id; }), adoptedLive: !!adopt };
       var seen = (adopt || liveRec) ? seenLive.concat([liveKey]) : seenLive;
-      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: nplan.add, materials: mplan.add, inventories: iplan.add }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
+      return enqueue(function () { return db.applyImport({ shifts: plan.add, notes: nplan.add, materials: mplan.add, inventories: iplan.add, logs: lplan.add }, adopt, t, snap).then(function () { return db.setMeta("importedLive", seen); }); }).then(function () {
         if (saveFailed) { toast("Import failed. Nothing changed.", "danger"); return; }
         meta.importedLive = seen;
         if (adopt) mirror(adopt, t);
@@ -1178,11 +1221,195 @@
         notes = notes.concat(nplan.add);
         materials = materials.concat(mplan.add);
         inventories = inventories.concat(iplan.add);
+        logs = logs.concat(lplan.add);
+        if (newTomb) saveTomb(tomb);
         if (inChart) { meta.weightChart = inChart; enqueue(function () { return db.setMeta("weightChart", inChart); }); }
         if (adopt) { L = adopt; undo = []; }
         render();
         toast("Imported " + plan.add.length + " shifts" + (nplan.add.length ? ", " + nplan.add.length + " notes" : "") + (adopt ? " and your open shift" : ""), "success");
       });
+    });
+  }
+
+  function saveTomb(list) {
+    meta.deletedShifts = list;
+    var gone = shifts.filter(function (s) { return list.indexOf(s.id) >= 0 || (s.conflictOf && list.indexOf(s.conflictOf) >= 0); });
+    shifts = shifts.filter(function (s) { return gone.indexOf(s) < 0; });
+    enqueue(function () { return gone.reduce(function (p, s) { return p.then(function () { return db.deleteShift(s.id, list); }); }, db.setMeta("deletedShifts", list)); });
+  }
+
+  function deleteShift(id) {
+    var sh = shifts.filter(function (s) { return s.id === id; })[0];
+    if (!sh) return;
+    var body = "<p>This removes the shift of <strong>" + dayLabel(sh.endedAt) + "</strong> (" + sh.pallets + " pallets, " + sh.trailers.length + " trailers) from this phone for good. It cannot be restored.</p><p>Backups made earlier still hold it, but importing them will skip it.</p>" +
+      '<div class="field-group"><label class="field-label" for="cf-type">Type DELETE to confirm</label><input class="input" id="cf-type" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>';
+    confirmBox("Delete this shift?", body, "Delete shift", true).then(function (ok) {
+      if (!ok) return;
+      if (($("cf-type").value || "").trim().toUpperCase() !== "DELETE") { toast("Not deleted. Type DELETE to confirm.", "warning"); return; }
+      var list = (meta.deletedShifts || []).concat([id]);
+      enqueue(function () { return db.deleteShift(id, list); }).then(function () {
+        if (saveFailed) { toast("Could not delete the shift", "danger"); return; }
+        meta.deletedShifts = list;
+        shifts = shifts.filter(function (s) { return s.id !== id; });
+        openShift = null; render(); toast("Shift deleted", "info");
+      });
+    });
+  }
+
+  function fmtMin(ms) { var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + " h " + (m % 60) + " min" : m + " min"; }
+
+  function downShift(t) {
+    var st = shiftRunning() && PC.start(L) ? PC.start(L) : t - 43200000;
+    return LG.downIn(logs, st, t);
+  }
+
+  function putLog(rec, msg) {
+    var i = logs.map(function (x) { return x.id; }).indexOf(rec.id);
+    if (i >= 0) logs[i] = rec; else logs.push(rec);
+    return enqueue(function () { return db.put("logs", rec); }).then(function () {
+      if (saveFailed) { toast("Could not save that entry", "danger"); return false; }
+      if (msg) toast(msg, "success");
+      render();
+      return true;
+    });
+  }
+
+  function renderLogTiles() {
+    var od = LG.openDown(logs), op = logs.filter(function (r) { return r.kind === "reject" && r.status === "open"; }).length;
+    var eq = logs.filter(function (r) { return r.kind === "equip"; }).sort(function (a, b) { return b.at - a.at; })[0];
+    $("tool-down-s").textContent = od ? "Down: " + od.reason : "Why you stopped";
+    $("tool-reject-s").textContent = op ? op + " open" : "None open";
+    $("tool-equip-s").textContent = eq ? "Last " + dayLabel(eq.at) + " " + clock(eq.at) : "Forklift pre-use";
+  }
+
+  function renderDown() {
+    var t = now(), od = LG.openDown(logs), h = "";
+    if (od) {
+      h += '<div class="banner warning" id="dn-open">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Down: ' + esc(od.reason) + '</div><div class="b-text">Since ' + clock(od.start) + ' · <span class="m-mono" id="dn-el">' + M.fmt(t - od.start) + "</span></div></div></div>";
+      h += '<button class="btn btn-primary m-wide m-action" id="dn-stop">' + icon("i-play") + "Back to work</button>";
+      h += '<p class="field-help">Counting a pallet also ends downtime.</p>';
+    } else {
+      h += '<div class="card"><h2 class="form-title">Why are you stopped?</h2><p class="field-help">Tap a reason to start the clock.</p><div class="m-tiles">';
+      LG.DOWN_REASONS.forEach(function (r) { h += '<button class="btn m-tile m-tile-s" data-dn="' + esc(r) + '"><b>' + esc(r) + "</b></button>"; });
+      h += "</div></div>";
+    }
+    var d = downShift(t), title = shiftRunning() ? "This shift" : "Last 12 hours";
+    h += '<div class="card" id="dn-sum"><h2 class="form-title">' + title + "</h2>";
+    if (!d.list.length) h += '<p class="m-muted">' + icon("i-info", "sm") + " No downtime logged.</p>";
+    else {
+      h += '<dl class="kv m-kvp"><dt>Total</dt><dd class="m-mono">' + fmtMin(d.total) + "</dd><dt>Stops</dt><dd class=\"m-mono\">" + d.list.length + "</dd></dl>";
+      var mx = d.byReason[0].ms;
+      h += hbars(d.byReason.map(function (x) { return { label: esc(x.reason), value: x.ms, text: fmtMin(x.ms) }; }), mx);
+      h += '<div class="m-table">';
+      d.list.forEach(function (r) {
+        var dur = (r.end == null ? t : r.end) - r.start;
+        h += '<div class="m-trow m-dn-cols"><span>' + esc(r.reason) + '</span><span class="m-mono">' + clock(r.start) + " – " + (r.end == null ? "now" : clock(r.end)) + '</span><span class="m-c-num">' + fmtMin(dur) + "</span></div>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    $("down-body").innerHTML = h;
+  }
+
+  var eqDraft = { answers: {}, note: "" }, eqOpen = null;
+  function renderEquip() {
+    var h = '<div class="card m-form"><h2 class="form-title">Pre-use check</h2>';
+    h += '<div class="field-group"><label class="field-label" for="eq-unit">Unit</label><input class="input" id="eq-unit" autocomplete="off" value="' + esc(eqDraft.unit != null ? eqDraft.unit : meta.lastUnit || "") + '"></div>';
+    h += '<button class="btn m-wide m-action" id="eq-all">' + icon("i-check-circle") + "Mark all OK</button>";
+    h += '<div class="m-eq-list">';
+    LG.EQUIP_ITEMS.forEach(function (it) {
+      var v = eqDraft.answers[it[0]];
+      h += '<div class="m-eq-row"><span class="m-eq-l">' + esc(it[1]) + '</span><div class="m-seg" role="group" aria-label="' + esc(it[1]) + '">' +
+        '<button class="btn' + (v === true ? " btn-primary" : "") + '" data-eq="' + it[0] + '" data-v="1" aria-pressed="' + (v === true) + '">' + icon("i-check", "sm") + "OK</button>" +
+        '<button class="btn' + (v === false ? " btn-danger-solid" : "") + '" data-eq="' + it[0] + '" data-v="0" aria-pressed="' + (v === false) + '">' + icon("i-x", "sm") + "Problem</button></div></div>";
+    });
+    h += "</div>";
+    h += '<div class="field-group"><label class="field-label" for="eq-note">Note</label><textarea class="textarea" id="eq-note" rows="2">' + esc(eqDraft.note || "") + "</textarea></div>";
+    var n = Object.keys(eqDraft.answers).length;
+    h += '<button class="btn btn-primary m-wide m-action" id="eq-save">' + icon("i-floppy-disk") + "Save check (" + n + " of " + LG.EQUIP_ITEMS.length + ")</button></div>";
+    var hist = logs.filter(function (r) { return r.kind === "equip"; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 30);
+    h += '<div class="card" id="eq-hist"><h2 class="form-title">History</h2>';
+    if (!hist.length) h += '<p class="m-muted">' + icon("i-info", "sm") + " No checks saved yet.</p>";
+    else {
+      h += '<div class="m-table">';
+      hist.forEach(function (r) {
+        var res = LG.equipResult(r), open = eqOpen === r.id;
+        var bd = res.problems.length ? '<span class="badge warning">' + icon("i-warning", "sm") + res.problems.length + " problem" + (res.problems.length === 1 ? "" : "s") + "</span>" : res.skipped.length ? '<span class="badge">' + icon("i-info", "sm") + res.skipped.length + " not checked</span>" : '<span class="badge success">' + icon("i-check-circle", "sm") + "Pass</span>";
+        h += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-eqh-cols m-li-tap" data-eqh="' + esc(r.id) + '" aria-expanded="' + open + '"><span>' + dayLabel(r.at) + " " + clock(r.at) + '</span><span>' + esc(r.unit || "–") + "</span>" + bd + "</button>";
+        if (open) h += '<div class="m-tr-dt"><dl class="kv m-kvp">' + r.items.map(function (i) { return "<dt>" + esc(i.label) + "</dt><dd>" + (i.ok === true ? '<span class="badge success">' + icon("i-check", "sm") + "OK</span>" : i.ok === false ? '<span class="badge warning">' + icon("i-warning", "sm") + "Problem</span>" : '<span class="badge">Not checked</span>') + "</dd>"; }).join("") + (r.note ? "<dt>Note</dt><dd><span>" + esc(r.note) + "</span></dd>" : "") + "</dl></div>";
+        h += "</div>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    $("equip-body").innerHTML = h;
+  }
+
+  var rjShowDone = false, rjDraft = null;
+  function renderReject() {
+    var d = rjDraft || { lot: L.lotLabel || "", sticker: "", reason: LG.REJECT_REASONS[0], held: meta.lastHeld || "", note: "" };
+    var h = '<div class="card m-form"><h2 class="form-title">Log a reject pallet</h2><p class="field-help">For the record only. Trailer, lot and shift counts do not change: the sticker goes on a good pallet.</p>';
+    h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="rj-lot">Lot</label><input class="input m-input" id="rj-lot" inputmode="numeric" autocomplete="off" value="' + esc(d.lot) + '"></div>';
+    h += '<div class="field-group"><label class="field-label" for="rj-st">Sticker #</label><input class="input m-input" id="rj-st" inputmode="numeric" autocomplete="off" value="' + esc(d.sticker) + '"></div></div>';
+    h += '<div class="field-group"><label class="field-label" for="rj-rs">Reason</label><select class="select" id="rj-rs">' + LG.REJECT_REASONS.map(function (r) { return "<option" + (r === d.reason ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("") + "</select></div>";
+    h += '<div class="field-group"><label class="field-label" for="rj-held">Held where</label><input class="input" id="rj-held" autocomplete="off" value="' + esc(d.held) + '"></div>';
+    h += '<div class="field-group"><label class="field-label" for="rj-note">Note</label><textarea class="textarea" id="rj-note" rows="2">' + esc(d.note) + "</textarea></div>";
+    h += '<button class="btn btn-primary m-wide m-action" id="rj-save">' + icon("i-plus") + "Log reject</button></div>";
+    var all = logs.filter(function (r) { return r.kind === "reject"; }).sort(function (a, b) { return b.at - a.at; });
+    var op = all.filter(function (r) { return r.status === "open"; }), dn = all.filter(function (r) { return r.status !== "open"; });
+    function row(r) {
+      return '<div class="m-rj"><div class="m-rj-hd"><b>Lot ' + esc(r.lot || "–") + (r.sticker ? " · #" + esc(r.sticker) : "") + "</b>" + (r.status === "open" ? '<span class="badge warning">' + icon("i-warning", "sm") + "Open</span>" : '<span class="badge success">' + icon("i-check-circle", "sm") + "Resolved</span>") + '</div><div class="m-muted">' + esc(r.reason) + (r.held ? " · held at " + esc(r.held) : "") + " · " + dayLabel(r.at) + " " + clock(r.at) + "</div>" + (r.note ? "<div>" + esc(r.note) + "</div>" : "") +
+        '<button class="btn m-action" data-rj="' + esc(r.id) + '" data-on="' + (r.status === "open" ? 1 : 0) + '">' + (r.status === "open" ? icon("i-check") + "Resolve" : icon("i-arrow-u-up-left") + "Reopen") + "</button></div>";
+    }
+    h += '<div class="card" id="rj-open"><h2 class="form-title">Open (' + op.length + ")</h2>" + (op.length ? op.map(row).join("") : '<p class="m-muted">' + icon("i-check-circle", "sm") + " No open rejects.</p>") + "</div>";
+    if (dn.length) {
+      h += '<button class="btn m-wide" id="rj-toggle">' + icon("i-folder") + (rjShowDone ? "Hide resolved" : "Resolved (" + dn.length + ")") + "</button>";
+      if (rjShowDone) h += '<div class="card" id="rj-done">' + dn.map(row).join("") + "</div>";
+    }
+    $("reject-body").innerHTML = h;
+  }
+
+  function rjRead() { return { lot: $("rj-lot").value, sticker: $("rj-st").value, reason: $("rj-rs").value, held: $("rj-held").value, note: $("rj-note").value }; }
+
+  function bindLogs() {
+    $("down-body").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-dn]");
+      if (b) { if (LG.openDown(logs)) return; putLog(LG.startDown(b.dataset.dn, now()), "Downtime started: " + b.dataset.dn); return; }
+      if (e.target.closest("#dn-stop")) { var od = LG.openDown(logs); if (!od) return; var en = LG.endDown(od, now()); putLog(en, "Back to work. " + od.reason + ": " + fmtMin(en.end - en.start)); }
+    });
+    $("equip-body").addEventListener("input", function (e) {
+      if (e.target.id === "eq-unit") eqDraft.unit = e.target.value;
+      if (e.target.id === "eq-note") eqDraft.note = e.target.value;
+    });
+    $("equip-body").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-eq]");
+      if (b) { var k = b.dataset.eq, v = b.dataset.v === "1"; if (eqDraft.answers[k] === v) delete eqDraft.answers[k]; else eqDraft.answers[k] = v; renderEquip(); return; }
+      if (e.target.closest("#eq-all")) { LG.EQUIP_ITEMS.forEach(function (it) { eqDraft.answers[it[0]] = true; }); renderEquip(); return; }
+      var hb = e.target.closest("[data-eqh]");
+      if (hb) { eqOpen = eqOpen === hb.dataset.eqh ? null : hb.dataset.eqh; renderEquip(); return; }
+      if (e.target.closest("#eq-save")) {
+        if (!Object.keys(eqDraft.answers).length) { toast("Mark at least one item first", "warning"); return; }
+        var unit = $("eq-unit").value.trim(), rec = LG.equipCheck(unit, eqDraft.answers, $("eq-note").value, now()), res = LG.equipResult(rec);
+        if (unit && unit !== meta.lastUnit) { meta.lastUnit = unit; enqueue(function () { return db.setMeta("lastUnit", unit); }); }
+        eqDraft = { answers: {}, note: "" };
+        putLog(rec, res.problems.length ? "Saved with " + res.problems.length + " problem" + (res.problems.length === 1 ? "" : "s") + ". Report it before use." : "Check saved");
+      }
+    });
+    $("reject-body").addEventListener("input", function () { rjDraft = rjRead(); });
+    $("reject-body").addEventListener("change", function () { rjDraft = rjRead(); });
+    $("reject-body").addEventListener("click", function (e) {
+      if (e.target.closest("#rj-save")) {
+        var v = rjRead();
+        if (!v.lot.trim() && !v.sticker.trim()) { toast("Enter the lot or sticker number", "warning"); return; }
+        var held = v.held.trim();
+        if (held && held !== meta.lastHeld) { meta.lastHeld = held; enqueue(function () { return db.setMeta("lastHeld", held); }); }
+        rjDraft = null;
+        putLog(LG.reject(v, now()), "Reject logged. Counts unchanged.");
+        return;
+      }
+      if (e.target.closest("#rj-toggle")) { rjShowDone = !rjShowDone; renderReject(); return; }
+      var b = e.target.closest("[data-rj]");
+      if (b) { var r = logs.filter(function (x) { return x.id === b.dataset.rj; })[0]; if (r) putLog(LG.setResolved(r, b.dataset.on === "1", now()), b.dataset.on === "1" ? "Marked resolved" : "Reopened"); }
     });
   }
 
@@ -1358,6 +1585,7 @@
         });
       });
     };
+    $("home-end").onclick = function () { $("endshift").onclick(); };
     $("discard").onclick = function () {
       if (M.isEmpty(L)) { toast("Nothing counted to discard", "info"); return; }
       confirmBox("Discard this shift?", "<p>The shift leaves your history and stats but is kept in the archive, where you can restore it.</p>", "Discard shift", true).then(function (ok) {
@@ -1492,6 +1720,8 @@
         });
         return;
       }
+      var dl = e.target.closest("[data-del]");
+      if (dl) { deleteShift(dl.dataset.del); return; }
       var r = e.target.closest("[data-restore]");
       if (r) {
         var t2 = now();
@@ -1609,32 +1839,21 @@
     }).catch(function () { swState = "none"; render(); });
   }
 
-  function fitShell() {
-    var de = document.documentElement, ih = window.innerHeight;
-    var ios = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
-    var land = window.matchMedia("(orientation: landscape)").matches;
-    var full = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-    var gap = full - ih;
-    if (ios && gap > 0 && gap <= ih * 0.15) de.style.setProperty("--app-h", full + "px");
-    else de.style.removeProperty("--app-h");
-  }
-
   function boot() {
-    fitShell();
-    window.addEventListener("resize", fitShell);
-    window.addEventListener("orientationchange", function () { setTimeout(fitShell, 300); });
     window.DSPanel.init();
     bind();
+    bindLogs();
     setPane("count");
     return DB.open().then(function (d) {
       db = d;
-      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts"), db.all("notes"), db.all("materials"), db.all("inventories")]);
+      return Promise.all([db.all("meta"), db.getLiveRow(), db.all("shifts"), db.all("notes"), db.all("materials"), db.all("inventories"), db.all("logs")]);
     }).then(function (r) {
       r[0].forEach(function (m) { meta[m.key] = m.value; });
       shifts = r[2] || [];
       notes = (r[3] || []).map(N.normNote).filter(Boolean);
       materials = (r[4] || []).map(MAT.norm).filter(Boolean);
       inventories = (r[5] || []).map(X.normInventory).filter(Boolean);
+      logs = (r[6] || []).map(X.normLog).filter(Boolean);
       draft = meta.noteDraft || null;
       try { var ld = JSON.parse(localStorage.getItem("shift-buddy-note-draft")); if (ld) draft = ld; } catch (e) {}
       var first = !meta.schemaVersion;

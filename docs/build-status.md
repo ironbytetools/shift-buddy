@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.21 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v4  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.22 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v5  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -25,6 +25,7 @@
 - v0.19: Pace tool (goal gauge; On pace or Behind badge comparing this shift's pallets per hour with the last 20 saved shifts; load-time bar per full trailer with an average line and +/- time; the next 6 trailers drawn as pallet graphics). Inventory Management tool (Take inventory, on-hand vs minimum bars with Low badges and a minimum line, order banner, materials list moved from Setup, count history). Home shows this shift's last 5 trailer load-time bars. Trends has pallets per shift vs goal (bars, goal line, shifts that hit goal). Settings has a storage meter.
 - v0.20: Pace shift outlook (shift end from start + shift length, default 12 h; projected pallets at shift end; clock time the goal is reached or the rate needed; open trailer ahead or behind your average) and pallets by clock hour with a goal-pace line (js/pace.js). Trailer-done checklist popup after every finished trailer (paperwork in, dock disconnected, trailer unlocked; skippable, nothing saved), after the lot and next-trailer questions. Handoff notes add a pace line and low stock from the latest count. Inventory Management lists order list history with Copy. Setup has shift length.
 - v0.21: Full-screen fix for the installed iPhone app. iOS 26 standalone reports innerHeight short by about the status bar height; fitShell() in app.js sets --app-h to the screen height when installed and the gap is under 15% of the viewport (keyboard open or Safari: unchanged), and .m-shell uses height:var(--app-h,auto). No data changes.
+- v0.22: v0.21 shell sizing reverted (a fixed shell taller than the WebKit viewport gets clipped). Fix is html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))} under display-mode standalone, which makes iOS grow the installed app to full height. Downtime, Equipment check and Rejects tools (js/logs.js, logs store, schema 5, IDB 4). Lot colors by load order with per-trailer collision bump (lotOrder, lotColors). End shift on Home. Delete archived shifts with typed DELETE; meta.deletedShifts tombstones skip imports (X.tombstones, X.dropDeleted). Tests: 73 unit; browser 44 core, 8 Trends, 14 Notes, 53 trailers, 20 start, 26 prompts, 24 Pace, 34 logs (dock and strip on screen at 375x667, 393x852, 430x932). Upgrade from v0.21 kept the shift, saved shift and materials.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results

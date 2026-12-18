@@ -34,6 +34,7 @@
         <div class="card" id="home-bars" hidden></div>
         <div class="m-home-status" id="home-status"></div>
         <button class="btn btn-primary m-home-go" id="home-start"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="home-start-t">Start shift</span></button>
+        <button class="btn m-wide m-action" id="home-end" hidden><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-floppy-disk"/></svg>End shift</button>
         <h2 class="m-group">Shift</h2>
         <div class="m-tiles">
           <button class="btn m-tile" data-app="count"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg><b>Count</b><span>Pallets, trailers</span></button>
@@ -41,12 +42,15 @@
           <button class="btn m-tile" data-app="check"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-check-circle"/></svg><b>Checks</b><span>Pre and post</span></button>
           <button class="btn m-tile" data-app="pace"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-clock"/></svg><b>Pace</b><span>On pace, load times</span></button>
           <button class="btn m-tile" data-app="log"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-sidebar-simple"/></svg><b>Log</b><span>This shift</span></button>
+          <button class="btn m-tile" data-app="down"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrow-down"/></svg><b>Downtime</b><span id="tool-down-s">Why you stopped</span></button>
         </div>
         <h2 class="m-group">Tools</h2>
         <div class="m-tiles">
           <button class="btn m-tile" data-app="stock"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Inventory</b><span id="tool-inv-s"></span></button>
           <button class="btn m-tile" data-app="proj"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-graph"/></svg><b>Projections</b><span>Bills of lading</span></button>
           <button class="btn m-tile" data-app="notes"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-file"/></svg><b>Notes</b><span>Next shift</span></button>
+          <button class="btn m-tile" data-app="equip"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear-fill"/></svg><b>Equipment check</b><span id="tool-equip-s">Forklift pre-use</span></button>
+          <button class="btn m-tile" data-app="reject"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-warning"/></svg><b>Rejects</b><span id="tool-reject-s">Reject pallets</span></button>
         </div>
         <h2 class="m-group">Records</h2>
         <div class="m-tiles">
@@ -55,7 +59,7 @@
         </div>
         <h2 class="m-group">Admin</h2>
         <div class="m-tiles">
-          <button class="btn m-tile" data-app="setup"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg><b>Setup</b><span>Trailer, lots, end shift</span></button>
+          <button class="btn m-tile" data-app="setup"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg><b>Setup</b><span>Trailer, goal, discard</span></button>
           <button class="btn m-tile" data-app="settings"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-floppy-disk"/></svg><b>Settings</b><span>Backup, import</span></button>
         </div>
       </div>
@@ -197,6 +201,18 @@
 
     <section class="m-view m-scroll" id="tool-pace" data-title="Pace" hidden>
       <div id="pace-body"></div>
+    </section>
+
+    <section class="m-view m-scroll" id="tool-down" data-title="Downtime" hidden>
+      <div class="m-home" id="down-body"></div>
+    </section>
+
+    <section class="m-view m-scroll" id="tool-equip" data-title="Equipment check" hidden>
+      <div class="m-home" id="equip-body"></div>
+    </section>
+
+    <section class="m-view m-scroll" id="tool-reject" data-title="Reject pallets" hidden>
+      <div class="m-home" id="reject-body"></div>
     </section>
 
     <section class="m-view m-scroll" id="tool-stock" data-title="Inventory Management" hidden>
@@ -380,6 +396,7 @@
 <script src="js/materials.js"></script>
 <script src="js/projections.js"></script>
 <script src="js/pace.js"></script>
+<script src="js/logs.js"></script>
 <script src="js/migrate.js"></script>
 <script src="js/trends.js"></script>
 <script src="js/notes.js"></script>
