@@ -1,11 +1,11 @@
 (function () {
-  var M = window.WSHModel, MAT = window.WSHMaterials, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
+  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null, openTr = null;
   var trRange = "30", charts = {};
-  var materials = [], matEdit = null, showMatArch = false, homePage = "main", inventories = [], startFlow = false, lastInv = null;
+  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, pjEditChart = false, inventories = [], startFlow = false, lastInv = null;
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
@@ -65,11 +65,18 @@
     return segs.map(function (s) { var r = M.rng(s); return "Lot " + esc(s.lot) + ": " + (r ? r + " (" + s.n + ")" : s.n); }).join("  ·  ");
   }
 
-  function miniMap(segs, tsz) {
+  var LOT_COLORS = 8;
+  function lotClass(lot, lots) {
+    var i = (lots || []).indexOf(lot);
+    if (i < 0) { i = 0; for (var k = 0; k < String(lot).length; k++) i = (i * 31 + String(lot).charCodeAt(k)) >>> 0; }
+    return "m-lc-" + (i % LOT_COLORS);
+  }
+
+  function miniMap(segs, tsz, lots) {
     var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return "Lot " + x.lot + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
-    rows.forEach(function (r) { r.forEach(function (c) { h += c ? '<i class="m-seg-' + (c.seg % 2) + '"></i>' : '<i class="empty"></i>'; }); });
+    rows.forEach(function (r) { r.forEach(function (c) { h += c ? '<i class="' + lotClass(c.lot, lots) + '">' + (c.num != null ? c.num : "") + "</i>" : '<i class="empty"></i>'; }); });
     h += '</div><div class="m-mini-ends"><span>' + icon("i-caret-left", "sm") + "Front</span><span>Back" + icon("i-caret-right", "sm") + "</span></div>";
-    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="m-seg-' + (i % 2) + '">Lot ' + esc(x.lot) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
+    h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot, lots) + '">Lot ' + esc(x.lot) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
     return h;
   }
 
@@ -79,7 +86,7 @@
     return segs.map(function (x) { var r = M.rng(x); return "<span>" + esc(x.lot) + (r ? ' <span class="m-mono">' + r + "</span>" : "") + "</span>"; }).join("");
   }
 
-  function tapRow(t, ref, kind, tsz, editable, withClock) {
+  function tapRow(t, ref, kind, tsz, editable, withClock, lots) {
     var ed = (t.edits || []).some(function (e) { return e.kind === "edit"; }), open = openTr === ref, bd = "";
     if (kind === "loading") bd += '<span class="badge accent">' + icon("i-clock", "sm") + "Loading</span>";
     if (kind === "unfinished") bd += '<span class="badge warning">' + icon("i-warning", "sm") + "Unfinished</span>";
@@ -90,7 +97,7 @@
     var time = kind === "done" ? M.fmt(t.dur) + (withClock && t.end ? "<small>" + clock(t.end) + "</small>" : "") : "–";
     var h = '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-trow-cols m-li-tap" data-tv="' + esc(ref) + '" aria-expanded="' + open + '" aria-label="Trailer ' + t.trailer + ", " + total + ' pallets"><span class="m-c-tr">' + t.trailer + '</span><span class="m-c-lots">' + lotCells(t.segs) + (bd ? '<span class="m-badges">' + bd + "</span>" : "") + '</span><span class="m-c-num">' + total + '</span><span class="m-c-time">' + time + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
     if (open) {
-      h += '<div class="m-tr-dt">' + miniMap(t.segs, tsz);
+      h += '<div class="m-tr-dt">' + miniMap(t.segs, tsz, lots);
       if (editable) h += '<div class="m-btnrow"><button class="btn m-action" data-tx-edit="' + esc(ref) + '">Edit</button><button class="btn btn-danger m-action" data-tx-rm="' + esc(ref) + '">' + icon("i-folder") + "Remove</button></div>";
       h += "</div>";
     }
@@ -125,8 +132,8 @@
       var lp0 = (sh.lots || []).filter(function (l) { return (sh.lotUsed || {})[l] > 0; }).map(function (l) { return esc(l) + " (" + sh.lotUsed[l] + ")"; });
       h += '<dl class="kv m-kvp"><dt>Time</dt><dd class="m-mono">' + clock(sh.startedAt || sh.endedAt) + " – " + clock(sh.endedAt) + "</dd><dt>Trailers</dt><dd class=\"m-mono\">" + sh.trailers.length + "</dd><dt>Pallets</dt><dd class=\"m-mono\">" + sh.pallets + "</dd><dt>Avg trailer</dt><dd class=\"m-mono\">" + M.fmt(sh.avgMs) + "</dd><dt>Checklist</dt><dd>pre " + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  post " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</dd>" + (lp0.length ? "<dt>Lots run</dt><dd>" + lp0.join(", ") + "</dd>" : "") + "</dl>";
       h += '<p class="field-help m-hint">Tap a trailer to see how it was loaded or to edit it.</p><div class="m-table">' + TR_HEAD;
-      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried }, sh.id + "|open", "unfinished", sh.tsz, false);
-      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, "done", sh.tsz, true, false);
+      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried }, sh.id + "|open", "unfinished", sh.tsz, false, false, sh.lots);
+      for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, "done", sh.tsz, true, false, sh.lots);
       h += "</div>";
       if ((sh.removed || []).length) h += '<p class="field-help m-hint">Removed trailers (not counted)</p><div class="m-table">' + removedRows(sh.removed, sh.id) + "</div>";
       h += '<div class="m-btnrow"><button class="btn m-action" data-ex="' + esc(sh.id) + '">' + icon("i-download-simple") + "Export CSV</button>";
@@ -143,6 +150,7 @@
     $("tsz").textContent = L.tsz;
     $("trn").textContent = L.trailer;
     $("trsub").textContent = L.cnt + " of " + L.tsz + " loaded";
+    $("trnext").textContent = L.nextTrailer ? "Next: " + L.nextTrailer : "Tap to edit";
     var nx = M.peekNext(L, L.lotLabel);
     $("lotbtn").classList.toggle("need", L.needLot);
     $("add1").classList.toggle("warn", L.needLot);
@@ -162,7 +170,7 @@
     $("togo").textContent = (L.tsz - L.cnt) + " to go";
     var bar = "", leg = "";
     L.segs.forEach(function (s, i) {
-      var c = "m-seg-" + (i % 2), r = M.rng(s);
+      var c = lotClass(s.lot, L.lots), r = M.rng(s);
       bar += '<i class="' + c + '" style="flex-grow:' + s.n + '"></i>';
       leg += '<span class="' + c + '">Lot ' + esc(s.lot) + " · " + (r || s.n) + "</span>";
     });
@@ -179,8 +187,8 @@
     $("g-pal").textContent = M.shiftPallets(L);
     $("g-avg").textContent = M.fmt(st.avg);
     var h = "";
-    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs, total: L.cnt, carried: Math.min(L.carried || 0, L.cnt) }, "live|open", "loading", L.tsz, false);
-    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, "done", L.tsz, true, true);
+    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs, total: L.cnt, carried: Math.min(L.carried || 0, L.cnt) }, "live|open", "loading", L.tsz, false, false, L.lots);
+    for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, "done", L.tsz, true, true, L.lots);
     h = h ? TR_HEAD + h : '<div class="m-empty">No trailers yet</div>';
     $("loglist").innerHTML = h;
     var rmn = (L.removed || []).length;
@@ -656,7 +664,57 @@
     $("home-prev-s").textContent = last ? dayLabel(last.endedAt) + " · " + last.pallets + " pallets" : "None saved yet";
     var li = latestInv();
     $("tool-inv-s").textContent = li ? "Last count " + dayLabel(li.at) + " " + clock(li.at) : "Count materials, see what to order";
-    ["main", "tools", "inv", "invdone", "loaded"].forEach(function (k) { $("home-" + k).hidden = homePage !== k; });
+    ["main", "tools", "inv", "invdone", "loaded", "proj"].forEach(function (k) { $("home-" + k).hidden = homePage !== k; });
+    if (homePage === "proj") renderProj();
+  }
+
+  function weightChart() { return PJ.normChart(meta.weightChart); }
+
+  function bolCard(b, key) {
+    return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · Lot ' + esc(b.lot) + '</h3><button class="btn" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
+      '<dl class="kv m-kvp"><dt>Date</dt><dd>' + esc(b.date) + "</dd><dt>Lot #</dt><dd>" + esc(b.lot) + '</dd><dt>Trailer #</dt><dd class="m-mono">' + b.trailer + '</dd><dt>Pallets</dt><dd class="m-mono">' + b.pallets + (b.ranges.length ? ' <span class="m-muted">' + b.ranges.join(", ") + "</span>" : "") + '</dd><dt>Bags</dt><dd class="m-mono">' + (b.bags == null ? "–" : b.bags) + '</dd><dt>Total weight</dt><dd class="m-mono">' + PJ.fmtLbs(b.lbs) + "</dd></dl></div>";
+  }
+
+  var bolIndex = {};
+  function bolSet(list, prefix) {
+    return list.map(function (b, i) { bolIndex[prefix + i] = b; return bolCard(b, prefix + i); }).join("");
+  }
+
+  function renderProj() {
+    var c = weightChart(), ch = "";
+    if (!c || pjEditChart) {
+      ch += '<div class="card m-form"><h3 class="form-title">Weight chart</h3><p class="field-help">From the pallet weight chart: bags per pallet and pounds per pallet. Kept on this phone and in backups, not in the app code.</p><div class="m-form-grid">' +
+        '<div class="field-group"><label class="field-label" for="pj-bags">Bags per pallet</label><input class="input m-input" id="pj-bags" type="number" inputmode="numeric" min="1" value="' + (c ? c.bags : "") + '"></div>' +
+        '<div class="field-group"><label class="field-label" for="pj-lbs">Pounds per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + (c ? c.lbs : "") + '"></div></div>' +
+        '<div class="form-actions">' + (c ? '<button class="btn m-action" id="pj-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action" id="pj-save">Save chart</button></div></div>';
+    } else {
+      ch += '<dl class="kv m-kvp"><dt>Weight chart</dt><dd><span>' + c.bags + " bags · " + c.lbs + ' lbs per pallet</span></dd></dl><div class="m-btnrow"><button class="btn m-action" id="pj-edit">Edit chart</button><button class="btn m-action" id="pj-check" aria-expanded="' + (pjOpen === "chart") + '">' + icon(pjOpen === "chart" ? "i-caret-up" : "i-caret-down") + "Check 1 to " + L.tsz + "</button></div>";
+      if (pjOpen === "chart") ch += '<div class="m-table"><div class="m-table-head m-pjrow-cols"><span>Pallets</span><span class="r">Bags</span><span class="r">Weight (lbs)</span></div>' + PJ.table(c, L.tsz).map(function (r) { return '<div class="m-trow m-pjrow-cols"><span class="m-mono">' + r.pallets + '</span><span class="m-c-num">' + r.bags + '</span><span class="m-c-num">' + r.lbs.toLocaleString("en-US") + "</span></div>"; }).join("") + "</div>";
+    }
+    $("pj-chart").innerHTML = ch;
+    bolIndex = {};
+    var b = "", today = M.ymd(now());
+    if (L.cnt > 0 || !L.needLot) {
+      var p = PJ.project(L, now()), list = PJ.bols(p.segs, L.trailer, today, c);
+      var tot = M.sumSegs(p.segs);
+      b += '<h3 class="form-title m-pj-h">Trailer ' + L.trailer + " · projected full</h3>";
+      b += '<p class="field-help">' + L.cnt + " loaded now, " + p.added + " more projected from your lot list" + (p.unknown ? ", " + p.unknown + " still need a lot number" : "") + ".</p>";
+      b += '<div class="m-table"><div class="m-table-head m-pjrow-cols"><span>Lot</span><span class="r">Pallets</span><span class="r">Weight</span></div>' + list.map(function (x) { return '<div class="m-trow m-pjrow-cols"><span><b>' + esc(x.lot) + '</b></span><span class="m-c-num">' + x.pallets + '</span><span class="m-c-num">' + PJ.fmtLbs(x.lbs) + "</span></div>"; }).join("") + (p.unknown ? '<div class="m-trow m-pjrow-cols"><span><span class="badge warning">' + icon("i-warning", "sm") + 'Lot needed</span></span><span class="m-c-num">' + p.unknown + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(p.unknown, c)) : "–") + "</span></div>" : "") + '<div class="m-trow m-pjrow-cols m-total"><span>Total</span><span class="m-c-num">' + (tot + p.unknown) + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(tot + p.unknown, c)) : "–") + "</span></div></div>";
+      b += '<p class="field-help">' + (list.length > 1 ? list.length + " lots on this trailer, so " + list.length + " bills of lading." : "One lot on this trailer, so one bill of lading.") + " Projected until the trailer is done.</p>";
+      b += bolSet(list, "p");
+    }
+    if (L.log.length) {
+      b += '<h3 class="form-title m-pj-h">Finished this shift</h3><div class="m-table">';
+      for (var i = L.log.length - 1; i >= 0; i--) {
+        var t = L.log[i], ls = PJ.bols(t.segs, t.trailer, t.end ? M.ymd(t.end) : today, c), open = pjOpen === "t" + i;
+        b += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-pjt-cols m-li-tap" data-pj="t' + i + '" aria-expanded="' + open + '"><span class="m-c-tr">' + t.trailer + '</span><span class="m-c-lots">' + ls.map(function (x) { return "<span>" + esc(x.lot) + ' <span class="m-mono">' + x.pallets + "</span></span>"; }).join("") + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(t.total, c)) : t.total) + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
+        if (open) b += '<div class="m-tr-dt">' + bolSet(ls, "t" + i + "-") + "</div>";
+        b += "</div>";
+      }
+      b += "</div>";
+    }
+    if (!c) b = '<div class="banner warning">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Enter the weight chart</div><div class="b-msg">Bags and weights show once bags per pallet and pounds per pallet are set.</div></div></div>' + b;
+    $("pj-body").innerHTML = b;
   }
 
   function latestInv() { return inventories.slice().sort(function (a, b) { return b.at - a.at; })[0] || null; }
@@ -757,6 +815,7 @@
       var t = parseInt(v, 10);
       if (isNaN(t) || t < 1) return true;
       push(); L.trailer = t;
+      L.nextTrailer = !isNaN(pn) && pn >= 1 && pn !== t ? pn : null;
     } else if (ovMode === "lot") {
       push();
       M.renameLot(L, L.lotLabel, v);
@@ -880,6 +939,7 @@
     var nplan = X.planMerge(notes, inc.notes.map(N.normNote).filter(Boolean), t, ["readAt"]);
     var mplan = X.planMerge(materials, inc.materials || [], t, ["order"]);
     var iplan = X.planMerge(inventories, inc.inventories || [], t);
+    var inChart = !PJ.normChart(meta.weightChart) && inc.meta ? PJ.normChart(inc.meta.weightChart) : null;
     var haveNames = materials.filter(function (m) { return !m.archivedAt; }).map(function (m) { return m.name.toLowerCase(); });
     mplan.add = mplan.add.filter(function (m) { return m.archivedAt || haveNames.indexOf(m.name.toLowerCase()) < 0; });
     var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
@@ -887,12 +947,13 @@
       "<li>" + icon("i-check", "sm") + plan.same + " already on this phone, skipped</li>" +
       (nplan.add.length ? "<li>" + icon("i-file", "sm") + nplan.add.length + " handoff note" + (nplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (mplan.add.length ? "<li>" + icon("i-database", "sm") + mplan.add.length + " material" + (mplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
+      (inChart ? "<li>" + icon("i-graph", "sm") + "Weight chart (you have none set)</li>" : "") +
       (iplan.add.length ? "<li>" + icon("i-database", "sm") + iplan.add.length + " inventory count" + (iplan.add.length === 1 ? "" : "s") + " to add</li>" : "") +
       (plan.conflicts ? "<li>" + icon("i-copy", "sm") + plan.conflicts + " differ from the copy here, added as separate records</li>" : "") +
       (adopt ? "<li>" + icon("i-caret-right", "sm") + "Unfinished shift becomes your current shift (yours is empty)</li>" : "") +
       (liveRec ? "<li>" + icon("i-folder", "sm") + "Unfinished shift saved as a record; your current shift is untouched</li>" : "") +
       "</ul><p>Nothing on this phone is replaced.</p>";
-    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !iplan.add.length && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
+    if (!plan.add.length && !nplan.add.length && !mplan.add.length && !iplan.add.length && !inChart && !adopt) { toast("Nothing new in that file", "info"); return Promise.resolve(); }
     return confirmBox("Import data", body, "Import", false).then(function (ok) {
       if (!ok) return;
       var snap = { id: "import-" + t, kind: "import-log", at: t, source: sourceName, added: plan.add.map(function (r) { return r.id; }), adoptedLive: !!adopt };
@@ -905,6 +966,7 @@
         notes = notes.concat(nplan.add);
         materials = materials.concat(mplan.add);
         inventories = inventories.concat(iplan.add);
+        if (inChart) { meta.weightChart = inChart; enqueue(function () { return db.setMeta("weightChart", inChart); }); }
         if (adopt) { L = adopt; undo = []; }
         render();
         toast("Imported " + plan.add.length + " shifts" + (nplan.add.length ? ", " + nplan.add.length + " notes" : "") + (adopt ? " and your open shift" : ""), "success");
@@ -956,7 +1018,7 @@
       save(); render(); buzz([40, 60, 40]);
       toast("Trailer " + t.trailer + " closed at " + t.total + " pallets", "success");
     };
-    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailer number", sub: "Set the trailer you are loading now.", l1: "Trailer #", v1: L.trailer, num1: true }); };
+    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the trailer you are loading now and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "" }); };
     $("lotbtn").onclick = function () {
       if (L.needLot) { askLot(); return; }
       openEdit("lot", { title: "Lot and pallet", sub: "Fix the lot number or the next sticker number.", l1: "Lot number", v1: L.lotLabel, l2: "Next pallet sticker (1-" + L.lsz + ")", v2: L.used + 1 });
@@ -1074,8 +1136,34 @@
     };
     $("home-tools-btn").onclick = function () { startFlow = false; goHome("tools"); };
     $("tool-go-inv").onclick = function () { startFlow = false; openInv(); };
+    $("tool-go-proj").onclick = function () { startFlow = false; pjOpen = null; pjEditChart = false; goHome("proj"); };
+    $("home-proj").addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.closest("#pj-edit")) { pjEditChart = true; renderProj(); return; }
+      if (t.closest("#pj-cancel")) { pjEditChart = false; renderProj(); return; }
+      if (t.closest("#pj-check")) { pjOpen = pjOpen === "chart" ? null : "chart"; renderProj(); return; }
+      if (t.closest("#pj-save")) {
+        var c = PJ.normChart({ bags: $("pj-bags").value, lbs: $("pj-lbs").value });
+        if (!c) { toast("Enter bags per pallet and pounds per pallet", "warning"); return; }
+        enqueue(function () { return db.setMeta("weightChart", c); }).then(function () {
+          if (saveFailed) { toast("Could not save the chart", "danger"); return; }
+          meta.weightChart = c; pjEditChart = false; renderProj(); toast("Weight chart saved", "success");
+        });
+        return;
+      }
+      var r = t.closest("[data-pj]");
+      if (r) { pjOpen = pjOpen === r.dataset.pj ? null : r.dataset.pj; renderProj(); return; }
+      var bc = t.closest("[data-bol]");
+      if (bc) {
+        var bo = bolIndex[bc.dataset.bol]; if (!bo) return;
+        var txt = PJ.bolText(bo);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Bill of lading copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
+        else toast("Could not copy on this phone", "warning");
+      }
+    });
     $("tool-home").addEventListener("click", function (e) {
       var b = e.target.closest("[data-home=back]");
+      if (b && homePage === "proj") { goHome("tools"); return; }
       if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { goHome(startFlow ? "main" : "tools"); startFlow = startFlow && homePage !== "main"; } return; }
       if (e.target.closest("#inv-setup")) { startFlow = false; goHome("main"); setTool("counter"); setPane("setup"); }
     });

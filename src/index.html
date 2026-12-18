@@ -45,7 +45,7 @@
         <div class="m-tiles m-tiles-1">
           <button class="btn m-tile" id="tool-go-counter"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg><b>Lot and trailer tracker</b><span>Count pallets, lots and trailers</span></button>
           <button class="btn m-tile" id="tool-go-inv"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-database"/></svg><b>Take inventory</b><span id="tool-inv-s"></span></button>
-          <button class="btn m-tile" id="tool-go-proj" disabled><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-graph"/></svg><b>Trailer projections</b><span>Waiting on the pallet weight chart</span></button>
+          <button class="btn m-tile" id="tool-go-proj"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-graph"/></svg><b>Trailer projections</b><span>Weights and bills of lading</span></button>
         </div>
       </div>
       <div class="m-home" id="home-inv" hidden>
@@ -63,6 +63,12 @@
         <div id="inv-sum"></div>
         <button class="btn m-wide" id="inv-copy"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-copy"/></svg>Copy order list</button>
         <button class="btn btn-primary m-wide m-action" id="inv-next">Next</button>
+      </div>
+      <div class="m-home" id="home-proj" hidden>
+        <button class="btn m-back" data-home="back"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-left"/></svg><span class="m-back-t">Shift tools</span></button>
+        <h2 class="form-title">Trailer projections</h2>
+        <div id="pj-chart"></div>
+        <div id="pj-body"></div>
       </div>
       <div class="m-home" id="home-loaded" hidden>
         <button class="btn m-back" data-home="back"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-left"/></svg><span class="m-back-t">Back</span></button>
@@ -98,7 +104,7 @@
           <div class="m-stat"><b id="pph">–</b><span>Pallets/hr</span></div>
         </div>
         <div class="m-chips">
-          <button class="m-chip" id="trbtn"><small><span>Trailer</span><span class="m-chip-hint">Tap to edit</span></small><b id="trn">1</b><em id="trsub"></em></button>
+          <button class="m-chip" id="trbtn"><small><span>Current Trailer</span></small><b id="trn">1</b><em id="trsub"></em><em id="trnext" class="m-chip-hint"></em></button>
           <button class="m-chip" id="lotbtn"><small><span>Current Lot</span><span class="m-chip-hint">Tap to edit</span></small><b id="lotn">1</b><em id="lotsub"></em><em id="lotsub2"></em></button>
         </div>
         <div class="m-prog">
@@ -335,6 +341,7 @@
 <script src="js/version.js"></script>
 <script src="js/model.js"></script>
 <script src="js/materials.js"></script>
+<script src="js/projections.js"></script>
 <script src="js/migrate.js"></script>
 <script src="js/trends.js"></script>
 <script src="js/notes.js"></script>

@@ -23,6 +23,7 @@
       tsz: prev && prev.tsz ? prev.tsz : 20,
       lsz: prev && prev.lsz ? prev.lsz : 32,
       trailer: 1,
+      nextTrailer: null,
       lotLabel: "1",
       used: 0,
       cnt: 0,
@@ -89,7 +90,8 @@
     if (c > 0) t.carried = c;
     L.log.push(t);
     L.carried = 0;
-    L.trailer++;
+    L.trailer = L.nextTrailer && L.nextTrailer !== L.trailer ? L.nextTrailer : L.trailer + 1;
+    L.nextTrailer = null;
     L.cnt = 0;
     L.segs = [];
     L.tStart = null;

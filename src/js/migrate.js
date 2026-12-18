@@ -110,6 +110,7 @@
     o.lotUsed = normLotUsed(o.lotUsed);
     o.checks = normChecks(o.checks);
     o.lotLabel = String(o.lotLabel);
+    o.nextTrailer = o.nextTrailer ? (Math.max(1, Math.floor(Number(o.nextTrailer))) || null) : null;
     return o;
   }
 
@@ -197,6 +198,7 @@
         notes: Array.isArray(b.notes) ? b.notes.filter(function (n) { return isObj(n) && n.id; }) : [],
         materials: (Array.isArray(b.materials) ? b.materials : []).map(MAT.norm).filter(Boolean),
         inventories: (Array.isArray(b.inventories) ? b.inventories : []).map(normInventory).filter(Boolean),
+        meta: isObj(b.meta) ? b.meta : {},
         schemaVersion: SCHEMA
       };
     }

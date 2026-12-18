@@ -188,3 +188,12 @@ button.m-trow:active{background:var(--color-bg-selected)}
 .m-sb.bad{color:var(--color-danger)}
 .m-lot-rs .badge{margin-right:var(--space-1)}
 .m-kvp dt,.m-kvp dd{min-height:var(--control-h)}
+.m-pjrow-cols{display:grid;grid-template-columns:minmax(0,1fr) var(--space-7) calc(var(--space-7) * 2.25);align-items:center}
+.m-pjt-cols{display:grid;grid-template-columns:var(--space-7) minmax(0,1fr) calc(var(--space-7) * 2.25) var(--icon-md);align-items:center}
+.m-total{font-weight:var(--fw-semibold);background:var(--color-bg-sunken)}
+.m-pj-h{margin-top:var(--space-3)}
+.m-bol{gap:var(--space-2)}
+.m-bol .m-card-head .form-title{font-size:var(--fs-md)}
+.m-tr-dt .m-bol{margin-top:var(--space-2)}
+.m-mini{grid-template-rows:repeat(2,var(--space-5))}
+.m-mini i{display:flex;align-items:center;justify-content:center;font-style:normal;font-family:var(--font-mono);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden}

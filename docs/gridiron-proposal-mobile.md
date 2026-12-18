@@ -9,9 +9,9 @@ Gridiron 1.0.1 targets desktop utility apps. The hub needs six phone patterns Gr
 | Extra-large tap target | `.m-tap-xl` (+ `.warn`) | The +1 button: fills spare height, at least 3 × control height, display-2 numeral |
 | Phone action | `.m-action`, `.m-wide` | 1.5 × control height buttons for gloved, one-handed use |
 | Stat strip | `.m-stats`, `.m-stat` | Four compact KPIs in one row (the desktop `.card .num` is too large) |
-| Segmented progress | `.m-segbar`, `.m-legend`, `.m-seg-0/1` | Multi-part bar (lots on a trailer) with a text legend so color never carries meaning alone |
+| Segmented progress | `.m-segbar`, `.m-legend`, `.m-lc-0..7` (v0.14) | Multi-part bar (lots on a trailer) with a text legend so color never carries meaning alone |
 
-| Compact position strip | `.m-mini`, `.m-mini-ends` (+ `.empty`, `.m-seg-0/1`) | 2-row block strip (front to back) with end labels and a text legend; no text in the blocks |
+| Compact position strip | `.m-mini`, `.m-mini-ends` (+ `.empty`, `.m-lc-0..7`) | 2-row block strip (front to back) with end labels and a text legend; pallet number in each block (v0.14) |
 | Tappable list row | `.m-li-tap`, `.m-li-go` | Full-width row button with a caret, for lists that open a detail sheet |
 | Tap-to-edit hint | `.m-chip-hint` | Accent text in a panel label that says the panel is editable |
 
@@ -38,3 +38,10 @@ Toast placement also needs a phone variant (`.m-toasts`) that sits above the tab
 
 ## Finding for 1.1: dark chart palette
 The dataviz validator fails the lightness band for dark slots 1 (#E69F00) and 2 (#56B4E9) on --color-bg-raised (#161b22). CVD separation, normal-vision separation and contrast all pass. Suggest stepping both darker for dark mode in 1.1.
+
+## v0.14 lot colors (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Lot color rotation | `.m-lc-0` to `.m-lc-7` | Sets `--seg` to `--chart-1..8` and the ink to the matching `--chart-ink-on-*` so the pallet number in each box stays readable. Used by the trailer strip, segment bar and legend. |
+
+Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (with ink pairs) in 1.1, validated against the dark and light surfaces. Until then lots rotate through 8, and the legend text carries identity.

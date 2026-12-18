@@ -14,6 +14,7 @@
 - v0.11 (2026-12-17): Home screen (date, shift status, Start or Continue, Shift log, Previous shift) and Shift Tools screen, as a fourth tab.
 - v0.12 (2026-12-17): start of shift: inventory against the materials list with order suggestions (skippable), and a check for a trailer already loaded that carries into the counter. Schema v4.
 - v0.13 (2026-12-17): Gridiron enterprise pass: phone data tables, status badges, key/value panels, Gridiron steps, banners and form sections, status strip. Count layout kept.
+- v0.14 (2026-12-18): Trailer projections with bills of lading per lot per trailer, pallet numbers and lot colors in the trailer strip, "Current Trailer" with an optional next trailer number.
 
 ## Next (pick list: I build only what you pick)
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.
@@ -22,7 +23,7 @@
 
 ## From Brad's notes (2026-12-17)
 - **Home / Start screen and Shift Tools menu:** date, Start, Shift log, Previous shift; tools grid (Lot/Trailer tracker, Take inventory, Trailer projections).
-- **Trailer projections:** example bill of lading, pallet amounts and weight chart. Waiting on the weight chart photo.
+- **Trailer projections:** done in v0.14. Possible next: keep a record of printed bills per trailer, or more than one weight chart (other products).
 - **Start-of-shift module:** done in v0.12. Possible next: inventory history view, end-of-shift count. Was: inventory counts (warehouse and in machine), suggested orders against minimums (skippable), check trailers for pallets already loaded (lot numbers and quantity). Brad wants to discuss before building.
 
 - **Shift manager app:** tabled 2026-12-17. Pushing settings from a manager app would need a server or a shared file; revisit later.

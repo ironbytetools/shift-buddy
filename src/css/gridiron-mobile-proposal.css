@@ -32,12 +32,8 @@ button{touch-action:manipulation}
 .m-input-xl{font-size:var(--fs-2xl);text-align:center}
 .m-segbar{display:flex;height:var(--space-3);gap:var(--space-0);background:var(--color-bg-sunken);border:1px solid var(--color-border-control);border-radius:var(--radius-xs);overflow:hidden}
 .m-segbar i{display:block;flex-basis:0}
-.m-seg-0{--seg:var(--chart-1)}
-.m-seg-1{--seg:var(--chart-2)}
-.m-segbar .m-seg-0,.m-segbar .m-seg-1{background:var(--seg)}
 .m-legend{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);font-size:var(--fs-sm);font-weight:var(--fw-semibold);min-height:var(--icon-md)}
 .m-legend span{display:inline-flex;align-items:center;gap:var(--space-2)}
-.m-legend .m-seg-0::before,.m-legend .m-seg-1::before{content:"";width:var(--space-3);height:var(--space-3);background:var(--seg);flex:none}
 .m-status{display:flex;align-items:center;gap:var(--space-2);font-weight:var(--fw-semibold);margin:0}
 .m-status.ok{color:var(--color-success)}
 .m-status.warn{color:var(--color-warning)}
@@ -46,3 +42,13 @@ button{touch-action:manipulation}
 .m-toasts .t-info{color:var(--color-info)}
 .m-toasts .t-warning{color:var(--color-warning)}
 .m-toasts .t-danger{color:var(--color-danger)}
+.m-lc-0{--seg:var(--chart-1);--ink:var(--chart-ink-on-light)}
+.m-lc-1{--seg:var(--chart-2);--ink:var(--chart-ink-on-light)}
+.m-lc-2{--seg:var(--chart-3);--ink:var(--chart-ink-on-light)}
+.m-lc-3{--seg:var(--chart-4);--ink:var(--chart-ink-on-light)}
+.m-lc-4{--seg:var(--chart-5);--ink:var(--chart-ink-on-dark)}
+.m-lc-5{--seg:var(--chart-6);--ink:var(--chart-ink-on-light)}
+.m-lc-6{--seg:var(--chart-7);--ink:var(--chart-ink-on-light)}
+.m-lc-7{--seg:var(--chart-8);--ink:var(--chart-ink-on-light)}
+.m-segbar [class^=m-lc-]{background:var(--seg)}
+.m-legend [class^=m-lc-]::before{content:"";width:var(--space-3);height:var(--space-3);background:var(--seg);flex:none}
