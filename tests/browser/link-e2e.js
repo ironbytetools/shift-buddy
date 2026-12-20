@@ -79,14 +79,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('laptop shows Phone linked', (await d.textContent('#d-link')).includes('Phone linked'));
   await d.waitForTimeout(1200);
   ok('pair dialog closes once live', !(await d.evaluate(() => document.getElementById('d-dlg').open)));
-  const stat = () => d.evaluate(() => document.querySelector('.stats .stat .d-big') && document.querySelector('.stats .stat .d-big').textContent);
+  const stat = () => d.evaluate(() => document.querySelector('#p-shift .d-big') && document.querySelector('#p-shift .d-big').textContent);
   ok('laptop catches up with counts made before linking', (await stat()) === '3');
   ok('laptop shows the open trailer map', (await d.locator('#p-trailer .d-map i:not(.empty)').count()) === 3 && (await d.textContent('#d-main')).includes('Trailer 1'));
   ok('laptop marks the shift Live', (await d.textContent('#d-main')).includes('Live'));
 
   await go('count');
   for (let i = 0; i < 2; i++) { await p.click('#add1'); await p.waitForTimeout(60); }
-  await d.waitForFunction(() => document.querySelector('.stats .d-big').textContent === '5', null, { timeout: 4000 }).catch(() => {});
+  await d.waitForFunction(() => document.querySelector('#p-shift .d-big').textContent === '5', null, { timeout: 4000 }).catch(() => {});
   ok('each +1 streams to the laptop', (await stat()) === '5');
   await p.click('#undo').catch(() => {});
   await d.waitForTimeout(800);
@@ -96,6 +96,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('lots panel lists the phone lot list', (await d.locator('.d-lot').count()) === 2);
 
   const has = id => d.locator('#p-' + id).count().then(n => n === 1);
+  ok('live view opens first with shift, trailer and attention columns', await d.isVisible('#p-shift') && await d.isVisible('#p-trailer') && await d.isVisible('#p-side') && (await d.getAttribute('#d-tabs [data-tab=live]', 'aria-selected')) === 'true');
+  await d.click('#d-tabs [data-tab=trailers]');
+  ok('Trailers tab shows the trailers and lots panels', await d.isVisible('#p-lots') && !(await d.isVisible('#p-shift')));
+  await d.evaluate(() => { const m = document.getElementById('d-main'); m.insertAdjacentHTML('beforeend', '<div id="tall" style="height:3000px"></div>'); window.scrollTo(0, 0); });
+  await d.mouse.move(600, 400); await d.mouse.wheel(0, 1200); await d.waitForTimeout(300);
+  ok('the laptop page scrolls', (await d.evaluate(() => window.scrollY)) > 500);
+  await d.evaluate(() => { const t = document.getElementById('tall'); if (t) t.remove(); window.scrollTo(0, 0); });
+  await d.click('#d-tabs [data-tab=live]');
   ok('recommended panels show by default', await has('pace') && await has('vsavg') && await has('down') && await has('next') && await has('trailers') && await has('lots'));
   ok('other panels stay off by default', !(await has('hours')) && !(await has('floor')) && !(await has('stock')) && !(await has('hist')) && !(await has('rec')));
   await go('link');
@@ -105,6 +113,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.waitForTimeout(900);
   ok('turning a panel on at the phone shows it on the laptop', await has('hours'));
   ok('turning a panel off at the phone hides it on the laptop', !(await has('trailers')));
+  await p.click('#lk-panels [data-panel=lots]'); await d.waitForTimeout(900);
+  ok('a tab hides when all its panels are off on the phone', !(await d.locator('#d-tabs [data-tab=trailers]').count()) && (await d.locator('#d-tabs [data-tab=history]').count()) + (await d.locator('#d-tabs [data-tab=hist]').count()) === 1);
+  await p.click('#lk-panels [data-panel=lots]');
   for (const id of ['trailers', 'floor', 'stock', 'hist', 'rec']) await p.click('#lk-panels [data-panel=' + id + ']');
   await d.waitForTimeout(900);
   ok('every panel renders when all are on', (await Promise.all(['trailer', 'trailers', 'lots', 'pace', 'hours', 'vsavg', 'down', 'floor', 'stock', 'next', 'hist', 'rec'].map(has))).every(Boolean));
@@ -157,10 +168,17 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.click('#d-wall');
   await d.waitForTimeout(400);
   ok('wallboard shows the big shift number', await d.isVisible('.d-wall-big') && !(await d.isVisible('#d-import')));
+  ok('wallboard shows current and next lot, current and next trailer', (await d.textContent('.d-w-cols')).includes('Current lot') && (await d.textContent('.d-w-cols')).includes('Next lot') && (await d.locator('.d-w-card').count()) === 2);
+  ok('pace band sits at the bottom of the wallboard', await d.evaluate(() => { const b = document.querySelector('.d-band'), c = document.querySelector('.d-w-cols'); return !!b && b.getBoundingClientRect().top > c.getBoundingClientRect().top; }));
+  ok('wallboard fits one screen', await d.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 2));
+  await go('count');
+  await p.click('#add1');
+  await d.waitForFunction(() => document.querySelector('.d-fx'), null, { timeout: 3000 }).catch(() => {});
+  ok('a +1 on the phone flashes the wallboard', (await d.locator('.d-fx').count()) > 0);
   await d.screenshot({ path: SHOTS + '/link-07-wallboard.png' });
   await d.keyboard.press('Escape');
   await d.waitForTimeout(300);
-  ok('Escape leaves the wallboard', !(await d.isVisible('.d-wall-big')) && await d.isVisible('#p-goal'));
+  ok('Escape leaves the wallboard', !(await d.isVisible('.d-wall-big')) && await d.isVisible('#p-shift'));
   await go('home');
   await p.click('#home-end');
   await p.waitForTimeout(400);
