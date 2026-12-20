@@ -1,4 +1,4 @@
-# v0.25 (2026-12-20)
+# v0.26 (2026-12-20)
 
 - Laptop link: a new tile on Home. The phone streams the shift live to a dashboard on your laptop over the same Wi-Fi or the iPhone's hotspot, with no internet, no server and no account. Pair with two QR scans, or with copy and paste.
 - Laptop dashboard at ironbytetools.github.io/shift-buddy/dash.html. It installs and works offline, and it keeps its own copy of each shift on the laptop. Panels:

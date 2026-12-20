@@ -25,7 +25,7 @@
 - v0.22 (2026-12-18): Downtime log, Equipment check, Reject pallet log, lot colors per trailer, End shift on Home, delete archived shifts, screen fit fix.
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
-- v0.25 (2026-12-20): Laptop link (WebRTC over Wi-Fi or hotspot, QR pairing), laptop dashboard with every panel chosen from the phone, detailed Trailers and Next trailers panels, wallboard, laptop alerts, snapshot file.
+- v0.26 (2026-12-20): Laptop link (WebRTC over Wi-Fi or hotspot, QR pairing), laptop dashboard with every panel chosen from the phone, detailed Trailers and Next trailers panels, wallboard, laptop alerts, snapshot file.
 
 ## Next (picked 2026-12-18)
 - Dropped 2026-12-18: trailer inspection, seal numbers, multi-line (Brad does not inspect or record seals and loads from one line).
