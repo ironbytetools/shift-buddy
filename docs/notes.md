@@ -31,3 +31,7 @@ Findings:
 ## 2026-12-20, v0.24
 - Auto start and end from the schedule. Not verified on the iPhone: whether Shift Buddy appears in the Shortcuts Open App list (reports differ by iOS version), and how the automation behaves when the phone is locked. Chrome offline mode stood in for airplane mode.
 - Finding: the project folder copy of src/vendor/gridiron-1.0.1/icons.svg and the PNG icons differ from the repo. The folder copies carry C2PA metadata added by the file platform; the repo copy matches MANIFEST.sha256. The repo is the source of truth for builds.
+
+## 2026-12-20, v0.25
+- Pallet map for an already-loaded trailer. Fill to here works per spot, not per pair, so an odd count is still one tap (tap the left spot of the last row). Gaps are flagged but not stored: the model keeps a count per lot, so the trailer graphic shows pallets packed from the nose. Storing positions would touch every map, edit and backup; not worth it unless Brad needs gaps remembered.
+- Chrome offline mode stood in for airplane mode. Not verified on the iPhone.

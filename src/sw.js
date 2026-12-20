@@ -1,4 +1,4 @@
-var VERSION = "0.24";
+var VERSION = "0.25";
 var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",
@@ -6,6 +6,7 @@ var ASSETS = [
   "manifest.webmanifest",
   "js/version.js",
   "js/model.js",
+  "js/loadmap.js",
   "js/materials.js",
   "js/projections.js",
   "js/pace.js",

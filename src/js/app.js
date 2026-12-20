@@ -1,5 +1,5 @@
 (function () {
-  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, PC = window.WSHPace, LG = window.WSHLogs, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes;
+  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, PC = window.WSHPace, LG = window.WSHLogs, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes, LM = window.WSHLoadMap;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
@@ -995,16 +995,27 @@
     goHome("invdone");
   }
 
-  function ldRow(s, i) {
-    return '<div class="m-segrow" data-ld="' + i + '"><div class="field-group"><label class="field-label" for="ld-l' + i + '">Lot</label><input class="input m-input" id="ld-l' + i + '" data-f="lot" type="text" inputmode="numeric" autocomplete="off" value="' + esc(s.lot || "") + '"></div>' +
-      '<div class="field-group"><label class="field-label" for="ld-n' + i + '">Pallets</label><input class="input m-input" id="ld-n' + i + '" data-f="n" type="number" inputmode="numeric" min="0" value="' + (s.n || "") + '"></div>' +
-      '<div class="field-group"><label class="field-label" for="ld-f' + i + '">First # (opt.)</label><input class="input m-input" id="ld-f' + i + '" data-f="from" type="number" inputmode="numeric" min="1" value="' + (s.from == null ? "" : s.from) + '"></div></div>';
-  }
+  var ldCells = [], ldMode = "fill", ldNextSet = false;
 
-  function readLd() {
-    var segs = [];
-    document.querySelectorAll("#ld-segs .m-segrow").forEach(function (r) { segs.push({ lot: r.querySelector('[data-f="lot"]').value, n: r.querySelector('[data-f="n"]').value, from: r.querySelector('[data-f="from"]').value }); });
-    return segs;
+  function ldLot() { return $("ld-lot").value.trim(); }
+
+  function renderLd() {
+    var cur = ldLot(), order = LM.lotList(ldCells, L.lots, cur), segs = LM.runs(ldCells);
+    var cmap = lotColors(order.map(function (l) { return { lot: l }; }), order), h = "";
+    ldCells.forEach(function (c, i) {
+      var row = Math.floor(i / 2) + 1, side = i % 2 ? "right" : "left";
+      h += '<button type="button" class="m-ld-cell' + (c ? " m-lc-" + cmap[c] : "") + '" data-ldc="' + i + '" aria-pressed="' + !!c + '" aria-label="Pallet ' + (i + 1) + ", row " + row + " " + side + (c ? ", " + esc(lotText(c)) : ", empty") + '"><small>' + (i + 1) + "</small>" + (c ? "<b>" + esc(c) + "</b>" : "") + "</button>";
+    });
+    $("ld-map").innerHTML = h;
+    $("ld-lots").innerHTML = order.map(function (l) { return '<button type="button" class="btn m-ld-lot m-lc-' + cmap[l] + '" data-ldl="' + esc(l) + '" aria-pressed="' + (l === cur) + '"><i aria-hidden="true"></i>' + esc(l) + "</button>"; }).join("");
+    document.querySelectorAll("[data-ldm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ldm === ldMode)); });
+    $("ld-help").textContent = ldMode === "fill" ? "Tap the last loaded pallet. Everything from the nose to it fills with the lot above." : "Tap a spot to add or remove one pallet. Pick another lot first to change a pallet's lot.";
+    var n = LM.count(ldCells), gp = LM.gaps(ldCells), sum;
+    if (!n) sum = '<span class="m-status">' + icon("i-info", "sm") + "Nothing marked yet</span>";
+    else sum = '<span class="m-status ok">' + icon("i-check-circle", "sm") + n + " on the trailer: " + segs.map(function (x) { return esc(lotText(x.lot)) + " " + x.n; }).join(", ") + "</span>";
+    if (gp) sum += '<span class="m-status warn">' + icon("i-warning", "sm") + gp + (gp === 1 ? " empty spot" : " empty spots") + " before the last pallet. The count uses the total.</span>";
+    $("ld-sum").innerHTML = sum;
+    if (!ldNextSet) $("ld-next").value = n ? LM.defaultNext(ldCells) : "";
   }
 
   function openLoaded() {
@@ -1012,8 +1023,10 @@
     $("ld-yes").hidden = false;
     $("ld-none").hidden = false;
     $("ld-tr").value = L.trailer;
-    $("ld-segs").innerHTML = ldRow({ lot: L.lots[0] || "" }, 0);
+    $("ld-lot").value = L.lots.indexOf(L.lotLabel) >= 0 ? L.lotLabel : (L.lots[0] || "");
+    ldCells = LM.blank(L.tsz); ldMode = "fill"; ldNextSet = false;
     $("ld-next").value = "";
+    renderLd();
     $("ld-step").innerHTML = stepText(2);
     goHome("loaded");
   }
@@ -1875,10 +1888,25 @@
       else toast("Could not copy on this phone", "warning");
     };
     $("ld-none").onclick = beginShift;
-    $("ld-yes").onclick = function () { $("ld-form").hidden = false; $("ld-yes").hidden = true; $("ld-none").hidden = true; setTimeout(function () { $("ld-l0").focus(); }, 60); };
-    $("ld-addseg").onclick = function () { var segs = readLd(); segs.push({ lot: "" }); $("ld-segs").innerHTML = segs.map(ldRow).join(""); };
+    $("ld-yes").onclick = function () { $("ld-form").hidden = false; $("ld-yes").hidden = true; $("ld-none").hidden = true; if (!ldLot()) setTimeout(function () { $("ld-lot").focus(); }, 60); };
+    $("ld-form").addEventListener("click", function (e) {
+      var m = e.target.closest("[data-ldm]");
+      if (m) { ldMode = m.dataset.ldm; renderLd(); return; }
+      var l = e.target.closest("[data-ldl]");
+      if (l) { $("ld-lot").value = l.dataset.ldl; renderLd(); return; }
+      var c = e.target.closest("[data-ldc]");
+      if (!c) return;
+      var lot = ldLot(), k = parseInt(c.dataset.ldc, 10);
+      if (!lot && !(ldMode === "one" && ldCells[k])) { toast("Enter the lot number first", "warning"); $("ld-lot").focus(); return; }
+      ldCells = ldMode === "fill" ? LM.fill(ldCells, k, lot) : (ldCells[k] && !lot ? LM.toggle(ldCells, k, ldCells[k]) : LM.toggle(ldCells, k, lot));
+      renderLd();
+    });
+    $("ld-lot").addEventListener("input", renderLd);
+    $("ld-next").addEventListener("input", function () { ldNextSet = $("ld-next").value !== ""; });
+    $("ld-clear").onclick = function () { ldCells = LM.blank(L.tsz); ldNextSet = false; renderLd(); };
     $("ld-go").onclick = function () {
-      var snap = M.snapshot(L), r = M.startLoaded(L, { trailer: $("ld-tr").value, segs: readLd(), next: $("ld-next").value }, now());
+      if (!LM.count(ldCells)) { toast("Tap the map to mark what's loaded, or go back and pick Nothing loaded", "warning"); return; }
+      var nx = $("ld-next").value, snap = M.snapshot(L), r = M.startLoaded(L, { trailer: $("ld-tr").value, segs: LM.toSegs(ldCells, nx), next: nx }, now());
       if (r.error) { L = X.normLive(JSON.parse(snap)); toast(r.error, "warning"); return; }
       undo.push(snap); save(); startFlow = false; goHome("main"); setTool("counter"); setPane("count");
       toast("Trailer " + L.trailer + ": " + r.pallets + " already on it. Lot " + L.lotLabel + ", pallet #" + (L.used + 1) + " next", "success");
