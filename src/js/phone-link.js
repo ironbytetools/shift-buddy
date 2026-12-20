@@ -14,7 +14,9 @@
   function snap() {
     var L = app.live();
     seq++;
-    return S.build(L, { now: Date.now(), app: window.APP_VERSION, seq: seq, src: src, goal: app.goal(), hours: app.hours() });
+    var t = Date.now(), x = null;
+    try { x = app.extra(t); } catch (e) { console.error(e); }
+    return S.build(L, { now: t, app: window.APP_VERSION, seq: seq, src: src, goal: app.goal(), hours: app.hours(), extra: x, panels: app.panels() });
   }
 
   function sendNow() {
@@ -56,6 +58,20 @@
     if (err) $("lk-err").innerHTML = '<div class="banner danger" role="alert">' + app.icon("i-x-circle") + '<div class="b-body"><div class="b-title">Could not link</div><div class="b-msg">' + app.esc(err) + "</div></div></div>";
   }
 
+  function paintPanels() {
+    var on = S.panels(app.panels());
+    $("lk-panels").innerHTML = S.PANELS.map(function (p) {
+      var v = on[p.id];
+      return '<div class="switch-row m-switch"><button class="switch" role="switch" aria-checked="' + v + '" data-panel="' + p.id + '" aria-labelledby="lk-p-' + p.id + '"></button><span id="lk-p-' + p.id + '">' + app.esc(p.label) + '</span><span class="switch-state">' + (v ? "On" : "Off") + "</span></div>";
+    }).join("");
+  }
+
+  function togglePanel(id) {
+    var cur = S.panels(app.panels());
+    cur[id] = !cur[id];
+    app.setPanels(cur).then(function () { paintPanels(); changed(); });
+  }
+
   function fail(e) { err = e && e.message ? e.message : String(e); stopScan(); step = "start"; paint(); }
 
   function stopScan() { if (scanner) scanner.stop(); }
@@ -88,7 +104,7 @@
       lastKey = "";
       sendNow();
       clearInterval(beat);
-      beat = setInterval(function () { if (link && link.state === "open") link.send({ t: "beat", src: src, at: Date.now() }); }, 10000);
+      beat = setInterval(function () { if (!link || link.state !== "open") return; if (Date.now() - lastSent >= 30000) sendNow(); else link.send({ t: "beat", src: src, at: Date.now() }); }, 10000);
       app.toast("Linked to laptop", "success");
     }
     if (s === "lost") { clearInterval(beat); app.toast("Laptop link lost. Counts still save here.", "warning"); }
@@ -112,6 +128,7 @@
     $("tool-link").addEventListener("click", function (e) {
       var b = e.target.closest("button");
       if (!b) return;
+      if (b.dataset.panel) { togglePanel(b.dataset.panel); return; }
       if (b.id === "lk-go") startScan();
       if (b.id === "lk-cancel" || b.id === "lk-cancel2") { stopScan(); if (link && link.state !== "open") link.close(); step = "start"; err = ""; paint(); }
       if (b.id === "lk-paste-go") { var v = $("lk-paste").value.trim(); if (v) { stopScan(); useOffer(v); } }
@@ -120,6 +137,7 @@
       if (b.id === "lk-file") saveFile();
     });
     paint();
+    paintPanels();
   }
 
   function leave() { stopScan(); }

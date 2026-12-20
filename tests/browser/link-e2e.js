@@ -81,7 +81,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('pair dialog closes once live', !(await d.evaluate(() => document.getElementById('d-dlg').open)));
   const stat = () => d.evaluate(() => document.querySelector('.stats .stat .d-big') && document.querySelector('.stats .stat .d-big').textContent);
   ok('laptop catches up with counts made before linking', (await stat()) === '3');
-  ok('laptop shows the open trailer map', (await d.locator('.d-map i:not(.empty)').count()) === 3 && (await d.textContent('#d-main')).includes('Trailer 1'));
+  ok('laptop shows the open trailer map', (await d.locator('#p-trailer .d-map i:not(.empty)').count()) === 3 && (await d.textContent('#d-main')).includes('Trailer 1'));
   ok('laptop marks the shift Live', (await d.textContent('#d-main')).includes('Live'));
 
   await go('count');
@@ -95,6 +95,21 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.screenshot({ path: SHOTS + '/link-04-laptop-live.png' });
   ok('lots panel lists the phone lot list', (await d.locator('.d-lot').count()) === 2);
 
+  const has = id => d.locator('#p-' + id).count().then(n => n === 1);
+  ok('recommended panels show by default', await has('pace') && await has('vsavg') && await has('down') && await has('next') && await has('trailers') && await has('lots'));
+  ok('other panels stay off by default', !(await has('hours')) && !(await has('floor')) && !(await has('stock')) && !(await has('hist')) && !(await has('rec')));
+  await go('link');
+  ok('phone lists every panel with a switch', (await p.locator('#lk-panels [data-panel]').count()) === 13);
+  await p.click('#lk-panels [data-panel=hours]');
+  await p.click('#lk-panels [data-panel=trailers]');
+  await d.waitForTimeout(900);
+  ok('turning a panel on at the phone shows it on the laptop', await has('hours'));
+  ok('turning a panel off at the phone hides it on the laptop', !(await has('trailers')));
+  for (const id of ['trailers', 'floor', 'stock', 'hist', 'rec']) await p.click('#lk-panels [data-panel=' + id + ']');
+  await d.waitForTimeout(900);
+  ok('every panel renders when all are on', (await Promise.all(['trailer', 'trailers', 'lots', 'pace', 'hours', 'vsavg', 'down', 'floor', 'stock', 'next', 'hist', 'rec'].map(has))).every(Boolean));
+  ok('next trailers shows 3 trailer cards with bills of lading', (await d.locator('#p-next .d-tcard').count()) === 3 && (await d.textContent('#p-next')).includes('Lbs'));
+  await d.screenshot({ path: SHOTS + '/link-06-laptop-all-panels.png', fullPage: true });
   await d.reload(); await d.waitForTimeout(900);
   ok('laptop keeps the shift after reload with no connection', (await stat()) === afterUndo && (await d.textContent('#d-main')).includes('As of'));
   await p.waitForFunction(() => document.getElementById('lk-status').textContent.includes('lost'), null, { timeout: 15000 }).catch(() => {});
@@ -111,7 +126,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const fp = '/tmp/' + f.suggestedFilename();
   await f.saveAs(fp);
   const snap = JSON.parse(fs.readFileSync(fp, 'utf8'));
-  ok('snapshot file uses the versioned format', snap.format === 'shift-buddy-snapshot' && snap.v === 1 && /^shift-buddy-snapshot-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(f.suggestedFilename()));
+  ok('snapshot file uses the versioned format', snap.format === 'shift-buddy-snapshot' && snap.v === 1.1 && /^shift-buddy-snapshot-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(f.suggestedFilename()));
   await d.setInputFiles('#d-import', fp);
   await d.waitForTimeout(700);
   ok('laptop opens the snapshot file', (await stat()) === String(Number(afterUndo) + 1), await stat());
@@ -135,6 +150,17 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.waitForTimeout(1200);
   ok('pairing again resumes the live view', (await d.textContent('#d-link')).includes('Phone linked') && (await stat()) === String(Number(afterUndo) + 1));
 
+  await go('count');
+  for (let i = 0; i < 20 && (await p.evaluate(() => document.getElementById('trn').textContent)) === '1'; i++) { await p.click('#add1'); await p.waitForTimeout(60); }
+  await d.waitForTimeout(900);
+  ok('a finished trailer shows in the detailed trailers table', (await d.locator('#p-trailers .d-trs tbody tr').count()) === 2 && (await d.textContent('#p-trailers')).includes('Gap before'));
+  await d.click('#d-wall');
+  await d.waitForTimeout(400);
+  ok('wallboard shows the big shift number', await d.isVisible('.d-wall-big') && !(await d.isVisible('#d-import')));
+  await d.screenshot({ path: SHOTS + '/link-07-wallboard.png' });
+  await d.keyboard.press('Escape');
+  await d.waitForTimeout(300);
+  ok('Escape leaves the wallboard', !(await d.isVisible('.d-wall-big')) && await d.isVisible('#p-goal'));
   await go('home');
   await p.click('#home-end');
   await p.waitForTimeout(400);
@@ -143,6 +169,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('ending the shift on the phone marks it ended on the laptop', (await d.textContent('#d-main')).includes('Ended'), (await d.textContent('#d-main')).slice(0, 120));
   await d.screenshot({ path: SHOTS + '/link-05-laptop-ended.png' });
 
+  ok('panel choices survive an app reload on the phone', (await p.reload(), await p.waitForTimeout(900), await go('link'), await p.getAttribute('#lk-panels [data-panel=rec]', 'aria-checked')) === 'true');
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(out.join('\n'));
   const fails = out.filter(l => l.startsWith('FAIL')).length;

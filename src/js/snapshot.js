@@ -1,6 +1,28 @@
 (function (root) {
   var FORMAT = "shift-buddy-snapshot";
   var V = 1;
+  var MINOR = 1;
+  var PANELS = [
+    { id: "trailer", label: "Current trailer map", on: true },
+    { id: "trailers", label: "Finished trailers", on: true },
+    { id: "lots", label: "Lot queue", on: true },
+    { id: "pace", label: "Pace outlook", on: true },
+    { id: "hours", label: "Pallets per hour, by hour", on: false },
+    { id: "vsavg", label: "This trailer vs your average", on: true },
+    { id: "down", label: "Downtime", on: true },
+    { id: "floor", label: "Rejects and equipment check", on: false },
+    { id: "stock", label: "Low stock and orders", on: false },
+    { id: "next", label: "Next trailers with bills of lading", on: true },
+    { id: "hist", label: "This shift vs your last 20", on: false },
+    { id: "rec", label: "Records and schedule", on: false },
+    { id: "alerts", label: "Alerts on the laptop", on: true }
+  ];
+
+  function panels(prefs) {
+    var out = {};
+    PANELS.forEach(function (p) { out[p.id] = prefs && typeof prefs[p.id] === "boolean" ? prefs[p.id] : p.on; });
+    return out;
+  }
 
   function own(t) { return Math.max(0, (t.total || 0) - (t.carried || 0)); }
 
@@ -20,7 +42,7 @@
     var started = L.shiftStart || (log.length && log[0].start) || null;
     var used = L.lotUsed || {};
     return {
-      format: FORMAT, v: V, app: o.app || "", at: at, seq: o.seq || 0, src: o.src || "",
+      format: FORMAT, v: V + MINOR / 10, app: o.app || "", at: at, seq: o.seq || 0, src: o.src || "",
       shift: {
         key: started ? "sh-" + started : "",
         startedAt: started, status: o.status || (started ? "live" : "idle"), endedAt: o.endedAt || null,
@@ -32,7 +54,9 @@
         pph: sd >= 60000 ? Math.round(sp / (sd / 3600000) * 10) / 10 : null,
         avgMs: k ? Math.round(sd / k) : null,
         down: o.down || null
-      }
+      },
+      x: o.extra || null,
+      panels: panels(o.panels)
     };
   }
 
@@ -58,7 +82,7 @@
     return "shift-buddy-snapshot-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".json";
   }
 
-  var api = { FORMAT: FORMAT, V: V, build: build, check: check, newer: newer, file: file };
+  var api = { FORMAT: FORMAT, V: V, PANELS: PANELS, panels: panels, build: build, check: check, newer: newer, file: file };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WSHSnapshot = api;
 })(typeof self !== "undefined" ? self : this);

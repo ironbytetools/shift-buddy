@@ -14,7 +14,9 @@ test('build carries counts, trailers, lots and pace for the dashboard', () => {
   ];
   const s = S.build(L, { now: 5000000, app: '0.25', seq: 4, src: 'p1', goal: 80, hours: 12 });
   assert.equal(s.format, 'shift-buddy-snapshot');
-  assert.equal(s.v, 1);
+  assert.equal(s.v, 1.1);
+  assert.equal(s.panels.pace, true);
+  assert.equal(s.panels.hours, false);
   assert.equal(s.shift.key, 'sh-1000');
   assert.equal(s.shift.pallets, 45);
   assert.equal(s.shift.trailers.length, 2);
@@ -58,4 +60,21 @@ test('newer: same phone uses sequence, different sources use time', () => {
 
 test('file name is dated', () => {
   assert.match(S.file({ at: new Date(2026, 11, 20, 7, 5).getTime() }), /^shift-buddy-snapshot-2026-12-20-0705\.json$/);
+});
+
+test('panel choices merge over defaults and ignore junk', () => {
+  const p = S.panels({ hours: true, pace: false, bogus: true, next: 'yes' });
+  assert.equal(p.hours, true);
+  assert.equal(p.pace, false);
+  assert.equal(p.next, true);
+  assert.equal(p.bogus, undefined);
+  assert.equal(Object.keys(p).length, S.PANELS.length);
+});
+
+test('extra panel data rides along without changing the core', () => {
+  const L = M.fresh(); L.shiftStart = 1; L.cnt = 1; L.segs = [{ lot: 'A', from: 1, n: 1 }];
+  const s = S.build(L, { now: 2, extra: { down: { total: 5 } }, panels: { rec: true } });
+  assert.deepEqual(s.x, { down: { total: 5 } });
+  assert.equal(s.panels.rec, true);
+  assert.ok(S.check(s).ok);
 });

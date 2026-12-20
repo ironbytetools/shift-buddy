@@ -814,6 +814,29 @@
     $("pace-body").innerHTML = h;
   }
 
+  function linkExtra(t) {
+    var hrs = shiftHours(), goal = shiftGoal(), pe = PC.projectEnd(L, t, hrs), tg = PC.timeToGoal(L, t, goal, hrs), tv = PC.trailerVsAvg(L, t), ps = paceStatus();
+    var x = { goalRate: Math.round(goal / hrs * 10) / 10 };
+    x.pace = pe ? { end: pe.end, projected: pe.projected, perHour: pe.perHour == null ? null : Math.round(pe.perHour * 10) / 10, met: !!(tg && tg.met), at: tg && tg.at || null, byEnd: tg && tg.byEnd != null ? tg.byEnd : null, needRate: tg && tg.needRate ? Math.ceil(tg.needRate) : null } : null;
+    x.vs = { cur: ps.cur == null ? null : Math.round(ps.cur * 10) / 10, avg: ps.avg == null ? null : Math.round(ps.avg * 10) / 10 };
+    x.hours = PC.byHour(L, t, new Date(t).getTimezoneOffset() * 60000).map(function (h) { return { start: h.start, pallets: Math.round(h.pallets * 10) / 10 }; });
+    x.trailer = tv ? { avg: Math.round(tv.avg), elapsed: Math.round(tv.elapsed), diff: Math.round(tv.diff), projected: tv.projected == null ? null : Math.round(tv.projected) } : null;
+    var od = LG.openDown(logs), dsh = downShift(t);
+    x.down = { open: od ? { reason: od.reason, start: od.start } : null, total: dsh.total, stops: dsh.list.length, top: dsh.byReason[0] ? dsh.byReason[0].reason : null };
+    var eq = logs.filter(function (r) { return r.kind === "equip"; }).sort(function (a, b) { return b.at - a.at; })[0];
+    x.floor = { rejects: logs.filter(function (r) { return r.kind === "reject" && r.status === "open"; }).length, equip: eq ? { at: eq.at, ok: !LG.equipResult(eq).problems.length } : null };
+    var li = latestInv();
+    x.stock = li ? { at: li.at, order: MAT.suggest(li.counts).order.map(function (o) { return { name: o.name, short: o.short, unit: o.unit || "" }; }) } : null;
+    var ch = PJ.normChart(meta.weightChart) || PJ.DEFAULT_CHART;
+    x.next = PJ.forecast(L, 3, t).map(function (f) { return { n: f.trailer, loaded: f.loaded, current: f.current, segs: f.segs.map(function (g) { return { lot: PJ.isUnknown(g.lot) ? "" : String(g.lot), from: g.from != null ? g.from : null, n: g.n }; }) }; });
+    x.chart = { bags: ch.bags, lbs: ch.lbs };
+    var rc = RC.compute(shifts, goal);
+    x.rec = { best: rc.best ? rc.best.value : null, fastest: rc.fastest ? rc.fastest.value : null, streak: rc.streak };
+    var scc = schedCfg(), nx = scc ? SC.next(scc, SC.overrides(logs), t) : null;
+    x.sched = nx ? { start: nx.start, end: nx.end, now: nx.now } : null;
+    return x;
+  }
+
   var stockOpen = null;
   function renderStock() {
     var li = latestInv(), h = "";
@@ -1338,6 +1361,7 @@
     return enqueue(function () { return db.put("logs", rec); }).then(function () {
       if (saveFailed) { toast("Could not save that entry", "danger"); return false; }
       if (msg) toast(msg, "success");
+      if (window.WSHPhoneLink) window.WSHPhoneLink.changed();
       render();
       return true;
     });
@@ -2098,7 +2122,7 @@
       return Promise.all(tasks).then(function () { return first; });
     }).then(function (first) {
       render();
-      if (window.WSHPhoneLink) window.WSHPhoneLink.init({ live: function () { return L; }, goal: shiftGoal, hours: shiftHours, icon: icon, esc: esc, toast: toast, download: download });
+      if (window.WSHPhoneLink) window.WSHPhoneLink.init({ live: function () { return L; }, goal: shiftGoal, hours: shiftHours, extra: linkExtra, panels: function () { return meta.dashPanels || null; }, setPanels: function (v) { meta.dashPanels = v; return enqueue(function () { return db.setMeta("dashPanels", v); }); }, icon: icon, esc: esc, toast: toast, download: download });
       setInterval(tick, 1000);
       if (N.latestUnread(notes)) setTool("notes");
       else if (!shiftRunning()) setTool("home");
