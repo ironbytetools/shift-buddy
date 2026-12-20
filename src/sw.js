@@ -8,6 +8,7 @@ var ASSETS = [
   "dash.webmanifest",
   "js/version.js",
   "js/model.js",
+  "js/loadmap.js",
   "js/materials.js",
   "js/projections.js",
   "js/pace.js",
