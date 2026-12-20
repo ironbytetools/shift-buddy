@@ -21,4 +21,4 @@
 - Snapshot file: save the current shift on the phone and open it on the laptop, for example over AirDrop. It uses the same versioned format as the live link (shift-buddy-snapshot v1.1).
 - Data: one new setting (dashPanels). No schema change. Nothing on the phone is ever overwritten by the laptop.
 
-Tests: 106 unit and 326 browser checks pass, including 46 for the link and dashboard run with no internet on either side.
+Tests: 111 unit and 336 browser checks pass, including 46 for the link and dashboard run with no internet on either side.

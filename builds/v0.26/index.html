@@ -90,14 +90,24 @@
         <button class="btn m-back" data-home="back"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-left"/></svg><span class="m-back-t">Back</span></button>
         <div class="m-step" id="ld-step"></div>
         <h2 class="form-title">Trailer already loaded?</h2>
-        <p class="m-note">If the last shift left a trailer partly loaded, enter what's on it. Counting picks up from there, and those pallets don't count toward your shift.</p>
+        <p class="m-note">If the last shift left a trailer partly loaded, tap the last loaded pallet on the map. Counting picks up from there, and those pallets don't count toward your shift.</p>
         <button class="btn btn-primary m-wide m-action" id="ld-none"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Nothing loaded, start counting</button>
         <button class="btn m-wide m-action" id="ld-yes"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Yes, enter what's on it</button>
-        <div class="card" id="ld-form" hidden>
+        <div class="card m-ld" id="ld-form" hidden>
           <div class="field-group"><label class="field-label" for="ld-tr">Trailer #</label><input class="input m-input" id="ld-tr" type="number" inputmode="numeric" min="1"></div>
-          <div id="ld-segs"></div>
-          <button class="btn m-wide" type="button" id="ld-addseg"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add a lot row</button>
-          <div class="field-group"><label class="field-label" for="ld-next">Next pallet sticker for the last lot</label><input class="input m-input" id="ld-next" type="number" inputmode="numeric" min="1" placeholder="Worked out from the rows"></div>
+          <div class="field-group"><label class="field-label" for="ld-lot">Lot for the pallets you tap</label><input class="input m-input" id="ld-lot" type="text" inputmode="numeric" autocomplete="off"></div>
+          <div class="m-ld-lots" id="ld-lots" role="group" aria-label="Lots"></div>
+          <div class="btn-group m-seg" role="group" aria-label="Tap mode">
+            <button class="btn" type="button" data-ldm="fill" aria-pressed="true">Fill to here</button>
+            <button class="btn" type="button" data-ldm="one" aria-pressed="false">One pallet</button>
+          </div>
+          <p class="field-help m-hint" id="ld-help"></p>
+          <div class="m-ld-end"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-up"/></svg>Nose</div>
+          <div class="m-ld-map" id="ld-map" role="group" aria-label="Trailer positions, nose first"></div>
+          <div class="m-ld-end"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-down"/></svg>Doors</div>
+          <p class="m-ld-sum" id="ld-sum" aria-live="polite"></p>
+          <button class="btn m-wide" type="button" id="ld-clear"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Clear the map</button>
+          <div class="field-group"><label class="field-label" for="ld-next">Next pallet sticker for the last lot</label><input class="input m-input" id="ld-next" type="number" inputmode="numeric" min="1"></div>
           <button class="btn btn-primary m-wide m-action" id="ld-go"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Start counting</button>
         </div>
       </div>
@@ -464,6 +474,7 @@
 <script src="vendor/gridiron-1.0.1/charts.js"></script>
 <script src="js/version.js"></script>
 <script src="js/model.js"></script>
+<script src="js/loadmap.js"></script>
 <script src="js/materials.js"></script>
 <script src="js/projections.js"></script>
 <script src="js/pace.js"></script>
