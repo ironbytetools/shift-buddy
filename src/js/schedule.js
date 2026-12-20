@@ -93,7 +93,35 @@
     return null;
   }
 
-  var S = { PATTERN: PATTERN, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
+  function windowAt(cfg, ovr, t, lead) {
+    lead = lead || 0;
+    var k = keyOf(t), best = null;
+    for (var i = -1; i <= 1; i++) {
+      var p = plan(cfg, ovr, add(k, i)), sp = span(p);
+      if (sp && t >= sp.start - lead && t < sp.end && (!best || sp.start > best.start)) best = { date: p.date, type: p.type, start: sp.start, end: sp.end, hours: sp.hours, key: p.date + "@" + p.start };
+    }
+    return best;
+  }
+
+  var AUTO = { lead: 3600000, stop: 3600000, snooze: 1800000 };
+
+  function auto(o) {
+    var cfg = o.cfg;
+    if (!cfg || o.off) return null;
+    var lead = o.lead != null ? o.lead : AUTO.lead, stop = o.stop != null ? o.stop : AUTO.stop, w;
+    if (o.running) {
+      w = o.shiftStart ? windowAt(cfg, o.ovr, o.shiftStart, lead) : null;
+      return w && o.now >= w.end && o.now >= (o.snooze || 0) ? { act: "end", win: w } : null;
+    }
+    w = windowAt(cfg, o.ovr, o.now, lead);
+    if (!w || o.now >= w.end - stop) return null;
+    if ((o.shifts || []).some(function (s) { return !s.archivedAt && s.startedAt >= w.start - lead && s.startedAt < w.end; })) return null;
+    return { act: "start", win: w, seen: o.seen === w.key };
+  }
+
+  function alertTime(hm, before) { var m = mins(hm); return m == null ? null : hhmm(m - (before || 0)); }
+
+  var S = { AUTO: AUTO, windowAt: windowAt, auto: auto, alertTime: alertTime, PATTERN: PATTERN, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
   root.WSHSchedule = S;
   if (typeof module !== "undefined" && module.exports) module.exports = S;
 })(typeof self !== "undefined" ? self : this);

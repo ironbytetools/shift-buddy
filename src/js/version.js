@@ -1,2 +1,2 @@
-self.APP_VERSION = "0.23";
-self.BUILD_DATE = "2026-12-18";
+self.APP_VERSION = "0.24";
+self.BUILD_DATE = "2026-12-20";

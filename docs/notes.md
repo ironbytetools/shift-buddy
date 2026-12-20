@@ -27,3 +27,7 @@ Findings:
 ## 2026-12-16, v0.7
 - Brad got no Update banner for v0.6. Likely causes: (1) the banner was hidden on the Count screen by design; (2) iOS resumes a home-screen app instead of reloading it, so no update check ran; (3) sw.js bytes didn't change between v0.5 and v0.6 (only the imported version.js did), and it's unverified whether WebKit byte-checks imported scripts. All three are fixed in v0.7.
 - Release rule: bump the version in both src/js/version.js and src/sw.js. tests/release.test.js enforces it.
+
+## 2026-12-20, v0.24
+- Auto start and end from the schedule. Not verified on the iPhone: whether Shift Buddy appears in the Shortcuts Open App list (reports differ by iOS version), and how the automation behaves when the phone is locked. Chrome offline mode stood in for airplane mode.
+- Finding: the project folder copy of src/vendor/gridiron-1.0.1/icons.svg and the PNG icons differ from the repo. The folder copies carry C2PA metadata added by the file platform; the repo copy matches MANIFEST.sha256. The repo is the source of truth for builds.

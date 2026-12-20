@@ -6,11 +6,11 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.23
+**Current version:** v0.24
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-20
 
 ---
 
@@ -128,9 +128,11 @@ Rules:
 | v0.21 | 2026-12-18 | Full screen on installed iPhone (no blank band at the bottom) |
 | v0.22 | 2026-12-18 | Downtime, Equipment check, Rejects, lot colors, End shift on Home, delete archived shifts, screen fit fix |
 | v0.23 | 2026-12-18 | Schedule with regular and OT hours, Records, app-icon Home, Setup Shift panel removed |
+| v0.24 | 2026-12-20 | Shifts start and end from the schedule, iPhone Shortcuts shift-start alert |
 
 ## Open items
 
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
 - [ ] Run one shift in airplane mode on the iPhone
+- [ ] Set up the Shortcuts shift-start alert (Schedule, Shift-start alert on iPhone) and confirm Shift Buddy shows in Open App
 - [ ] Pick the next build from docs/roadmap.md

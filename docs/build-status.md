@@ -1,6 +1,6 @@
 # Build status
 
-**Current version:** v0.23 (2026-12-18)  ·  **App name:** Shift Buddy  ·  **Schema:** v5  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
+**Current version:** v0.24 (2026-12-20)  ·  **App name:** Shift Buddy  ·  **Schema:** v5  ·  **Hosted:** https://ironbytetools.github.io/shift-buddy/ (repo ironbytetools/shift-buddy)
 
 ## What works (v0.1 to v0.5)
 - Hub shell: app bar with version badge and settings, bottom tab bar (Counter, Trends, Notes), dark Gridiron theme at spacious density.
@@ -27,6 +27,7 @@
 - v0.21: Full-screen fix for the installed iPhone app. iOS 26 standalone reports innerHeight short by about the status bar height; fitShell() in app.js sets --app-h to the screen height when installed and the gap is under 15% of the viewport (keyboard open or Safari: unchanged), and .m-shell uses height:var(--app-h,auto). No data changes.
 - v0.22: v0.21 shell sizing reverted (a fixed shell taller than the WebKit viewport gets clipped). Fix is html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))} under display-mode standalone, which makes iOS grow the installed app to full height. Downtime, Equipment check and Rejects tools (js/logs.js, logs store, schema 5, IDB 4). Lot colors by load order with per-trailer collision bump (lotOrder, lotColors). End shift on Home. Delete archived shifts with typed DELETE; meta.deletedShifts tombstones skip imports (X.tombstones, X.dropDeleted). Tests: 73 unit; browser 44 core, 8 Trends, 14 Notes, 53 trailers, 20 start, 26 prompts, 24 Pace, 34 logs (dock and strip on screen at 375x667, 393x852, 430x932). Upgrade from v0.21 kept the shift, saved shift and materials.
 - v0.23: Launcher as app icons (.m-apps/.m-app/.m-app-ic/.m-app-n in the mobile proposal; subtitle span shown only with class on for alerts). js/schedule.js (WSHSchedule: PATTERN, norm, plan, overrides, editRec, span, summary, next, weekStart, periodStart) with sched records in logs store (id sc-YYYY-MM-DD, type day/night/otday/otnight/off/rot, newest updatedAt wins); meta.schedule {anchor, anchorDay, dayStart, nightStart, hours}; dialog #dlg-sched. js/records.js (WSHRecords.compute). Setup Shift panel (#endshift, #discard) removed; endShift() on #home-end. Tests: 82 unit; browser 45 core, 8, 14, 53, 20, 26, 24, 34 logs, 22 schedule and records.
+- v0.24: Auto start and end from the schedule. WSHSchedule.windowAt (shift window from 1 h before start to end; at changeover the later start wins) and WSHSchedule.auto (start when no shift runs, not in the last hour, not if a saved shift started in the window; end after the end of the window the running shift started in, with a 30 min snooze). App: autoCheck on boot, foreground and every 30 s (the 30 s check only acts on Home); start goes into the existing setup flow once per window (meta.autoSeen), banner #auto-go on Home and Notes; end uses confirmBox with Keep counting (meta.autoSnooze) and finishShift(), shared with Home End shift. Switch meta.autoShift in the Schedule tool, plus the Shortcuts guide (#sc-guide). ?start=1 opens setup and is stripped with replaceState. Tests: 93 unit (11 new in auto-shift.test.js); browser 45, 8, 14, 53, 20, 26, 24, 34, 22, plus 34 in auto-e2e.js, all offline. Upgrade from v0.23 with a shift running kept the counts and the end prompt fired offline.
 - Offline and updates: service worker caches the whole app, fonts and icons included. Updates wait for your tap.
 
 ## Test results
@@ -42,6 +43,7 @@
 - Gridiron finding: dark chart slots 1 and 2 fail the lightness-band check in the dataviz validator (too light on the raised surface). Trends uses one series per chart, so nothing relies on telling those two apart. Proposed for Gridiron 1.1.
 
 ## Open action items
+0. **You:** set up the shift-start alert from Schedule, Shift-start alert on iPhone, and tell me whether Shift Buddy shows up in the Open App list. If it does not, the guide's Show Notification fallback works but tapping it opens Shortcuts, not the app.
 1. **You:** accept or edit the Gridiron phone-layout proposal (gridiron-proposal-mobile.md), now including the v0.13 phone table, key/value and status strip patterns.
 2. **You:** install from Safari (Share, then Add to Home Screen), then run one shift in airplane mode on the iPhone and report anything off.
 3. **You:** check the 6-trailer projection against a real shift, and spot-check the built-in weight chart (30 bags, 1,653.75 lbs per pallet) and enter it once under Shift tools, Trailer projections.
