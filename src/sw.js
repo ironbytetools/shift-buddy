@@ -1,4 +1,4 @@
-var VERSION = "0.26";
+var VERSION = "0.27";
 var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",

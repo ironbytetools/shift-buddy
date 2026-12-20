@@ -83,14 +83,14 @@
     };
   }
 
-  function trailerMap(segs, tsz, colorsFor, live) {
+  function trailerMap(segs, tsz, colorsFor, live, hot) {
     var list = [];
     segs.forEach(function (s) { for (var k = 0; k < s.n; k++) list.push({ lot: s.lot, num: s.from == null ? null : s.from + k }); });
     var slots = Math.max(tsz, list.length); if (slots % 2) slots++;
     var cm = colorsFor(segs), h = '<div class="d-map" role="img" aria-label="' + esc(segs.map(function (x) { return "Lot " + x.lot + " " + x.n + " pallets"; }).join("; ") || "Empty trailer") + ', loaded front to back">', nextSet = false;
     for (var i = 0; i < slots; i++) {
       var c = list[i];
-      if (c) { h += '<i class="m-lc-' + cm[c.lot] + '">' + (c.num != null ? c.num : "") + "</i>"; continue; }
+      if (c) { h += '<i class="m-lc-' + cm[c.lot] + (i === hot ? fxc("plus", "d-fx-cell") + '"' + fxs("plus") : '"') + ">" + (c.num != null ? c.num : "") + "</i>"; continue; }
       var nx = live && !nextSet; if (nx) nextSet = true;
       h += '<i class="empty' + (nx ? " next" : "") + '"></i>';
     }
@@ -238,22 +238,184 @@
     if (od && !(pod && pod.start === od.start)) { toast("Line down: " + od.reason, "warning"); beep(); }
   }
 
+  var fx = {}, FU = 900, RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null, tab = "live";
+  var TABS = [["live", "Live", null], ["trailers", "Trailers", ["trailers", "lots"]], ["next", "Next trailers", ["next"]], ["floor", "Floor", ["down", "floor", "stock"]], ["hist", "History", ["pace", "hours", "vsavg", "hist", "rec"]]];
+
+  function still() { return !!(RM && RM.matches); }
+  function fire(k, units, data) { if (still()) return; var n = Date.now(); fx[k] = { at: n, until: n + FU * units, data: data || null }; }
+  function fxOn(k) { var f = fx[k]; return f && Date.now() < f.until ? f : null; }
+  function fxc(k, cls) { return fxOn(k) ? " d-fx " + cls : ""; }
+  function fxs(k) { var f = fxOn(k); return f ? ' style="--fx-p:' + ((Date.now() - f.at) / FU).toFixed(2) + '"' : ""; }
+
+  function shiftEnd(s, x) { return x.sched && x.sched.now ? x.sched.end : x.pace && x.pace.end ? x.pace.end : s.startedAt && s.hours ? s.startedAt + s.hours * 3600000 : null; }
+  function dayNight(s) { var h = s.startedAt ? new Date(s.startedAt).getHours() : 12; return h >= 4 && h < 16 ? "Day shift" : "Night shift"; }
+  function goalTxt(s, p) { return !p ? "" : p.met ? " · goal " + s.goal + " met" : p.at && p.byEnd ? " · goal " + s.goal + " about " + clock(p.at) : ""; }
+
+  function status(s, x, now) {
+    var od = x.down && x.down.open, vs = x.vs || {}, p = x.pace, hrs = s.startedAt ? (now - s.startedAt) / 3600000 : 0;
+    if (od) return { k: "down", ic: "i-x-circle", t: "LINE DOWN", d: esc(od.reason) + " · " + fmt(now - od.start) };
+    if (vs.cur != null && vs.avg != null) {
+      if (vs.cur >= vs.avg * 0.95) return { k: "ok", ic: "i-check-circle", t: "ON PACE", d: vs.cur + " pallets/hr · avg " + vs.avg + goalTxt(s, p) };
+      var under = Math.round(vs.avg * hrs - s.pallets);
+      return { k: "behind", ic: "i-warning", t: "BEHIND", d: (under > 0 ? under + " pallets under your average · " : "") + (p && p.needRate && !p.met && !p.byEnd ? "need " + p.needRate + "/hr for goal " + s.goal : vs.cur + " vs " + vs.avg + " pallets/hr") };
+    }
+    if (p && (p.met || p.byEnd != null)) {
+      if (p.met || p.byEnd) return { k: "ok", ic: "i-check-circle", t: "ON PACE", d: (p.perHour != null ? p.perHour + " pallets/hr" : "") + goalTxt(s, p) };
+      return { k: "behind", ic: "i-warning", t: "BEHIND", d: "need " + p.needRate + "/hr for goal " + s.goal };
+    }
+    return { k: "wait", ic: "i-clock", t: "PACE", d: "Shows once there is enough data" };
+  }
+
+  function lotInfo(s, x) {
+    if (!s.lot || !s.lots || !s.lots.length) return null;
+    var i = -1, k;
+    s.lots.forEach(function (l, j) { if (l.lot === s.lot) i = j; });
+    if (i < 0) return null;
+    var l = s.lots[i], left = Math.max(0, s.lsz - l.used), nx = null, rate = x.pace && x.pace.perHour;
+    for (k = i + 1; k < s.lots.length; k++) if (s.lots[k].used < s.lsz) { nx = s.lots[k].lot; break; }
+    return { lot: l.lot, used: l.used, left: left, next: nx, eta: rate ? left / rate * 3600000 : null, low: left <= 5 };
+  }
+
+  function nextUp(s, x) {
+    var nx = (x.next || []).filter(function (f) { return !(s.open && String(f.n) === String(s.open.n)); });
+    return nx[0] || null;
+  }
+  function nextEta(s, x) {
+    var avg = x.trailer ? x.trailer.avg : s.avgMs;
+    return s.open && s.open.start && avg ? "starts about " + clock(s.open.start + avg) : "";
+  }
+  function nextCells(f, cm) {
+    var cells = "", i = 0;
+    f.segs.forEach(function (g) { for (var j = 0; j < g.n; j++, i++) cells += '<i class="m-lc-' + cm[g.lot] + (i >= f.loaded ? " todo" : "") + '">' + (g.from != null ? g.from + j : "") + "</i>"; });
+    return cells;
+  }
+  function lotSummary(f, cm) {
+    var by = {}, order = [];
+    f.segs.forEach(function (g) { var k = g.lot || "?"; if (!by[k]) { by[k] = 0; order.push(g); } by[k] += g.n; });
+    return '<span class="d-legend">' + order.map(function (g) { return '<span class="m-lc-' + cm[g.lot] + '">' + (g.lot ? esc(g.lot) : "Next lot") + " x" + by[g.lot || "?"] + "</span>"; }).join("") + "</span>";
+  }
+
+  function deltaBadge(d) { return d == null ? "" : Math.abs(d) < 60000 ? badge("", "i-check", "avg") : d < 0 ? badge("success", "i-arrow-down", fmt(-d) + " faster") : badge("warning", "i-arrow-up", fmt(d) + " slower"); }
+  function vsInfo(x, live, r) {
+    var tv = x.trailer;
+    if (!tv) return null;
+    var diff = tv.diff + (live ? Date.now() - r.snap.at : 0);
+    return Math.abs(diff) < 30000 ? { k: "success", ic: "i-check-circle", t: "On your average" } : diff <= 0 ? { k: "success", ic: "i-arrow-down", t: fmt(-diff) + " ahead of avg" } : { k: "warning", ic: "i-arrow-up", t: fmt(diff) + " behind avg" };
+  }
+
+  function attention(r, s, x, now, li, end) {
+    var a = [];
+    if (r.endedAt) return a;
+    if (s.needLot) a.push({ k: "warning", ic: "i-warning", title: "Phone needs the next lot number" });
+    else if (li && li.low) a.push({ k: "warning", ic: "i-warning", title: "Lot " + esc(li.lot) + ": " + li.left + " left. Stage " + (li.next ? "lot " + esc(li.next) : "the next lot") + " now" });
+    if (end && end > now && end - now <= 3600000) a.push({ k: "warning", ic: "i-clock", title: "Set up for the next shift", msg: "Shift ends " + clock(end) + ", " + mins(end - now) + " left", setup: true });
+    var f = x.floor;
+    if (f && f.rejects) a.push({ k: "warning", ic: "i-warning", title: f.rejects + " reject pallet" + (f.rejects === 1 ? "" : "s") + " open" });
+    (x.stock && x.stock.order || []).forEach(function (o) { a.push({ k: "", ic: "i-info", title: "Order " + esc(o.name) + " (" + o.short + (o.unit ? " " + esc(o.unit) : "") + ")" }); });
+    return a;
+  }
+
+  function detectFx(p, c) {
+    if (!p || !c || !p.shift || !c.shift || p.shift.key !== c.shift.key) return;
+    var ps = p.shift, cs = c.shift, px = p.x || {}, cx = c.x || {};
+    if (cs.pallets > ps.pallets) fire("plus", 2);
+    if (cs.trailers.length > ps.trailers.length) {
+      var d = cs.trailers[cs.trailers.length - 1];
+      fire("done", 5, d);
+      var fr = px.rec && px.rec.fastest;
+      if (fr && d.dur && d.dur < fr) fire("best", 6, "Fastest trailer on record: " + fmt(d.dur));
+    }
+    if (cs.lot && ps.lot && cs.lot !== ps.lot && !cs.needLot) fire("lot", 3);
+    if (cs.goal && ps.pallets < cs.goal && cs.pallets >= cs.goal) fire("goal", 8);
+    var b = cx.rec && cx.rec.best;
+    if (b && ps.pallets <= b && cs.pallets > b) fire("best", 6, "New best shift: " + cs.pallets + " pallets");
+    var a = status(ps, px, p.at).k, z = status(cs, cx, c.at).k;
+    if (a !== z && a !== "wait" && z !== "down") fire("status", 3);
+  }
+
+  function gauge(v, goal) {
+    var pct = goal ? Math.min(100, Math.round(v / goal * 100)) : 0, arc = "M 10 50 A 40 40 0 0 1 90 50";
+    return '<div class="d-gauge"><svg viewBox="0 0 100 56" aria-hidden="true"><path class="t" d="' + arc + '" pathLength="100"/><path class="f' + (goal && v >= goal ? " met" : "") + '" d="' + arc + '" pathLength="100" stroke-dasharray="' + pct + ' 100"/></svg><div class="d-gv"><span class="d-big' + fxc("plus", "d-fx-num") + '"' + fxs("plus") + ">" + v + '</span><span class="d-muted">of ' + goal + " pallets · " + pct + "%</span></div></div>";
+  }
+
+  function lastTrailers(s, colorsFor) {
+    var timed = s.trailers.filter(function (q) { return q.dur > 0; }), avg = timed.length ? timed.reduce(function (a, q) { return a + q.dur; }, 0) / timed.length : null;
+    return '<div class="d-last">' + s.trailers.slice(-3).reverse().map(function (q) {
+      var cm = colorsFor(q.segs);
+      return '<div class="d-last-row"><b>T' + esc(q.n) + '</b><div class="m-segbar d-grow" aria-hidden="true">' + q.segs.map(function (g) { return '<span class="m-lc-' + cm[g.lot] + '" style="flex:' + g.n + '"></span>'; }).join("") + '</div><span class="d-mono">' + fmt(q.dur) + "</span>" + deltaBadge(avg && q.dur ? q.dur - avg : null) + '<span class="d-muted">' + (q.end ? clock(q.end) : "") + "</span></div>";
+    }).join("") + "</div>";
+  }
+
+  function liveHtml(r, s, x, P, live, t, colorsFor) {
+    var now = r.endedAt || (live ? t : r.snap.at), goal = s.goal || 0, st = status(s, x, now), end = shiftEnd(s, x), p = x.pace, li = lotInfo(s, x), vs = x.vs || {};
+    var hdr = r.endedAt ? badge("", "i-check", "Ended " + clock(r.endedAt)) : live ? badge("success", "i-check-circle", "Live") : badge("warning", "i-warning", "As of " + clock(r.snap.at));
+    var stb = st.k === "wait" ? badge("", "i-clock", "Pace shows soon") : badge(st.k === "ok" ? "success" : st.k === "down" ? "danger" : "warning", st.ic, st.t.charAt(0) + st.t.slice(1).toLowerCase());
+    var rate = vs.cur != null ? vs.cur + (vs.avg != null ? " vs " + vs.avg + "/hr avg" : "/hr") : s.pph != null ? s.pph + "/hr" : "";
+    var rows = [];
+    rows.push(["Goal " + goal, p && p.met ? badge("success", "i-check-circle", "Met") : p && p.at ? (p.byEnd ? "about " + clock(p.at) : badge("warning", "i-warning", "Need " + p.needRate + "/hr")) : "–"]);
+    if (p && p.projected != null) rows.push(["By " + clock(p.end), p.projected + " pallets"]);
+    rows.push(["Shift time", fmt(s.startedAt ? now - s.startedAt : null) + (end && end > now && !r.endedAt ? " · " + mins(end - now) + " left" : "")]);
+    rows.push(["Trailers done", s.trailers.length + (s.avgMs ? " · avg " + fmt(s.avgMs) : "")]);
+    var h = '<div class="d-live"><section class="panel d-c1" id="p-shift"><h2>Shift' + hdr + "</h2>" + gauge(s.pallets, goal) + '<div class="d-row">' + stb + '<span class="d-grow"></span><span class="d-muted">' + rate + "</span></div>" + kv(rows) + "</section>";
+    if (P.trailer) {
+      var o = s.open, title, side = "";
+      if (o) {
+        var vi = vsInfo(x, live, r);
+        title = "Trailer " + esc(o.n) + ' <span class="d-muted">' + o.cnt + " of " + s.tsz + " loaded</span>";
+        side = '<span class="d-badges">' + badge("accent", "i-clock", fmt(o.start ? now - o.start : null)) + (vi ? badge(vi.k, vi.ic, vi.t) : "") + "</span>";
+      } else title = "Trailer " + esc(s.nextTrailer) + ' <span class="d-muted">next</span>';
+      var body = trailerMap(o ? o.segs : [], s.tsz, colorsFor, true, o && fxOn("plus") ? o.cnt - 1 : -1);
+      body += '<div class="d-row"><span class="d-muted">Current lot</span><b class="' + fxc("lot", "d-fx-num").trim() + '"' + fxs("lot") + ">" + (s.needLot ? "?" : esc(s.lot || "–")) + "</b>" + (li ? '<span class="d-muted">' + li.left + " left" + (li.next ? " · next " + esc(li.next) : "") + "</span>" : "") + "</div>";
+      if (o && o.carried) body += '<p class="d-muted">' + o.carried + " pallets carried in from before the shift</p>";
+      if (P.trailers && s.trailers.length) body += '<h3 class="d-h3">Last trailers</h3>' + lastTrailers(s, colorsFor);
+      h += '<section class="panel d-c2' + fxc("done", "d-fx-done") + '"' + fxs("done") + ' id="p-trailer"><h2>' + title + side + "</h2>" + body + "</section>";
+    }
+    var att = attention(r, s, x, now, li, end);
+    var c3 = '<section class="panel d-c1" id="p-side"><h2>Needs attention</h2>' + (att.length ? '<div class="d-att">' + att.map(function (a) { return '<div class="d-att-i ' + a.k + '">' + icon(a.ic, "sm") + "<span>" + a.title + (a.msg ? ' <span class="d-muted">' + a.msg + "</span>" : "") + "</span></div>"; }).join("") + "</div>" : "<p>" + badge("success", "i-check-circle", "Nothing right now") + "</p>");
+    if (P.down && x.down) c3 += '<h3 class="d-h3">Downtime</h3><div class="d-row">' + (x.down.open ? badge("danger", "i-x-circle", "Down: " + x.down.open.reason) : badge("success", "i-check-circle", "Running")) + '<span class="d-grow"></span><span class="d-muted">' + (x.down.total ? mins(x.down.total) + " · " + x.down.stops + " stop" + (x.down.stops === 1 ? "" : "s") : "None logged") + "</span></div>";
+    var nx = P.next ? nextUp(s, x) : null;
+    if (nx) { var ncm = colorsFor(nx.segs); c3 += '<h3 class="d-h3">Next trailer</h3><div class="d-row"><b>Trailer ' + esc(nx.n) + '</b><span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + '</span></div><div class="d-map d-map-sm">' + nextCells(nx, ncm) + "</div>" + lotSummary(nx, ncm); }
+    return h + c3 + "</section></div>";
+  }
+
   function wallHtml(r) {
-    var s = r.snap.shift, x = r.snap.x || {}, live = isLive(r), t = Date.now(), goal = s.goal || 0, pct = goal ? Math.min(100, Math.round(s.pallets / goal * 100)) : 0;
-    var vs = x.vs || {}, pace = vs.cur == null || vs.avg == null ? "" : vs.cur >= vs.avg * 0.95 ? badge("success", "i-check-circle", "On pace") : badge("warning", "i-warning", "Behind pace");
-    var od = x.down && x.down.open, colorsFor = lotColors(s.trailers, s.lots);
-    var h = '<div class="d-wall-grid">';
-    h += '<div class="d-wall-main"><span class="d-wall-k">Pallets this shift</span><span class="d-wall-big">' + s.pallets + '</span><div class="d-meter' + (goal && s.pallets >= goal ? " met" : "") + '"><i style="width:' + pct + '%"></i></div><span class="d-wall-sub">' + pct + "% of " + goal + " goal " + pace + "</span></div>";
-    h += '<div class="d-wall-side">';
-    h += '<div class="d-wall-tile"><span class="d-wall-k">Trailer ' + esc(s.open ? s.open.n : s.nextTrailer) + '</span><span class="d-wall-mid">' + (s.open ? s.open.cnt : 0) + " / " + s.tsz + "</span></div>";
-    h += '<div class="d-wall-tile"><span class="d-wall-k">Pallets per hour</span><span class="d-wall-mid">' + (x.pace && x.pace.perHour != null ? x.pace.perHour : s.pph != null ? s.pph : "–") + "</span></div>";
-    h += '<div class="d-wall-tile"><span class="d-wall-k">Lot</span><span class="d-wall-mid">' + (s.needLot ? "?" : esc(s.lot || "–")) + "</span></div>";
-    h += "</div>";
-    h += '<div class="d-wall-map">' + trailerMap(s.open ? s.open.segs : [], s.tsz, colorsFor, true) + "</div>";
-    h += "</div>";
-    if (s.needLot && alertsOn(r)) h = '<div class="banner warning d-wall-alert" role="alert">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Phone needs the next lot number</div></div></div>' + h;
-    if (od && alertsOn(r)) h = '<div class="banner warning d-wall-alert" role="alert">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Line down: ' + esc(od.reason) + " · " + fmt((live ? t : r.snap.at) - od.start) + "</div></div></div>" + h;
-    return h;
+    var s = r.snap.shift, x = r.snap.x || {}, live = isLive(r), t = Date.now(), now = r.endedAt || (live ? t : r.snap.at), goal = s.goal || 0, pct = goal ? Math.min(100, Math.round(s.pallets / goal * 100)) : 0;
+    var st = status(s, x, now), colorsFor = lotColors(s.trailers, s.lots), end = shiftEnd(s, x), li = lotInfo(s, x);
+    var who = r.endedAt ? "Shift ended " + clock(r.endedAt) : dayNight(s) + (end ? " · " + (end > now ? mins(end - now) + " left" : "past shift end") : "") + (live ? "" : " · as of " + clock(r.snap.at));
+    var od = st.k === "down" && x.down.open, bc = "d-band d-band-" + st.k, bs = "";
+    if (od && !still()) { bc += " d-fx d-fx-down"; bs = ' style="--fx-p:' + ((t - od.start) / FU).toFixed(2) + '"'; }
+    else if (fxOn("status")) { bc += " d-fx d-fx-band"; bs = fxs("status"); }
+    var band = '<div class="' + bc + '"' + bs + ' role="status"><span class="d-band-t">' + icon(st.ic, "lg") + st.t + '</span><span class="d-band-d">' + st.d + "</span></div>";
+    var h = '<div class="d-whead"><!--tot--><div class="d-band-c"><b class="d-clock">' + clock(t) + '</b><span class="d-muted">' + who + '</span></div><button class="btn btn-ghost" data-act="wall-exit" aria-label="Exit wallboard">' + icon("i-x") + "</button></div>";
+    var best = fxOn("best");
+    if (best) h += '<div class="banner success d-wall-alert d-fx d-fx-pop"' + fxs("best") + ' role="status">' + icon("i-trophy", "lg") + '<div class="b-body"><div class="b-title">' + esc(best.data) + "</div></div></div>";
+    if (alertsOn(r) && !r.endedAt && s.needLot) h += '<div class="banner warning d-wall-alert" role="alert">' + icon("i-warning", "lg") + '<div class="b-body"><div class="b-title">Phone needs the next lot number</div></div></div>';
+    attention(r, s, x, now, li, end).filter(function (a) { return a.setup; }).forEach(function (a) { h += '<div class="d-setup" role="alert">' + icon("i-warning", "lg") + "<span>" + a.title + '</span><span class="d-grow"></span><span class="d-setup-m">' + a.msg + "</span></div>"; });
+    var gl = fxOn("goal"), lcm = li ? colorsFor(s.open && s.open.segs.some(function (g) { return g.lot === li.lot; }) ? s.open.segs : [{ lot: li.lot }]) : {};
+    var tot = '<div class="d-band-p' + (gl ? " d-fx d-fx-goal" : fxc("plus", "d-fx-pop")) + '"' + fxs(gl ? "goal" : "plus") + '><span class="d-wall-big">' + s.pallets + '</span><div class="d-band-pl"><span class="d-w-of">of ' + goal + '</span><span class="d-wall-k">' + (gl ? icon("i-trophy") + " Goal reached" : "pallets loaded this shift") + '</span></div><div class="d-meter' + (goal && s.pallets >= goal ? " met" : "") + '"><i style="width:' + pct + '%"></i></div></div>';
+    h = h.replace("<!--tot-->", tot);
+    var cl = '<div class="d-w-tile' + (li && li.low && !s.needLot ? " d-w-low" : "") + (li ? " m-lc-" + lcm[li.lot] : "") + fxc("lot", "d-fx-lot") + '"' + fxs("lot") + '><span class="d-wall-k">Current lot</span>';
+    if (s.needLot) cl += '<div class="d-w-num"><span class="d-wall-mid">?</span><span class="d-w-of">phone needs the next lot</span></div>';
+    else if (!li) cl += '<div class="d-w-num"><span class="d-wall-mid">' + esc(s.lot || "–") + '</span></div><span class="d-w-sub d-muted">No lot list on the phone</span>';
+    else cl += '<div class="d-w-num"><span class="d-wall-mid"><i class="d-w-sw"></i>' + esc(li.lot) + '</span><span class="d-grow"></span><span class="d-w-of">' + li.left + ' left</span></div><div class="d-meter"><i style="width:' + Math.min(100, Math.round(li.used / s.lsz * 100)) + '%"></i></div><div class="d-w-sub"><span class="d-muted">' + li.used + " of " + s.lsz + " used</span>" + (li.low ? '<span class="d-grow"></span><b class="d-w-warn">' + icon("i-warning") + " Almost out</b>" : "") + "</div>";
+    cl += "</div>";
+    var nl = '<div class="d-w-tile' + (li && li.low && li.next ? " d-w-low" : "") + '"><span class="d-wall-k">Next lot</span>';
+    if (li && li.next) {
+      var nlr = s.lots.filter(function (l) { return l.lot === li.next; })[0] || { used: 0 }, nxt = nextUp(s, x), ncl = colorsFor(nxt && nxt.segs.some(function (g) { return g.lot === li.next; }) ? nxt.segs : [{ lot: li.next }]);
+      nl = nl.replace('"><span class="d-wall-k">', ' m-lc-' + ncl[li.next] + '"><span class="d-wall-k">');
+      nl += '<div class="d-w-num"><span class="d-wall-mid"><i class="d-w-sw"></i>' + esc(li.next) + '</span><span class="d-grow"></span><span class="d-w-of">' + Math.max(0, s.lsz - nlr.used) + ' pallets</span></div><div class="d-w-sub">' + (li.low ? '<b class="d-w-warn">' + icon("i-warning") + " Stage it now</b>" : "<span>Starts" + (li.eta ? " in about " + mins(li.eta) : " after lot " + esc(li.lot)) + "</span>") + "</div>";
+    } else nl += '<div class="d-w-num"><span class="d-wall-mid">–</span></div><span class="d-w-sub d-muted">Not in the lot list yet. Add it on the phone.</span>';
+    nl += "</div>";
+    var dn = fxOn("done"), o = s.open, cur;
+    if (dn) cur = '<div class="d-w-card d-fx d-fx-done"' + fxs("done") + '><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(dn.data.n) + '</span><span class="d-w-tag d-w-ok">' + icon("i-check-circle", "lg") + " Done" + (dn.data.dur ? " in " + fmt(dn.data.dur) : "") + "</span></div>" + trailerMap(dn.data.segs, s.tsz, colorsFor, false) + "</div>";
+    else if (o) {
+      var vi = vsInfo(x, live, r);
+      cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(o.n) + '</span><span class="d-w-tag">now loading</span><span class="d-grow"></span><span class="d-wall-mid">' + o.cnt + '<span class="d-muted">/' + s.tsz + "</span></span></div>" + trailerMap(o.segs, s.tsz, colorsFor, true, fxOn("plus") ? o.cnt - 1 : -1) + '<div class="d-w-sub"><span class="d-grow"></span><span class="d-mono">' + fmt(o.start ? now - o.start : null) + "</span>" + (vi ? '<span class="d-w-' + (vi.k === "success" ? "ok" : "warn") + '">' + icon(vi.ic) + " " + vi.t + "</span>" : "") + "</div></div>";
+    } else cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(s.nextTrailer) + '</span><span class="d-w-tag">up next</span></div>' + trailerMap([], s.tsz, colorsFor, true) + '<div class="d-w-sub d-muted">Waiting for the first pallet</div></div>';
+    var nx = nextUp(s, x), nc;
+    if (nx) { var ncm = colorsFor(nx.segs); nc = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(nx.n) + '</span><span class="d-w-tag">next</span></div><div class="d-map d-w-nmap">' + nextCells(nx, ncm) + '</div><div class="d-w-sub">' + lotSummary(nx, ncm) + '<span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + "</span></div></div>"; }
+    else nc = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Next trailer</span></div><p class="d-w-sub d-muted">Add lots on the phone to plan the next trailer.</p></div>';
+    return h + '<div class="d-w-cols">' + cl + nl + cur + nc + "</div>" + band;
   }
 
   function setWall(on) {
@@ -268,6 +430,12 @@
 
   function isLive(r) { return r && !r.endedAt && link && link.state === "open" && r.snap.src === peerSrc; }
 
+  function paintTabs(vis) {
+    var el = $("d-tabs"), h = vis ? vis.map(function (b) { return '<button class="tab" role="tab" data-tab="' + b[0] + '" aria-selected="' + (b[0] === tab) + '" aria-controls="d-tab-' + b[0] + '">' + b[1] + "</button>"; }).join("") : "";
+    el.hidden = !vis || wall;
+    if (el.innerHTML !== h) el.innerHTML = h;
+  }
+
   function render() {
     var list = sorted();
     if (follow || !recs[shown]) shown = list.length ? list[0].id : "";
@@ -276,45 +444,34 @@
     pick.hidden = list.length < 2;
     var r = recs[shown];
     if (!r) {
+      paintTabs(null);
       $("d-main").innerHTML = '<div class="d-empty">' + icon("i-terminal", "lg") + "<h2>No shift yet</h2><p>Choose Pair phone to see the shift live, or open a snapshot file saved from the phone.</p></div>";
       paintStatus();
       return;
     }
-    if (wall) { $("d-main").innerHTML = wallHtml(r); paintStatus(); return; }
+    if (wall) { paintTabs(null); $("d-main").innerHTML = wallHtml(r); paintStatus(); return; }
     var s = r.snap.shift, t = Date.now(), live = isLive(r), colorsFor = lotColors(s.trailers, s.lots);
-    var endAt = r.endedAt || (live ? t : r.snap.at), elapsed = s.startedAt ? endAt - s.startedAt : null;
-    var goal = s.goal || 0, pct = goal ? Math.min(100, Math.round(s.pallets / goal * 100)) : 0;
-    var hdr = r.endedAt ? badge("", "i-check", "Ended " + clock(r.endedAt)) : live ? badge("success", "i-check-circle", "Live") : badge("warning", "i-warning", "As of " + clock(r.snap.at));
-    var h = '<div class="stats">' +
-      stat("Pallets this shift", '<span class="d-big">' + s.pallets + "</span>", goal ? pct + "% of " + goal + " goal" : "") +
-      stat("Trailers done", s.trailers.length, s.open ? "Trailer " + s.open.n + " loading" : "") +
-      stat("Pallets per hour", s.pph != null ? s.pph : "–", "finished trailers") +
-      stat("Avg trailer time", fmt(s.avgMs), s.trailers.length ? "last " + fmt(s.trailers[s.trailers.length - 1].dur) : "") +
-      stat("Shift time", fmt(elapsed), s.startedAt ? "since " + clock(s.startedAt) : "") +
-      stat("Current lot", s.needLot ? "?" : esc(s.lot || "–"), s.needLot ? icon("i-warning", "sm") + "next lot needed" : "") +
-      "</div>";
     var x = r.snap.x || {}, P = r.snap.panels || S.panels(null);
-    h += '<section class="panel d-wide" id="p-goal"><h2>Shift goal' + hdr + '</h2><div class="d-meter' + (goal && s.pallets >= goal ? " met" : "") + '" role="progressbar" aria-valuemin="0" aria-valuemax="' + goal + '" aria-valuenow="' + s.pallets + '"><i style="width:' + pct + '%"></i></div><p class="d-muted">' + s.pallets + " of " + goal + " pallets" + (goal && s.pallets < goal ? " · " + (goal - s.pallets) + " to go" : goal ? " · goal met" : "") + "</p></section>";
-    if (P.trailer) {
-      if (s.open) {
-        var o = s.open, run = o.start ? (live ? t : r.snap.at) - o.start : null;
-        h += sec("trailer", "Trailer " + esc(o.n) + ' <span class="d-muted">' + o.cnt + " of " + s.tsz + " loaded</span>", trailerMap(o.segs, s.tsz, colorsFor, true) + (o.carried ? '<p class="d-muted">' + o.carried + " pallets carried in from before the shift</p>" : ""), true, badge("accent", "i-clock", fmt(run)));
-      } else h += sec("trailer", "Trailer " + esc(s.nextTrailer) + ' <span class="d-muted">next</span>', trailerMap([], s.tsz, colorsFor, true), true);
-    }
-    if (P.trailers) h += sec("trailers", "Trailers" + (s.trailers.length ? ' <span class="d-muted">' + s.trailers.length + " done</span>" : ""), pTrailers(s, x, colorsFor), true);
-    if (P.lots) h += sec("lots", "Lots", s.lots.length ? '<div class="d-lots">' + s.lots.map(function (l) {
+    var vis = TABS.filter(function (b) { return !b[2] || b[2].some(function (k) { return P[k]; }); });
+    if (!vis.some(function (b) { return b[0] === tab; })) tab = "live";
+    paintTabs(vis);
+    var g = { trailers: "", next: "", floor: "", hist: "" };
+    if (P.trailers) g.trailers += sec("trailers", "Trailers" + (s.trailers.length ? ' <span class="d-muted">' + s.trailers.length + " done</span>" : ""), pTrailers(s, x, colorsFor), true);
+    if (P.lots) g.trailers += sec("lots", "Lots", s.lots.length ? '<div class="d-lots">' + s.lots.map(function (l) {
       var lp = Math.min(100, Math.round(l.used / s.lsz * 100)), cur = l.lot === s.lot && !s.needLot;
       return '<div class="d-lot"><b>' + esc(l.lot) + '</b><div class="d-meter' + (l.used >= s.lsz ? " met" : "") + '"><i style="width:' + lp + '%"></i></div><span>' + l.used + " / " + s.lsz + (cur ? " " + badge("accent", "i-caret-right", "Current") : l.used >= s.lsz ? " " + badge("success", "i-check", "Done") : "") + "</span></div>";
-    }).join("") + "</div>" : none("No lot list on the phone."));
-    if (P.pace) h += sec("pace", "Pace outlook", pPace(s, x));
-    if (P.hours) h += sec("hours", "Pallets per hour, by hour", pHours(x));
-    if (P.vsavg) h += sec("vsavg", "This trailer vs your average", pVs(s, x, live, r));
-    if (P.down) h += sec("down", "Downtime", pDown(x, live, r));
-    if (P.floor) h += sec("floor", "Rejects and equipment", pFloor(x));
-    if (P.stock) h += sec("stock", "Low stock and orders", pStock(x));
-    if (P.next) h += sec("next", "Next trailers", pNext(s, x, colorsFor, live, r), true);
-    if (P.hist) h += sec("hist", "This shift vs your last 20", pHist(s, x));
-    if (P.rec) h += sec("rec", "Records and schedule", pRec(x, r));
+    }).join("") + "</div>" : none("No lot list on the phone."), true);
+    if (P.next) g.next += sec("next", "Next trailers", pNext(s, x, colorsFor, live, r), true);
+    if (P.down) g.floor += sec("down", "Downtime", pDown(x, live, r));
+    if (P.floor) g.floor += sec("floor", "Rejects and equipment", pFloor(x));
+    if (P.stock) g.floor += sec("stock", "Low stock and orders", pStock(x));
+    if (P.pace) g.hist += sec("pace", "Pace outlook", pPace(s, x));
+    if (P.vsavg) g.hist += sec("vsavg", "This trailer vs your average", pVs(s, x, live, r));
+    if (P.hours) g.hist += sec("hours", "Pallets per hour, by hour", pHours(x), true);
+    if (P.hist) g.hist += sec("hist", "This shift vs your last 20", pHist(s, x));
+    if (P.rec) g.hist += sec("rec", "Records and schedule", pRec(x, r));
+    var h = '<div class="d-tabp" id="d-tab-live" role="tabpanel"' + (tab === "live" ? "" : " hidden") + ">" + liveHtml(r, s, x, P, live, t, colorsFor) + "</div>";
+    vis.slice(1).forEach(function (b) { h += '<div class="d-tabp d-grid" id="d-tab-' + b[0] + '" role="tabpanel"' + (tab === b[0] ? "" : " hidden") + ">" + g[b[0]] + "</div>"; });
     $("d-main").innerHTML = h;
     paintStatus();
   }
@@ -328,6 +485,7 @@
     var b = "";
     if (st === "lost") b = '<div class="banner warning" role="status">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Link to the phone dropped</div><div class="b-msg">The phone still saves every count. Pair again and this page catches up.</div></div></div>';
     var cr = recs[shown];
+    if (st === "lost" && wall) b = b.replace("</div></div></div>", '</div></div><button class="btn btn-primary" data-act="pair">Pair again</button></div>');
     if (cr && !cr.endedAt && alertsOn(cr) && !wall) {
       var cx = cr.snap.x || {}, cod = cx.down && cx.down.open;
       if (cr.snap.shift.needLot) b += '<div class="banner warning" role="alert">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Phone needs the next lot number</div><div class="b-msg">Lot ' + esc(cr.snap.shift.lot) + " is full.</div></div></div>";
@@ -350,7 +508,7 @@
       if (m.snap.shift && !m.snap.shift.key) { render(); return; }
       var prevRec = recs[idOf(m.snap)], prevSnap = prevRec ? prevRec.snap : null;
       take(m.snap, "live").then(function (res) {
-        if (res.ok) checkAlerts(prevSnap, recs[res.id]);
+        if (res.ok) { checkAlerts(prevSnap, recs[res.id]); if (isLive(recs[res.id])) detectFx(prevSnap, recs[res.id].snap); }
         if (res.error) toast(res.error, "warning");
         render();
       });
@@ -438,6 +596,8 @@
 
   function boot() {
     window.DSPanel.init();
+    var mf = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-flash"));
+    if (mf > 0) FU = mf;
     $("d-ver").textContent = "v" + window.APP_VERSION;
     $("d-pair").addEventListener("click", pair);
     $("d-close").addEventListener("click", function () { $("d-dlg").close(); });
@@ -448,6 +608,9 @@
     $("d-pick").addEventListener("change", function () { shown = this.value; follow = shown === (sorted()[0] || {}).id; render(); });
     $("d-import").addEventListener("change", function () { importFile(this.files[0]); this.value = ""; });
     $("d-wall").addEventListener("click", function () { unlockAudio(); setWall(!wall); });
+    $("d-tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; tab = b.getAttribute("data-tab"); try { localStorage.setItem("shift-buddy-dash-tab", tab); } catch (er) {} render(); window.scrollTo(0, 0); });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (!b) return; var a = b.getAttribute("data-act"); if (a === "wall-exit") setWall(false); if (a === "pair") pair(); });
+    try { tab = localStorage.getItem("shift-buddy-dash-tab") || "live"; } catch (er) {}
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wall && !$("d-dlg").open) setWall(false); });
     try { if (localStorage.getItem("shift-buddy-dash-wall")) { wall = true; document.documentElement.classList.add("d-wall"); $("d-wall-t").textContent = "Exit wallboard"; } } catch (e) {}
     $("d-upd").addEventListener("click", function () { if (waiting) waiting.postMessage({ type: "skip-waiting" }); });
@@ -457,6 +620,6 @@
     sw();
   }
 
-  window.WSHDash = { take: take, recs: function () { return recs; }, link: function () { return link; } };
+  window.WSHDash = { take: take, recs: function () { return recs; }, link: function () { return link; }, fx: fire, wall: setWall };
   boot();
 })();

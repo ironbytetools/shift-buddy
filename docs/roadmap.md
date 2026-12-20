@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.27 (2026-12-20): Simpler laptop dashboard (Live view and tabs), crew wallboard (pallets header, current and next lot over current and next trailer, pace band at the bottom), setup-for-next-shift banner, lot countdown, behind-pace detail, wallboard flashes, scroll fix. Not picked: setup list in the banner (I), hour marks on the pallets bar (J).
 - v0.26 (2026-12-20): Laptop link (WebRTC over Wi-Fi or hotspot, QR pairing), laptop dashboard with every panel chosen from the phone, detailed Trailers and Next trailers panels, wallboard, laptop alerts, snapshot file.
 
 ## Next (picked 2026-12-18)

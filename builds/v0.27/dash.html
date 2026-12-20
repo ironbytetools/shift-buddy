@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift Buddy Dashboard</title>
+<meta name="theme-color" content="#0e1116">
+<link rel="manifest" href="dash.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/gridiron-1.0.1/tokens.css">
+<link rel="stylesheet" href="vendor/gridiron-1.0.1/components.css">
+<link rel="stylesheet" href="vendor/gridiron-1.0.1/fonts.css">
+<link rel="stylesheet" href="css/gridiron-mobile-proposal.css">
+<link rel="stylesheet" href="css/dash.css">
+</head>
+<body>
+<div class="d-shell">
+  <header class="d-bar">
+    <h1 class="d-title">Shift Buddy <span class="d-sub">Dashboard</span></h1>
+    <div id="d-link"></div>
+    <nav class="tabs d-tabs" id="d-tabs" role="tablist" aria-label="Dashboard views" hidden></nav>
+    <span class="d-grow"></span>
+    <select class="select" id="d-pick" aria-label="Shift shown"></select>
+    <label class="btn d-file"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-upload-simple"/></svg>Open snapshot file<input type="file" id="d-import" accept=".json,application/json"></label>
+    <button class="btn" id="d-wall"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-columns"/></svg><span id="d-wall-t">Wallboard</span></button>
+    <button class="btn btn-primary" id="d-pair"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="d-pair-t">Pair phone</span></button>
+  </header>
+  <div id="d-banners"></div>
+  <main class="d-main" id="d-main"></main>
+  <footer class="shell-status d-status">
+    <span id="d-seen"></span>
+    <span class="grow"></span>
+    <span id="d-store"></span>
+    <span id="d-ver"></span>
+    <button class="btn btn-primary" id="d-upd" hidden>Update</button>
+  </footer>
+</div>
+
+<dialog class="dlg d-dlg" id="d-dlg" aria-labelledby="d-dlg-t">
+  <div class="dialog-head"><h2 id="d-dlg-t">Pair phone</h2></div>
+  <div class="dialog-body">
+    <ol class="steps" aria-label="Pairing steps">
+      <li class="step" id="d-s1"><span class="step-num">1</span><span class="step-label">Phone scans this code</span></li>
+      <li class="step" id="d-s2"><span class="step-num">2</span><span class="step-label">Laptop scans phone</span></li>
+      <li class="step" id="d-s3"><span class="step-num">3</span><span class="step-label">Live</span></li>
+    </ol>
+    <div id="d-err"></div>
+    <div class="d-pair">
+      <div class="d-pair-col">
+        <p><b>On the phone:</b> Shift Buddy, Laptop link, Scan laptop code.</p>
+        <div class="d-qr" data-theme="light"><canvas id="d-qr" role="img"></canvas></div>
+        <details class="d-details"><summary>Phone camera not working?</summary>
+          <p class="field-help">Copy this code to the phone and use Paste the code instead.</p>
+          <textarea class="textarea input-mono" id="d-code" rows="3" readonly></textarea>
+          <button class="btn" id="d-copy"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-copy"/></svg>Copy code</button>
+        </details>
+      </div>
+      <div class="d-pair-col">
+        <p><b>Then:</b> hold the phone's code up to this camera.</p>
+        <div class="d-video"><video id="d-video" playsinline muted aria-label="Laptop camera view"></video></div>
+        <button class="btn" id="d-cam"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Start camera</button>
+        <details class="d-details" id="d-paste-wrap"><summary>Paste the phone's code instead</summary>
+          <textarea class="textarea input-mono" id="d-paste" rows="3" autocomplete="off" spellcheck="false" aria-label="Phone code"></textarea>
+          <button class="btn" id="d-paste-go">Use this code</button>
+        </details>
+      </div>
+    </div>
+    <p class="field-help">Phone and laptop must share a Wi-Fi network, or the laptop joins the iPhone's Personal Hotspot. No internet is needed.</p>
+  </div>
+  <div class="dialog-foot"><button class="btn" id="d-close">Close</button></div>
+</dialog>
+
+<div class="toast-region" id="toasts" aria-live="polite"></div>
+<script src="vendor/gridiron-1.0.1/panels.js"></script>
+<script src="js/version.js"></script>
+<script src="vendor/qrcode-generator-1.4.4/qrcode.js"></script>
+<script src="vendor/jsqr-1.4.0/jsQR.js"></script>
+<script src="js/snapshot.js"></script>
+<script src="js/link.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/dash.js"></script>
+</body>
+</html>
