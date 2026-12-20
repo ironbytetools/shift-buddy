@@ -51,6 +51,7 @@
           <button class="m-app" data-app="notes"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-file"/></svg></i><b class="m-app-n">Notes</b><span>Next shift</span></button>
           <button class="m-app" data-app="equip"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear-fill"/></svg></i><b class="m-app-n">Equipment check</b><span id="tool-equip-s">Forklift pre-use</span></button>
           <button class="m-app" data-app="reject"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-warning"/></svg></i><b class="m-app-n">Rejects</b><span id="tool-reject-s">Reject pallets</span></button>
+          <button class="m-app" data-app="link"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-terminal"/></svg></i><b class="m-app-n">Laptop link</b><span id="tool-link-s">Live dashboard</span></button>
         </div>
         <h2 class="m-group">Records</h2>
         <div class="m-apps">
@@ -291,6 +292,52 @@
       </form>
     </section>
 
+    <section class="m-view m-scroll" id="tool-link" data-title="Laptop link" hidden>
+      <div class="card">
+        <h2 class="form-title">Live dashboard</h2>
+        <div id="lk-status"></div>
+        <p class="m-muted" id="lk-sent"></p>
+        <div id="lk-err" hidden></div>
+        <div id="lk-start">
+          <ol class="m-ol">
+            <li>Put the phone and laptop on the same Wi-Fi, or join the laptop to this iPhone's hotspot.</li>
+            <li>On the laptop, open <b class="m-mono" id="lk-url"></b> and choose Pair phone.</li>
+            <li>Scan the laptop's code, then hold this phone up to the laptop camera.</li>
+          </ol>
+          <button class="btn btn-primary m-wide m-action" id="lk-go"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Scan laptop code</button>
+        </div>
+        <div id="lk-scan" hidden>
+          <div class="m-video"><video id="lk-video" playsinline muted aria-label="Camera view"></video></div>
+          <p class="field-help">Point the camera at the code on the laptop screen.</p>
+          <details class="m-details" id="lk-paste-wrap"><summary>Paste the code instead</summary>
+            <label class="field-label" for="lk-paste">Laptop code</label>
+            <textarea class="textarea input-mono" id="lk-paste" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+            <button class="btn m-wide m-action" id="lk-paste-go">Use this code</button>
+          </details>
+          <button class="btn m-wide m-action" id="lk-cancel"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Cancel</button>
+        </div>
+        <div id="lk-show" hidden>
+          <p><b>Hold this code up to the laptop camera.</b></p>
+          <div class="m-qr" data-theme="light"><canvas id="lk-qr" role="img"></canvas></div>
+          <details class="m-details"><summary>No camera on the laptop?</summary>
+            <p class="field-help">Copy the code and paste it on the laptop. On a Mac signed in to the same Apple Account, Universal Clipboard carries it across.</p>
+            <textarea class="textarea input-mono" id="lk-code" rows="3" readonly></textarea>
+            <button class="btn m-wide m-action" id="lk-copy"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-copy"/></svg>Copy code</button>
+          </details>
+          <button class="btn m-wide m-action" id="lk-cancel2"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Cancel</button>
+        </div>
+        <div id="lk-live" hidden>
+          <p class="field-help">Locking the phone or leaving the app for a while drops the link. Counts keep saving here, and the laptop catches up when you pair again.</p>
+          <button class="btn m-wide m-action" id="lk-stop"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Unlink</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="form-title">Snapshot file</h2>
+        <p class="m-muted">No link? Save the current shift as a file and open it on the laptop dashboard. AirDrop works with no signal.</p>
+        <button class="btn m-wide m-action" id="lk-file"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Save snapshot file</button>
+      </div>
+    </section>
+
     <section class="m-view m-scroll" id="tool-settings" data-title="Settings" hidden>
       <div class="card">
         <h2 class="form-title">Backup</h2>
@@ -422,6 +469,12 @@
 <script src="js/trends.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/db.js"></script>
+<script src="vendor/qrcode-generator-1.4.4/qrcode.js"></script>
+<script src="vendor/jsqr-1.4.0/jsQR.js"></script>
+<script src="js/snapshot.js"></script>
+<script src="js/link.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/phone-link.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('previous shift disabled with no saved shifts', await p.isDisabled('#home-prev'));
   await p.screenshot({ path: SHOTS + '/h1-home.png' });
   const tiles = await p.$$eval('#home-main [data-app]', b => b.map(x => x.dataset.app).join(','));
-  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,pace,log,down,stock,proj,notes,equip,reject,trends,prev,sched,rec,setup,settings', tiles);
+  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,pace,log,down,stock,proj,notes,equip,reject,link,trends,prev,sched,rec,setup,settings', tiles);
   ok('launcher has no dock and no tab bar', await p.isHidden('#dock') && (await p.locator('.m-tabbar,.m-subtabs').count()) === 0);
   await p.screenshot({ path: SHOTS + '/h2-tools.png' });
   await go(p, 'count');

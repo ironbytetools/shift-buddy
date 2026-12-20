@@ -52,6 +52,7 @@
   function save() {
     var copy = JSON.parse(JSON.stringify(L)), t = now();
     mirror(copy, t);
+    if (window.WSHPhoneLink) window.WSHPhoneLink.changed();
     return enqueue(function () { return db.saveLive(copy, t); });
   }
 
@@ -470,7 +471,8 @@
 
   function setTool(t) {
     tool = t;
-    ["home", "counter", "pace", "stock", "down", "equip", "reject", "sched", "rec", "trends", "notes", "settings"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    ["home", "counter", "pace", "stock", "down", "equip", "reject", "sched", "rec", "trends", "notes", "settings", "link"].forEach(function (k) { $("tool-" + k).hidden = k !== t; });
+    if (t !== "link" && window.WSHPhoneLink) window.WSHPhoneLink.leave();
     if (t === "settings") { refreshStorage(); chartEdit = false; renderSetChart(); }
     render();
     renderChrome();
@@ -504,7 +506,7 @@
     if (a === "pace") { setTool("pace"); $("tool-pace").scrollTop = 0; return; }
     if (a === "stock") { setTool("stock"); $("tool-stock").scrollTop = 0; return; }
     if (a === "sched") { scWeek = null; scSetup = false; }
-    if (a === "down" || a === "equip" || a === "reject" || a === "sched" || a === "rec") { setTool(a); $("tool-" + a).scrollTop = 0; return; }
+    if (a === "down" || a === "equip" || a === "reject" || a === "sched" || a === "rec" || a === "link") { setTool(a); $("tool-" + a).scrollTop = 0; return; }
     if (a === "proj") { pjOpen = "f0"; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
     if (PANE_TITLE[a]) { if (a === "log") { logMode = "this"; openShift = null; } setPane(a); setTool("counter"); return; }
@@ -1188,6 +1190,7 @@
       mirror(nl, t);
       if (rec) shifts.push(rec);
       L = nl;
+      if (window.WSHPhoneLink) window.WSHPhoneLink.changed();
       render();
       setPane("lots");
       return rec;
@@ -2095,6 +2098,7 @@
       return Promise.all(tasks).then(function () { return first; });
     }).then(function (first) {
       render();
+      if (window.WSHPhoneLink) window.WSHPhoneLink.init({ live: function () { return L; }, goal: shiftGoal, hours: shiftHours, icon: icon, esc: esc, toast: toast, download: download });
       setInterval(tick, 1000);
       if (N.latestUnread(notes)) setTool("notes");
       else if (!shiftRunning()) setTool("home");
