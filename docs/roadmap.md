@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.26 (2026-12-20): Laptop link (WebRTC over Wi-Fi or hotspot, QR pairing), laptop dashboard with every panel chosen from the phone, detailed Trailers and Next trailers panels, wallboard, laptop alerts, snapshot file.
 
 ## Next (picked 2026-12-18)
 - Dropped 2026-12-18: trailer inspection, seal numbers, multi-line (Brad does not inspect or record seals and loads from one line).
@@ -33,6 +34,12 @@
 ## Brad's ideas (2026-12-20), not picked yet
 - **Simplify inventory:** ideas to be proposed as a pick list.
 - **Easier setup with pallets already on a trailer:** done in v0.25 (pallet map). Follow-up, not built: **J. Carry-over prefill:** when the last shift on this phone ended with an open trailer, start the map with its pallets and lots already marked.
+
+## Laptop dashboard, not picked yet
+- **P. Light theme** on the laptop for a bright office.
+- **Q. Shift report** from the laptop: print and CSV.
+- **R. Reorder panels**, beyond turning them on and off.
+- Shift manager app: Brad has not defined it yet.
 
 ## Next (pick list: I build only what you pick)
 - **H. Backdate a late end:** when the end-of-shift prompt comes well after the scheduled end, offer "End at 7:00 PM" so worked hours are not inflated.

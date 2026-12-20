@@ -35,3 +35,10 @@ Findings:
 ## 2026-12-20, v0.25
 - Pallet map for an already-loaded trailer. Fill to here works per spot, not per pair, so an odd count is still one tap (tap the left spot of the last row). Gaps are flagged but not stored: the model keeps a count per lot, so the trailer graphic shows pallets packed from the nose. Storing positions would touch every map, edit and backup; not worth it unless Brad needs gaps remembered.
 - Chrome offline mode stood in for airplane mode. Not verified on the iPhone.
+
+## 2026-12-20, v0.26
+- Laptop link: WebRTC data channel with no ICE servers; the SDP is cut to ufrag, pwd, fingerprint and UDP host candidates (code "SB1~o|a~..."), about 95 to 130 characters, then rebuilt on the other side. Proven between two Chromium contexts.
+- Finding: Playwright's setOffline also blocks WebRTC in Chromium, so it cannot stand in for airplane mode with Wi-Fi on. The link test aborts every web request instead (no server reachable, like a hotspot with no internet). Both pages run from the service worker cache.
+- With camera permission granted, browsers expose real LAN IPs instead of mDNS names, which helps between iPhone and Mac. Not yet verified on Brad's devices.
+- Verified by hand: nothing on real devices yet. Brad to pair his iPhone and MacBook on the hotspot.
+- Class clash fixed before release: `.d-bar` was used for both the header and the hour bars; hour bars are now `.d-hbar`.

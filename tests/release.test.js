@@ -24,3 +24,11 @@ test('every script and stylesheet in index.html is cached by the service worker'
   assert.ok(refs.length > 10);
   assert.deepEqual(refs.filter(r => !sw.includes('"' + r + '"')), []);
 });
+
+test('every script and stylesheet in dash.html is cached by the service worker', () => {
+  const html = fs.readFileSync(path.join(src, 'dash.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(src, 'sw.js'), 'utf8');
+  const refs = [...html.matchAll(/(?:src|href)="([^"#:]+\.(?:js|css|webmanifest|png))"/g)].map(m => m[1]);
+  assert.ok(refs.length > 8);
+  assert.deepEqual(refs.filter(r => !sw.includes('"' + r + '"')), []);
+});

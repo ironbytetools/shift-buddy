@@ -66,3 +66,12 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Bar with reference line | `.m-hbars`, `.m-hbar`, `.m-hbar-l`, `.m-hbar-t` (`i` bar, `u` reference), `.m-hbar-v`, `.m-hbar-ref` | DSChart has no reference line (average, minimum, goal). Label, bar and value on one row, value always in text; reference line labeled under the list. Bar states `.slow`, `.low` (warning) and `.met` (success) always come with text or a badge. |
 | Storage meter | `.m-meter` around stock `.progress` | Uses Gridiron progress with progress-meta text. |
 | App launcher | `.m-apps`, `.m-app`, `.m-app-ic`, `.m-app-n` | Phone home-screen grid: 4 columns, a square raised icon box (1.3 x hit-min) with a 1.4 x icon-lg glyph in accent, name centered below. A status line under the name appears only for alerts (icon plus text, warning color). Sharp corners kept |
+
+## v0.26 laptop dashboard (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Wide dialog | `--w-dialog-lg` token | The pairing dialog needs two columns (QR and camera). Gridiron has one dialog width (460px); the app uses `calc(var(--w-dialog) * 2)` until a token exists. |
+| Icons | `i-laptop`, `i-camera`, `i-qr-code`, `i-wifi` | The Laptop link tile uses `i-terminal` and pairing uses `i-play` as stand-ins. |
+| Wallboard type | `--fs-wall` | Room-distance numbers use `calc(var(--fs-display-3) * 1.8)`. A token would make it reusable. |
+| Load-time bar with average tick | `.d-tbar` (`i` bar, `b` tick) | Same need as the v0.19 reference-line bars, inline in a table cell. |
+| Trailer card | `.d-tcard`, `.d-map`, `i.todo` | Projection card with a pallet map: solid cells are loaded, outlined cells in the lot color are still to load. |

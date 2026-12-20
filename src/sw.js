@@ -1,9 +1,11 @@
-var VERSION = "0.25";
+var VERSION = "0.26";
 var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",
   "index.html",
+  "dash.html",
   "manifest.webmanifest",
+  "dash.webmanifest",
   "js/version.js",
   "js/model.js",
   "js/loadmap.js",
@@ -17,9 +19,17 @@ var ASSETS = [
   "js/trends.js",
   "js/notes.js",
   "js/db.js",
+  "js/snapshot.js",
+  "js/link.js",
+  "js/qr.js",
+  "js/phone-link.js",
+  "js/dash.js",
   "js/app.js",
+  "vendor/qrcode-generator-1.4.4/qrcode.js",
+  "vendor/jsqr-1.4.0/jsQR.js",
   "css/gridiron-mobile-proposal.css",
   "css/app.css",
+  "css/dash.css",
   "vendor/gridiron-1.0.1/tokens.css",
   "vendor/gridiron-1.0.1/components.css",
   "vendor/gridiron-1.0.1/fonts.css",
@@ -60,7 +70,8 @@ self.addEventListener("fetch", function (e) {
   if (url.origin !== self.location.origin) return;
   if (req.mode === "navigate") {
     e.respondWith(caches.open(CACHE).then(function (c) {
-      return c.match("index.html").then(function (hit) { return hit || fetch(req); });
+      var page = url.pathname.slice(url.pathname.lastIndexOf("/") + 1) === "dash.html" ? "dash.html" : "index.html";
+      return c.match(page).then(function (hit) { return hit || fetch(req); });
     }));
     return;
   }
