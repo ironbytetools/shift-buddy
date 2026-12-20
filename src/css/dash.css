@@ -1,4 +1,4 @@
-html,body{margin:0;background:var(--color-bg-base);color:var(--color-text);font-family:var(--font-ui);font-size:var(--fs-body);min-height:100vh}
+html,body{margin:0;background:var(--color-bg-base);color:var(--color-text);font-family:var(--font-ui);font-size:var(--fs-body);min-height:100vh;height:auto;overflow:auto}
 .d-shell{display:flex;flex-direction:column;min-height:100vh}
 .d-bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5);background:var(--color-bg-raised);border-bottom:1px solid var(--color-border-subtle);flex-wrap:wrap}
 .d-title{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
