@@ -425,6 +425,7 @@
     $("el").textContent = L.tStart ? M.fmt(now() - L.tStart) : "0:00";
     var od = LG.openDown(logs);
     if (od && tool === "down" && $("dn-el")) $("dn-el").textContent = M.fmt(now() - od.start);
+    if (++autoTicks % 30 === 0) autoCheck("tick");
   }
 
   function daysSince(ms) { return ms ? (now() - ms) / 86400000 : Infinity; }
@@ -442,6 +443,8 @@
     var h = "", quiet = tool === "counter" && cpane === "count";
     if (saveFailed) h += banner("danger", "i-x-circle", "Last change was not saved", "The phone refused the write. Keep the app open and back up now from settings.", "");
     if (swState === "waiting" && (tool === "settings" || (tool === "home" && homePage === "main"))) h += banner("info", "i-arrows-clockwise", "Update ready" + (waitingVer ? ": v" + waitingVer : ""), "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
+    var as = autoState();
+    if (as && as.act === "start" && ((tool === "home" && homePage === "main") || tool === "notes")) h += banner("info", "i-calendar-blank", SC.TYPES[as.win.type] + " shift " + clock(as.win.start) + " – " + clock(as.win.end), as.win.start > now() ? "Starts in " + fmtMin(as.win.start - now()) + "." : "Started at " + clock(as.win.start) + ". No shift running.", '<button class="btn btn-primary" id="auto-go">Start shift setup</button>');
     if (remindOn() && backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
     $("banners").innerHTML = h;
     $("strip").hidden = quiet && !saveFailed;
@@ -1095,9 +1098,10 @@
     requestPersist(false);
   }
 
-  function confirmBox(title, bodyHtml, okLabel, danger) {
+  function confirmBox(title, bodyHtml, okLabel, danger, cancelLabel) {
     return new Promise(function (res) {
       var d = $("dlg-confirm");
+      $("cf-cancel").textContent = cancelLabel || "Cancel";
       $("cf-t").textContent = title;
       $("cf-b").innerHTML = bodyHtml;
       var ok = $("cf-ok");
@@ -1113,6 +1117,62 @@
     var nl = M.fresh(L);
     undo = [];
     return nl;
+  }
+
+  function endSummary() { return "Saves <strong>" + M.shiftPallets(L) + " pallets</strong> on <strong>" + L.log.length + " trailers</strong>" + (L.cnt ? " plus the open trailer" : "") + " to history, then starts a fresh shift."; }
+
+  function finishShift() {
+    return closeShift("saved").then(function (rec) {
+      if (!rec) return;
+      toast("Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", "success");
+      setTool("notes"); openCompose();
+    });
+  }
+
+  function startSetup() {
+    if (shiftRunning()) { setTool("counter"); setPane("count"); return; }
+    var as = autoState();
+    if (as && as.act === "start" && !as.seen) markSeen(as.win.key);
+    startFlow = true; lastInv = null;
+    openInv();
+  }
+
+  var autoTicks = 0, autoBusy = false;
+  function autoOn() { return meta.autoShift !== false; }
+  function shiftBegan() { return L.shiftStart || (L.log.length && L.log[0].start) || L.tStart || null; }
+  function autoState() {
+    var cfg = schedCfg();
+    if (!cfg || !db) return null;
+    return SC.auto({ cfg: cfg, ovr: SC.overrides(logs), now: now(), running: shiftRunning(), shiftStart: shiftBegan(), shifts: shifts, seen: meta.autoSeen, snooze: meta.autoSnooze, off: !autoOn() });
+  }
+  function markSeen(k) { meta.autoSeen = k; enqueue(function () { return db.setMeta("autoSeen", k); }); }
+  function anyDialog() { return !!document.querySelector("dialog[open]"); }
+
+  function autoCheck(src) {
+    if (autoBusy || anyDialog() || startFlow || noteMode === "compose") return;
+    var as = autoState();
+    if (!as) return;
+    if (as.act === "start") {
+      if (as.seen) { renderBanners(); return; }
+      if (src === "tick" && !(tool === "home" && homePage === "main")) { renderBanners(); return; }
+      markSeen(as.win.key);
+      if (N.latestUnread(notes)) { setTool("notes"); toast("Read the handoff note, then tap Start shift setup", "info"); return; }
+      startFlow = true; lastInv = null;
+      openInv();
+      toast(SC.TYPES[as.win.type] + " shift " + clock(as.win.start) + " – " + clock(as.win.end) + ": shift setup", "info");
+      return;
+    }
+    if (as.act === "end") {
+      autoBusy = true;
+      var late = now() - as.win.end;
+      confirmBox("Shift ended at " + clock(as.win.end), "<p>Your scheduled " + SC.TYPES[as.win.type].toLowerCase() + " shift ended" + (late >= 60000 ? " " + fmtMin(late) + " ago" : "") + ". " + endSummary() + "</p><p class=\"m-muted\">Keep counting asks again in 30 minutes.</p>", "End shift", false, "Keep counting").then(function (ok) {
+        autoBusy = false;
+        if (ok) { finishShift(); return; }
+        var sn = now() + SC.AUTO.snooze;
+        meta.autoSnooze = sn;
+        enqueue(function () { return db.setMeta("autoSnooze", sn); });
+      });
+    }
   }
 
   function closeShift(status) {
@@ -1422,7 +1482,7 @@
     });
   }
 
-  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scSetup = false, scEdit = null;
+  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scSetup = false, scEdit = null, scGuide = false;
   function fmtH(x) { return (Math.round(x * 10) / 10) + " h"; }
   function schedCfg() { return SC.norm(meta.schedule); }
   function workedList() {
@@ -1457,6 +1517,7 @@
     }
     var ovr = SC.overrides(logs), n = SC.next(cfg, ovr, t);
     h += '<div class="card" id="sc-next"><h2 class="form-title">' + (n && n.now ? "On shift now" : "Next shift") + "</h2><p><b>" + esc(nextText(n)) + "</b></p>" + (n && !n.now ? '<p class="m-muted">' + icon("i-clock", "sm") + " Starts in " + fmtMin(n.start - t) + "</p>" : "") + "</div>";
+    h += autoCard(cfg);
     var ws = scWeek || SC.weekStart(today), wk = SC.summary(cfg, ovr, workedList(), ws, 7);
     h += '<div class="card" id="sc-week"><div class="m-card-head"><button class="btn m-appbar-btn" id="sc-prev" aria-label="Previous week">' + icon("i-caret-left") + '</button><h2 class="form-title">Week of ' + new Date(SC.parse(ws)).toLocaleDateString([], { month: "short", day: "numeric" }) + '</h2><button class="btn m-appbar-btn" id="sc-next-w" aria-label="Next week">' + icon("i-caret-right") + "</button></div><div class=\"m-table\">";
     wk.rows.forEach(function (r) {
@@ -1477,6 +1538,26 @@
     h += '<p class="field-help">Worked hours come from your shift start and end. Hours on an OT or off day count as OT.</p>';
     if (!scSetup) h += '<button class="btn m-wide" id="sc-settings">' + icon("i-gear") + "Rotation settings</button>";
     $("sched-body").innerHTML = h;
+  }
+
+  function autoCard(cfg) {
+    var on = autoOn(), da = SC.alertTime(cfg.dayStart, 15), na = SC.alertTime(cfg.nightStart, 15);
+    var h = '<div class="card" id="sc-auto"><h2 class="form-title">Start and end from the schedule</h2>';
+    h += '<div class="switch-row m-switch" id="sc-auto-row"><button class="switch" role="switch" aria-checked="' + on + '" id="sc-auto-sw" aria-labelledby="sc-auto-l"></button><span id="sc-auto-l">Auto start and end</span><span class="switch-state">' + (on ? "On" : "Off") + "</span></div>";
+    h += '<p class="field-help">Opening the app from an hour before a scheduled shift goes straight to shift setup. After the scheduled end, it asks to end the shift. Off days do nothing.</p>';
+    h += '<button class="btn m-wide m-action" id="sc-guide-t" aria-expanded="' + scGuide + '">' + icon(scGuide ? "i-caret-up" : "i-caret-down") + "Shift-start alert on iPhone</button>";
+    if (scGuide) {
+      h += '<div id="sc-guide"><p class="field-help">The Shortcuts app opens Shift Buddy at shift time. No signal needed. Set it up once for each start time.</p><ol class="m-guide">';
+      h += "<li>Open the <b>Shortcuts</b> app and tap <b>Automation</b>, then <b>+</b> (New Automation).</li>";
+      h += "<li>Choose <b>Time of Day</b>. Set <b class=\"m-mono\">" + esc(t12(da)) + "</b>, repeat <b>Daily</b>, and pick <b>Run Immediately</b>. Tap <b>Next</b>.</li>";
+      h += "<li>Tap <b>New Blank Automation</b>, add the <b>Open App</b> action, tap <b>App</b> and pick <b>Shift Buddy</b>. Tap <b>Done</b>.</li>";
+      h += "<li>Repeat for night shift at <b class=\"m-mono\">" + esc(t12(na)) + "</b>.</li>";
+      h += "<li>Optional: one more at each shift end time (" + esc(t12(SC.hhmm(SC.mins(cfg.dayStart) + cfg.hours * 60))) + " and " + esc(t12(SC.hhmm(SC.mins(cfg.nightStart) + cfg.hours * 60))) + ") so the app asks to end the shift on time.</li>";
+      h += "</ol>";
+      h += '<div class="banner info" role="note">' + icon("i-info") + '<div class="b-body"><div class="b-title">If Shift Buddy is not in the Open App list</div><div class="b-msg">Use the <b>Show Notification</b> action instead, with the text "Shift starts. Open Shift Buddy." Then open the app from the Home Screen. Do not use Open URL: it opens Safari, which keeps separate data from the installed app.</div></div></div>';
+      h += '<p class="field-help">The automation runs every day. On off days the app just opens Home.</p></div>';
+    }
+    return h + "</div>";
   }
 
   function openSchedDay(date) {
@@ -1542,6 +1623,15 @@
       if (e.target.closest("#sc-prev")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), -7); renderSched(); return; }
       if (e.target.closest("#sc-next-w")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), 7); renderSched(); return; }
       if (e.target.closest("#sc-add")) { openSchedDay(null); return; }
+      if (e.target.closest("#sc-guide-t")) { scGuide = !scGuide; renderSched(); return; }
+      if (e.target.closest("#sc-auto-row")) {
+        var v = !autoOn();
+        enqueue(function () { return db.setMeta("autoShift", v); }).then(function () {
+          if (saveFailed) { toast("Could not save the setting", "danger"); return; }
+          meta.autoShift = v; render(); toast("Auto start and end " + (v ? "on" : "off"), "info");
+        });
+        return;
+      }
       var d = e.target.closest("[data-scd]");
       if (d) openSchedDay(d.dataset.scd);
     });
@@ -1718,14 +1808,7 @@
         return;
       }
       var st = M.stats(L.log);
-      confirmBox("End shift?", "<p>Saves <strong>" + M.shiftPallets(L) + " pallets</strong> on <strong>" + L.log.length + " trailers</strong>" + (L.cnt ? " plus the open trailer" : "") + " to history, then starts a fresh shift.</p>", "End shift", false).then(function (ok) {
-        if (!ok) return;
-        closeShift("saved").then(function (rec) {
-          if (!rec) return;
-          toast("Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", "success");
-          setTool("notes"); openCompose();
-        });
-      });
+      confirmBox("End shift?", "<p>" + endSummary() + "</p>", "End shift", false).then(function (ok) { if (ok) finishShift(); });
     }
     $("home-end").onclick = endShift;
     document.querySelectorAll("[data-tr]").forEach(function (b) { b.onclick = function () { trRange = b.dataset.tr; renderTrends(); }; });
@@ -1736,8 +1819,7 @@
     $("rm-toggle").onclick = function () { showRm = !showRm; render(); };
     $("home-start").onclick = function () {
       if (shiftRunning()) { setTool("counter"); setPane("count"); return; }
-      startFlow = true; lastInv = null;
-      openInv();
+      startSetup();
     };
     $("set-chart").addEventListener("click", function (e) {
       var t = e.target;
@@ -1768,7 +1850,8 @@
     });
     $("tool-home").addEventListener("click", function (e) {
       var b = e.target.closest("[data-home=back]");
-      if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { startFlow = false; if (homePage === "inv" || homePage === "invdone") openApp("stock"); else goHome("main"); } return; }
+      if (b) { if (homePage === "loaded" && startFlow) { if (lastInv) showInvDone(lastInv); else openInv(); } else { var fromStart = startFlow; startFlow = false; if (!fromStart && (homePage === "inv" || homePage === "invdone")) openApp("stock"); else goHome("main"); } return; }
+      if (e.target.closest("#auto-go")) { startSetup(); return; }
       if (e.target.closest("#inv-setup")) { openApp("stock"); }
     });
     $("inv-save").onclick = saveInv;
@@ -1920,8 +2003,9 @@
     $("banners").addEventListener("click", function (e) {
       if (e.target.closest("#go-backup")) setTool("settings");
       if (e.target.closest("#apply-update")) applyUpdate();
+      if (e.target.closest("#auto-go")) startSetup();
     });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { render(); autoCheck("show"); } });
   }
 
   function applyUpdate() {
@@ -2015,6 +2099,11 @@
       if (N.latestUnread(notes)) setTool("notes");
       else if (!shiftRunning()) setTool("home");
       else if (L.needLot) setTimeout(askLot, 500);
+      var qs = new URLSearchParams(location.search);
+      if (qs.get("start") === "1") {
+        try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+        startSetup();
+      } else autoCheck("boot");
       var legacy = legacyLocal();
       if (legacy && !meta.legacyChecked) {
         meta.legacyChecked = true;

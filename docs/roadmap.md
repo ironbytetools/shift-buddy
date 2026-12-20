@@ -24,11 +24,18 @@
 - v0.21 (2026-12-18): Full screen on the installed iPhone app (clipped the dock; replaced in v0.22).
 - v0.22 (2026-12-18): Downtime log, Equipment check, Reject pallet log, lot colors per trailer, End shift on Home, delete archived shifts, screen fit fix.
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
+- v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 
 ## Next (picked 2026-12-18)
 - Dropped 2026-12-18: trailer inspection, seal numbers, multi-line (Brad does not inspect or record seals and loads from one line).
 
+## Brad's ideas (2026-12-20), not picked yet
+- **Simplify inventory:** ideas to be proposed as a pick list.
+- **Easier setup with pallets already on a trailer:** ideas to be proposed as a pick list.
+
 ## Next (pick list: I build only what you pick)
+- **H. Backdate a late end:** when the end-of-shift prompt comes well after the scheduled end, offer "End at 7:00 PM" so worked hours are not inflated.
+- **I. Calendar alerts:** export the schedule as a calendar file so the iPhone Calendar alerts only on work days (Shortcuts fires every day).
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.
 - **E. Day or night shift tag:** set at shift start, so Trends can split by shift without guessing from clock times.
 - **G. Light and high-contrast themes:** a theme switch in settings (Gridiron already has the tokens).
