@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.28
+**Current version:** v0.29
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -133,6 +133,7 @@ Rules:
 | v0.27 | 2026-12-20 | Simpler laptop dashboard (Live view and tabs), crew wallboard with lots, setup banner and flashes, scroll fix |
 | v0.26 | 2026-12-20 | Laptop link and live dashboard: QR pairing, panels chosen on the phone, wallboard, alerts, snapshot file |
 | v0.28 | 2026-12-29 | BOL, Plan and Map buttons on Count; shorter +1 Pallet button |
+| v0.29 | 2026-12-29 | Plan button shows the next trailer: map tab and BOL tab |
 
 ## Open items
 

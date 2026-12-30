@@ -62,17 +62,17 @@
     });
   }
 
-  function plan(L, chart, now) {
-    var f = forecast(L, 1, now)[0];
+  function plan(L, chart, now, ahead) {
+    var skip = ahead || 0, f = forecast(L, skip + 1, now)[skip];
     if (!f) return null;
     var have = {}, size = M.sumSegs(f.segs);
-    byLot(L.segs).forEach(function (x) { have[x.lot] = x.pallets; });
+    if (!skip) byLot(L.segs).forEach(function (x) { have[x.lot] = x.pallets; });
     var bills = bols(f.segs, f.trailer, M.ymd(now), chart).map(function (b) {
       b.loaded = have[b.lot] || 0;
       b.left = b.pallets - b.loaded;
       return b;
     });
-    return { trailer: f.trailer, segs: f.segs, bills: bills, size: size, bags: size * chart.bags, loaded: f.loaded, left: size - f.loaded, lbs: weight(size, chart), lbsLoaded: weight(f.loaded, chart), lbsLeft: weight(size, chart) - weight(f.loaded, chart), unknown: bills.some(function (b) { return b.unknown; }) };
+    return { trailer: f.trailer, segs: f.segs, bills: bills, size: size, bags: size * chart.bags, loaded: skip ? 0 : f.loaded, left: size - f.loaded, lbs: weight(size, chart), next: skip > 0, unknown: bills.some(function (b) { return b.unknown; }) };
   }
 
   function lotName(b) { return b.unknown ? (b.unknownIndex > 1 ? "Next lot +" + (b.unknownIndex - 1) : "Next lot") : b.lot; }
