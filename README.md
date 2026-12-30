@@ -144,6 +144,7 @@ Rules:
 - [ ] Run one shift in airplane mode on the iPhone
 - [ ] Set up the Shortcuts shift-start alert (Schedule, Shift-start alert on iPhone) and confirm Shift Buddy shows in Open App
 - [ ] Pair the iPhone with the MacBook on the hotspot and run the laptop dashboard for a shift
-- [ ] Send the dock layout (sketch or photo), or draw it in Wallboard setup, then save a layout file as its backup
+- [ ] Open the dock layout file on the laptop (Wallboard setup, Open layout file)
+- [ ] Check that the MacBook screen stays on with the wallboard showing (v0.32)
 - [ ] Update the laptop dashboard from v0.26 (Exit wallboard, reload, Update)
 - [ ] Pick the next build from docs/roadmap.md
