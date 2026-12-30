@@ -1,7 +1,7 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
   var MAT = root.WSHMaterials || (typeof require !== "undefined" ? require("./materials.js") : null);
-  var SCHEMA = 5;
+  var SCHEMA = 6;
   var FORMAT = "warehouse-shift-hub-backup";
   var PROTO_FORMAT = "flaker-tracker-export";
   var PROTO_LIVE = "flaker-tracker-v1";
@@ -24,6 +24,7 @@
     if (Array.isArray(t.edits) && t.edits.length) o.edits = JSON.parse(JSON.stringify(t.edits));
     if (t.removedAt != null) o.removedAt = num(t.removedAt, null);
     if (num(t.carried, 0) > 0) o.carried = num(t.carried, 0);
+    if (M.normDoor(t.door)) o.door = M.normDoor(t.door);
     return o;
   }
 
@@ -111,6 +112,8 @@
     o.checks = normChecks(o.checks);
     o.lotLabel = String(o.lotLabel);
     o.nextTrailer = o.nextTrailer ? (Math.max(1, Math.floor(Number(o.nextTrailer))) || null) : null;
+    o.door = M.normDoor(o.door);
+    o.nextDoor = M.normDoor(o.nextDoor);
     return o;
   }
 
@@ -160,6 +163,11 @@
     4: function (b) {
       b.logs = Array.isArray(b.logs) ? b.logs : [];
       b.schemaVersion = 5;
+      return b;
+    },
+    5: function (b) {
+      if (isObj(b.live)) { b.live.door = M.normDoor(b.live.door); b.live.nextDoor = M.normDoor(b.live.nextDoor); }
+      b.schemaVersion = 6;
       return b;
     }
   };
@@ -298,7 +306,9 @@
     var last = [L.tStart, L.shiftStart].concat(L.log.map(function (t) { return t.end; })).filter(function (x) { return x; });
     var at = last.length ? Math.max.apply(null, last) : now;
     var r = M.toRecord(L, at, "imported-live");
-    r.id = "live-" + hash(canon(L));
+    var idc = JSON.parse(JSON.stringify(L));
+    ["door", "nextDoor"].forEach(function (k) { if (!idc[k]) delete idc[k]; });
+    r.id = "live-" + hash(canon(idc));
     r.updatedAt = now;
     r.source = source;
     return r;

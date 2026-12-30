@@ -137,7 +137,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const fp = '/tmp/' + f.suggestedFilename();
   await f.saveAs(fp);
   const snap = JSON.parse(fs.readFileSync(fp, 'utf8'));
-  ok('snapshot file uses the versioned format', snap.format === 'shift-buddy-snapshot' && snap.v === 1.1 && /^shift-buddy-snapshot-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(f.suggestedFilename()));
+  ok('snapshot file uses the versioned format', snap.format === 'shift-buddy-snapshot' && snap.v === 1.2 && /^shift-buddy-snapshot-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(f.suggestedFilename()));
   await d.setInputFiles('#d-import', fp);
   await d.waitForTimeout(700);
   ok('laptop opens the snapshot file', (await stat()) === String(Number(afterUndo) + 1), await stat());

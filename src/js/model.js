@@ -24,6 +24,8 @@
       lsz: prev && prev.lsz ? prev.lsz : 32,
       trailer: 1,
       nextTrailer: null,
+      door: "",
+      nextDoor: "",
       lotLabel: "1",
       used: 0,
       cnt: 0,
@@ -39,6 +41,8 @@
       checks: { pre: {}, post: {} }
     };
   }
+
+  function normDoor(v) { return v == null ? "" : String(v).trim().slice(0, 12); }
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -88,10 +92,13 @@
     var t = { trailer: L.trailer, segs: L.segs, total: L.cnt, start: L.tStart, end: now, dur: L.tStart ? now - L.tStart : null, note: note || "" };
     var c = Math.min(L.carried || 0, L.cnt);
     if (c > 0) t.carried = c;
+    if (L.door) t.door = L.door;
     L.log.push(t);
     L.carried = 0;
     L.trailer = L.nextTrailer && L.nextTrailer !== L.trailer ? L.nextTrailer : L.trailer + 1;
     L.nextTrailer = null;
+    L.door = L.nextDoor || "";
+    L.nextDoor = "";
     L.cnt = 0;
     L.segs = [];
     L.tStart = null;
@@ -231,7 +238,7 @@
       tsz: L.tsz,
       lsz: L.lsz,
       trailers: JSON.parse(JSON.stringify(L.log)),
-      open: L.cnt > 0 ? { trailer: L.trailer, cnt: L.cnt, segs: JSON.parse(JSON.stringify(L.segs)), start: L.tStart, carried: Math.min(L.carried || 0, L.cnt) } : null,
+      open: L.cnt > 0 ? { trailer: L.trailer, cnt: L.cnt, segs: JSON.parse(JSON.stringify(L.segs)), start: L.tStart, carried: Math.min(L.carried || 0, L.cnt), door: L.door || undefined } : null,
       lots: L.lots.slice(),
       lotUsed: Object.assign({}, L.lotUsed),
       removed: JSON.parse(JSON.stringify(L.removed || [])),
@@ -277,13 +284,16 @@
     var note = patch.note != null ? String(patch.note).trim() : t.note || "";
     if (!sumSegs(segs)) return { error: "A trailer needs at least one pallet. Use Remove instead." };
     if (segs.some(function (s) { return !s.lot; })) return { error: "Every row needs a lot number." };
-    var before = { trailer: t.trailer, segs: clone(t.segs), total: t.total, note: t.note || "" };
-    if (JSON.stringify(before) === JSON.stringify({ trailer: trailer, segs: segs, total: sumSegs(segs), note: note })) return { same: true, trailer: t };
+    var door = patch.door != null ? normDoor(patch.door) : t.door || "";
+    var before = { trailer: t.trailer, segs: clone(t.segs), total: t.total, note: t.note || "" }, after = { trailer: trailer, segs: segs, total: sumSegs(segs), note: note };
+    if (t.door || door) { before.door = t.door || ""; after.door = door; }
+    if (JSON.stringify(before) === JSON.stringify(after)) return { same: true, trailer: t };
     var out = clone(t);
     out.trailer = trailer;
     out.segs = segs;
     out.total = sumSegs(segs);
     out.note = note;
+    if (door) out.door = door; else delete out.door;
     out.edits = (t.edits || []).concat([{ at: now, kind: "edit", before: before }]);
     return { trailer: out };
   }
@@ -348,15 +358,15 @@
   }
 
   function csv(list) {
-    var rows = [["shift_id", "shift_date", "shift_status", "trailer", "lot", "first_pallet", "last_pallet", "pallets", "trailer_start", "trailer_end", "trailer_minutes", "note"]];
+    var rows = [["shift_id", "shift_date", "shift_status", "trailer", "lot", "first_pallet", "last_pallet", "pallets", "trailer_start", "trailer_end", "trailer_minutes", "note", "door"]];
     list.slice().sort(function (a, b) { return a.endedAt - b.endedAt; }).forEach(function (sh) {
       var ds = ymd(sh.endedAt);
-      var all = sh.trailers.map(function (t) { return { t: t.trailer, segs: t.segs, start: t.start, end: t.end, dur: t.dur, note: t.note }; });
-      if (sh.open) all.push({ t: sh.open.trailer, segs: sh.open.segs, start: sh.open.start, end: null, dur: null, note: "unfinished at shift end" });
+      var all = sh.trailers.map(function (t) { return { t: t.trailer, segs: t.segs, start: t.start, end: t.end, dur: t.dur, note: t.note, door: t.door }; });
+      if (sh.open) all.push({ t: sh.open.trailer, segs: sh.open.segs, start: sh.open.start, end: null, dur: null, note: "unfinished at shift end", door: sh.open.door });
       all.forEach(function (t) {
         t.segs.forEach(function (s) {
           rows.push([sh.id, ds, sh.status, t.t, s.lot, s.from == null ? "" : s.from, s.from == null ? "" : s.from + s.n - 1, s.n,
-            t.start ? new Date(t.start).toISOString() : "", t.end ? new Date(t.end).toISOString() : "", t.dur ? (t.dur / 60000).toFixed(1) : "", t.note || ""]);
+            t.start ? new Date(t.start).toISOString() : "", t.end ? new Date(t.end).toISOString() : "", t.dur ? (t.dur / 60000).toFixed(1) : "", t.note || "", t.door || ""]);
         });
       });
     });
@@ -364,7 +374,7 @@
   }
 
   var M = {
-    PRE: PRE, POST: POST, fresh: fresh, clamp: clamp, nextLabel: nextLabel, lotDone: lotDone, peekNext: peekNext,
+    PRE: PRE, POST: POST, normDoor: normDoor, fresh: fresh, clamp: clamp, nextLabel: nextLabel, lotDone: lotDone, peekNext: peekNext,
     switchLot: switchLot, renameLot: renameLot, finish: finish, add: add, closeTrailer: closeTrailer,
     parseList: parseList, saveList: saveList, applySetup: applySetup, stats: stats, snapshot: snapshot,
     isEmpty: isEmpty, own: own, shiftPallets: shiftPallets, startLoaded: startLoaded, sumSegs: sumSegs, pallets: pallets, trailerMap: trailerMap, cleanSegs: cleanSegs, editTrailer: editTrailer,
