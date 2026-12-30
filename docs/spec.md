@@ -94,6 +94,12 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 - A door typed on the phone matches a door label by name or number. If it fits none, or more than one, the map does not guess and says so.
 - Out of scope: storing the layout on the phone or in the repo.
 
+## Keep the screen on (v0.32)
+
+- The laptop page asks the browser to keep the display on (Screen Wake Lock) while its tab is visible, on the dashboard and the wallboard. On by default, with a switch in Wallboard setup. Works offline.
+- It cannot stop sleep from a closed lid, the Sleep command, a hidden tab or a covered window, and the system may refuse on low battery. A refusal shows on the wallboard.
+- The phone app does not use it.
+
 ## Laptop server (v0.33)
 - Optional. Launch.command on the Mac starts it and opens the dashboard at http://localhost:8788.
 - One-time setup per phone: install and trust the Mac's certificate, scan one code.

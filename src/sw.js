@@ -24,6 +24,7 @@ var ASSETS = [
   "js/qr.js",
   "js/laptop.js",
   "js/phone-link.js",
+  "js/awake.js",
   "js/dock.js",
   "js/dock-view.js",
   "js/dock-edit.js",

@@ -136,6 +136,7 @@ Rules:
 | v0.29 | 2026-12-29 | Plan button shows the next trailer: map tab and BOL tab |
 | v0.30 | 2026-12-29 | Trailer maps drawn like the Count graphic, upright; BOL views use the Projections bill cards |
 | v0.31 | 2026-12-29 | Wallboard dock map and 3-screen cycle, dock layout editor, door # on the phone, Update button on the wallboard |
+| v0.32 | 2026-12-29 | Laptop page keeps the Mac screen on, with a switch and status in Wallboard setup |
 | v0.33 | 2026-12-30 | Laptop server: the phone syncs by itself on every count and on unlock, QR link kept as fallback |
 
 ## Open items
@@ -144,6 +145,7 @@ Rules:
 - [ ] Run one shift in airplane mode on the iPhone
 - [ ] Set up the Shortcuts shift-start alert (Schedule, Shift-start alert on iPhone) and confirm Shift Buddy shows in Open App
 - [ ] Set up the laptop server at home first (docs/laptop-server-setup.md), then run a shift on the mini router
-- [ ] Send the dock layout (sketch or photo), or draw it in Wallboard setup, then save a layout file as its backup
+- [ ] Open the dock layout file on the laptop (Wallboard setup, Open layout file)
+- [ ] Check that the MacBook screen stays on with the wallboard showing (v0.32)
 - [ ] Update the laptop dashboard from v0.26 (Exit wallboard, reload, Update)
 - [ ] Pick the next build from docs/roadmap.md

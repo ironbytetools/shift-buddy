@@ -134,3 +134,9 @@ test('a trailer spot keeps the side its back faces, and turning it swaps its sha
   const t = D.turn(r.items[0], 'up', r);
   assert.deepEqual([t.w, t.h, t.back], [3, 12, 'up']);
 });
+
+test('keep the screen on is on by default and the choice is kept', () => {
+  assert.equal(D.settings(null).awake, true);
+  assert.equal(D.settings({ mode: 'cycle' }).awake, true);
+  assert.equal(D.settings({ awake: false }).awake, false);
+});

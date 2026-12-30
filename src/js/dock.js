@@ -176,13 +176,14 @@
     return "shift-buddy-dock-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".json";
   }
 
-  var CYCLE = { mode: "main", dock: true, trends: true, mainSec: 30, sideSec: 15 };
+  var CYCLE = { mode: "main", awake: true, dock: true, trends: true, mainSec: 30, sideSec: 15 };
   var SECS = [10, 15, 20, 30, 45, 60, 120];
 
   function settings(o) {
     o = o && typeof o === "object" ? o : {};
     return {
       mode: ["main", "maindock", "cycle"].indexOf(o.mode) >= 0 ? o.mode : CYCLE.mode,
+      awake: typeof o.awake === "boolean" ? o.awake : CYCLE.awake,
       dock: typeof o.dock === "boolean" ? o.dock : CYCLE.dock,
       trends: typeof o.trends === "boolean" ? o.trends : CYCLE.trends,
       mainSec: SECS.indexOf(o.mainSec) >= 0 ? o.mainSec : CYCLE.mainSec,
