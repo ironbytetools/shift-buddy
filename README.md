@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.31
+**Current version:** v0.32
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -136,6 +136,7 @@ Rules:
 | v0.29 | 2026-12-29 | Plan button shows the next trailer: map tab and BOL tab |
 | v0.30 | 2026-12-29 | Trailer maps drawn like the Count graphic, upright; BOL views use the Projections bill cards |
 | v0.31 | 2026-12-29 | Wallboard dock map and 3-screen cycle, dock layout editor, door # on the phone, Update button on the wallboard |
+| v0.32 | 2026-12-29 | Laptop page keeps the Mac screen on, with a switch and status in Wallboard setup |
 
 ## Open items
 
