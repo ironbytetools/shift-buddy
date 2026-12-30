@@ -46,6 +46,7 @@ html,body{margin:0;background:var(--color-bg-base);color:var(--color-text);font-
 .d-details{border:1px solid var(--color-border-subtle);padding:var(--space-2) var(--space-3)}
 .d-details summary{cursor:pointer;font-weight:var(--fw-semibold);color:var(--color-text)}
 .d-details[open]{display:flex;flex-direction:column;gap:var(--space-2)}
+.d-ol{margin:0;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-2)}
 .d-mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .d-small{font-size:var(--fs-xs)}
 .d-bars{display:flex;align-items:flex-end;gap:var(--space-2);height:calc(var(--space-7) * 3)}

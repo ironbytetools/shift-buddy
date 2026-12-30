@@ -5,7 +5,7 @@ A phone web app (PWA) with three tools on one local database: Trailer Counter, T
 
 ## Hard requirements
 - Offline-first: open, count, save and view history with no connection.
-- All data on the phone (IndexedDB plus a synchronous localStorage mirror of the live shift). No server, no account.
+- All data on the phone (IndexedDB plus a synchronous localStorage mirror of the live shift). No internet server, no account. The optional laptop server (v0.33) runs on Brad's own Mac, holds a copy only, and the phone never depends on it.
 - Never overwrite: shifts are archived, not deleted. Discard archives. Import only adds.
 - Versioned schema (now v4) with migrations, tested against real prototype data.
 - One-file JSON backup and restore that merges, plus CSV export of shifts. Backup reminder.
@@ -99,3 +99,10 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 - The laptop page asks the browser to keep the display on (Screen Wake Lock) while its tab is visible, on the dashboard and the wallboard. On by default, with a switch in Wallboard setup. Works offline.
 - It cannot stop sleep from a closed lid, the Sleep command, a hidden tab or a covered window, and the system may refuse on low battery. A refusal shows on the wallboard.
 - The phone app does not use it.
+
+## Laptop server (v0.33)
+- Optional. Launch.command on the Mac starts it and opens the dashboard at http://localhost:8788.
+- One-time setup per phone: install and trust the Mac's certificate, scan one code.
+- The phone sends its shift after every count, on unlock and when Wi-Fi returns, while the app is open. iOS stops it while locked.
+- One way, phone to laptop. The laptop never changes phone data.
+- The one-time QR link still works without the server.

@@ -1,6 +1,6 @@
 (function () {
-  var S = window.WSHSnapshot, K = window.WSHLink, Q = window.WSHQR;
-  var app = null, link = null, scanner = null, seq = 0, src = "", lastKey = "", lastSent = 0, timer = null, beat = null, step = "start", answerCode = "", err = "";
+  var S = window.WSHSnapshot, K = window.WSHLink, Q = window.WSHQR, LP = window.WSHLaptop;
+  var app = null, link = null, scanner = null, seq = 0, src = "", lastKey = "", lastSent = 0, timer = null, beat = null, step = "start", answerCode = "", err = "", lan = null;
   var DASH_URL = "https://ironbytetools.github.io/shift-buddy/dash.html";
 
   function $(id) { return document.getElementById(id); }
@@ -11,12 +11,12 @@
     if (!src) { src = "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); try { localStorage.setItem(k, src); } catch (e) {} }
   }
 
-  function snap() {
+  function snap(end) {
     var L = app.live();
-    seq++;
-    var t = Date.now(), x = null;
+    var t = end || Date.now(), x = null;
+    seq = Math.max(seq + 1, Date.now());
     try { x = app.extra(t); } catch (e) { console.error(e); }
-    return S.build(L, { now: t, app: window.APP_VERSION, seq: seq, src: src, goal: app.goal(), hours: app.hours(), extra: x, panels: app.panels() });
+    return S.build(L, { now: t, app: window.APP_VERSION, seq: seq, src: src, goal: app.goal(), hours: app.hours(), extra: x, panels: app.panels(), status: end ? "ended" : "", endedAt: end || null });
   }
 
   function sendNow() {
@@ -28,7 +28,27 @@
     if (link.send({ t: "snap", snap: s })) { lastSent = s.at; paintStatus(); }
   }
 
+  function closed(t) { if (lan && lan.cfg) lan.ended(snap(t)); }
+
+  function lanText() {
+    if (lan.state === "ok") return "Synced " + new Date(lan.lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + ". Every count goes to the laptop while this app is open, and it catches up when you unlock the phone.";
+    if (lan.state === "trying") return "Looking for the laptop.";
+    if (lan.state === "denied" || lan.state === "refused") return lan.error + " Counting still saves on this phone.";
+    return "Counting still saves on this phone. It syncs by itself when the phone is on the laptop's Wi-Fi and Shift Buddy is running there." + (lan.lastOk ? "" : " First time? Check that the certificate is installed and trusted.");
+  }
+
+  function paintLan() {
+    var st = lan.state, on = st !== "off";
+    $("lk-auto").hidden = !on;
+    $("lk-live-t").textContent = on ? "One-time QR link (fallback)" : "Live dashboard";
+    if (!on) return;
+    $("lk-auto-st").innerHTML = st === "ok" ? badge("success", "i-check-circle", "Synced") : st === "trying" ? badge("info", "i-clock", "Connecting") : st === "away" ? badge("", "i-clock", "Laptop not reachable") : badge("warning", "i-warning", st === "denied" ? "Scan the code again" : "Laptop refused the update");
+    $("lk-auto-t").textContent = lanText();
+    $("lk-auto-host").textContent = lan.cfg.host;
+  }
+
   function changed() {
+    if (lan) lan.changed();
     if (!link || link.state !== "open") return;
     if (!timer) timer = setTimeout(sendNow, 250);
   }
@@ -44,11 +64,13 @@
     $("lk-status").innerHTML = h;
     $("lk-sent").textContent = st === "open" ? (lastSent ? "Sending live. Last update " + new Date(lastSent).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) : "Sending live.") : st === "lost" ? "The laptop stopped answering. Counting still saves on this phone. Pair again to resume." : "Counts, trailers and lots show live on your laptop.";
     var chip = $("tool-link-s");
-    if (chip) { chip.textContent = st === "open" ? "Linked" : st === "lost" ? "Link lost" : "Live dashboard"; chip.parentNode.classList.toggle("on", st === "lost"); }
+    if (chip && lan && lan.state !== "off" && st !== "open") { chip.textContent = lan.state === "ok" ? "Synced" : lan.state === "denied" || lan.state === "refused" ? "Needs attention" : "Laptop away"; chip.parentNode.classList.toggle("on", lan.state === "denied" || lan.state === "refused"); }
+    else if (chip) { chip.textContent = st === "open" ? "Linked" : st === "lost" ? "Link lost" : "Live dashboard"; chip.parentNode.classList.toggle("on", st === "lost"); }
   }
 
   function paint() {
     paintStatus();
+    paintLan();
     var st = link ? link.state : "idle", live = st === "open";
     $("lk-start").hidden = live || step !== "start";
     $("lk-scan").hidden = live || step !== "scan";
@@ -78,6 +100,13 @@
 
   function useOffer(code) {
     err = "";
+    if (code.indexOf(LP.TAG + "~") === 0) {
+      if (!lan.use(code)) { fail("That laptop code is not complete. Scan it again."); return Promise.resolve(); }
+      step = "start"; paint();
+      $("tool-link").scrollTop = 0; $("lk-auto").scrollIntoView();
+      app.toast("Laptop saved. Syncing starts now.", "success");
+      return Promise.resolve();
+    }
     if (!link) link = new K.Link({ onstate: onState, onmessage: onMsg });
     return link.answer(code).then(function (ans) {
       answerCode = ans; step = "show"; paint();
@@ -89,7 +118,7 @@
   function startScan() {
     err = ""; step = "scan"; paint();
     if (!Q.Scanner.supported()) { $("lk-paste-wrap").open = true; return; }
-    scanner = new Q.Scanner($("lk-video"), function (t) { return t.indexOf(K.TAG + "~o~") === 0; }, useOffer);
+    scanner = new Q.Scanner($("lk-video"), function (t) { return t.indexOf(K.TAG + "~o~") === 0 || t.indexOf(LP.TAG + "~") === 0; }, useOffer);
     scanner.start("environment").catch(function () {
       $("lk-paste-wrap").open = true;
       err = "Camera not available. Allow camera access for Shift Buddy, or paste the code instead.";
@@ -124,6 +153,10 @@
   function init(a) {
     app = a;
     makeSrc();
+    lan = new LP.Sync({ store: localStorage, now: Date.now, later: function (f, ms) { return setTimeout(f, ms); }, clear: function (t) { clearTimeout(t); }, request: LP.request, snap: function () { return snap(); }, onstate: function () { paintStatus(); paintLan(); } });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) lan.sleep(); else lan.wake(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) lan.wake(); });
+    window.addEventListener("online", function () { lan.wake(); });
     $("lk-url").textContent = DASH_URL.replace("https://", "");
     $("tool-link").addEventListener("click", function (e) {
       var b = e.target.closest("button");
@@ -135,12 +168,15 @@
       if (b.id === "lk-copy") { if (navigator.clipboard) navigator.clipboard.writeText(answerCode).then(function () { app.toast("Code copied", "success"); }, function () { $("lk-code").select(); }); }
       if (b.id === "lk-stop") { link.close(); clearInterval(beat); step = "start"; paint(); app.toast("Unlinked", "info"); }
       if (b.id === "lk-file") saveFile();
+      if (b.id === "lk-auto-now") lan.wake();
+      if (b.id === "lk-auto-off") app.confirm("Stop syncing with this laptop?", "<p>Nothing is deleted on the phone or the laptop. To sync again, scan the laptop's code.</p>", "Stop syncing").then(function (ok) { if (ok) { lan.forget(); paint(); app.toast("Laptop sync is off", "info"); } });
     });
     paint();
     paintPanels();
+    if (lan.cfg) lan.wake();
   }
 
   function leave() { stopScan(); }
 
-  window.WSHPhoneLink = { init: init, changed: changed, paint: function () { if (app) paint(); }, leave: leave };
+  window.WSHPhoneLink = { init: init, changed: changed, closed: closed, paint: function () { if (app) paint(); }, leave: leave };
 })();

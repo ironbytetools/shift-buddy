@@ -122,7 +122,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   for (const [w, h] of [[1920, 1080], [1366, 768]]) for (const s of ['dock', 'trends', 'main']) { await d.setViewportSize({ width: w, height: h }); await d.click('[data-scr=' + s + ']'); await d.waitForTimeout(150); const o = await d.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]); ok(s + ' fits ' + w + 'x' + h, o[0] <= 1 && o[1] <= 1, o.join()); }
 
   await d.setInputFiles('#d-import', sf).catch(() => {});
-  const old = JSON.parse(JSON.stringify(snap)); old.v = 1.1; old.at += 60000; old.seq = 9999; delete old.x.load; delete old.shift.door; delete old.shift.upDoor; delete old.shift.upTrailer; old.shift.trailers.forEach(t => delete t.door); if (old.x.stock) delete old.x.stock.items;
+  const old = JSON.parse(JSON.stringify(snap)); old.v = 1.1; old.at += 60000; old.seq = snap.seq + 1000; delete old.x.load; delete old.shift.door; delete old.shift.upDoor; delete old.shift.upTrailer; old.shift.trailers.forEach(t => delete t.door); if (old.x.stock) delete old.x.stock.items;
   const r = await d.evaluate(o => WSHDash.take(o, 'file'), old); await d.click('[data-scr=trends]'); await d.waitForTimeout(150);
   const oldTxt = await d.textContent('.d-w-trends'); await d.click('[data-scr=dock]'); await d.waitForTimeout(150);
   ok('a phone still on the older version works and says what is missing', r.ok && (!snap.x.stock || oldTxt.includes('Needs v')) && oldTxt.includes('Load time per trailer') && (await d.textContent('.d-w-drow')).includes('No door entered'));

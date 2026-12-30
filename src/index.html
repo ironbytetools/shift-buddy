@@ -308,8 +308,16 @@
     </section>
 
     <section class="m-view m-scroll" id="tool-link" data-title="Laptop link" hidden>
+      <div class="card" id="lk-auto" hidden>
+        <h2 class="form-title">Laptop sync</h2>
+        <div id="lk-auto-st"></div>
+        <p class="m-muted" id="lk-auto-t"></p>
+        <p class="field-help">Laptop: <span class="m-mono" id="lk-auto-host"></span></p>
+        <button class="btn m-wide m-action" id="lk-auto-now"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg>Sync now</button>
+        <button class="btn m-wide m-action" id="lk-auto-off"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Stop syncing with this laptop</button>
+      </div>
       <div class="card">
-        <h2 class="form-title">Live dashboard</h2>
+        <h2 class="form-title" id="lk-live-t">Live dashboard</h2>
         <div id="lk-status"></div>
         <p class="m-muted" id="lk-sent"></p>
         <div id="lk-err" hidden></div>
@@ -319,6 +327,7 @@
             <li>On the laptop, open <b class="m-mono" id="lk-url"></b> and choose Pair phone.</li>
             <li>Scan the laptop's code, then hold this phone up to the laptop camera.</li>
           </ol>
+          <p class="field-help">Using the laptop server with its certificate installed? On the laptop choose Phone sync and scan that code once. After that it syncs by itself.</p>
           <button class="btn btn-primary m-wide m-action" id="lk-go"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Scan laptop code</button>
         </div>
         <div id="lk-scan" hidden>
@@ -505,6 +514,7 @@
 <script src="js/snapshot.js"></script>
 <script src="js/link.js"></script>
 <script src="js/qr.js"></script>
+<script src="js/laptop.js"></script>
 <script src="js/phone-link.js"></script>
 <script src="js/app.js"></script>
 </body>
