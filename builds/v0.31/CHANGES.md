@@ -1,4 +1,4 @@
-# v0.30 (2026-12-29)
+# v0.31 (2026-12-29)
 
 - Wallboard setup on the laptop: Main screen only (as before, and the default), Main with the dock map, or a cycle of Main, Dock map, and Trends and inventory.
 - Cycle: Main stays 30 seconds and the others 15, both adjustable. A finished trailer, lot change, line down or goal brings Main back. Hold stops on one screen; the arrow keys step through.
