@@ -90,13 +90,13 @@
     return map;
   }
 
-  function miniMap(segs, tsz, lots, live) {
+  function miniMap(segs, tsz, lots, live, upright) {
     var cmap = lotColors(segs, lots);
     function lotClass(l) { return "m-lc-" + cmap[l]; }
-    var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return lotText(x.lot) + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
+    var rows = M.trailerMap(segs, tsz), front = '<span>' + icon(upright ? "i-caret-up" : "i-caret-left", "sm") + "Front</span>", back = "<span>Back" + icon(upright ? "i-caret-down" : "i-caret-right", "sm") + "</span>", h = (upright ? '<div class="m-mini-ends m-mini-end">' + front + "</div>" : "") + '<div class="m-mini' + (upright ? " m-mini-v" : "") + '" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return lotText(x.lot) + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
     var nextSet = false;
     rows.forEach(function (r) { r.forEach(function (c) { if (c) { h += '<i class="' + lotClass(c.lot) + '">' + (c.num != null ? c.num : "") + "</i>"; return; } var nx = live && !nextSet; if (nx) nextSet = true; h += '<i class="empty' + (nx ? " next" : "") + '"></i>'; }); });
-    h += '</div><div class="m-mini-ends"><span>' + icon("i-caret-left", "sm") + "Front</span><span>Back" + icon("i-caret-right", "sm") + "</span></div>";
+    h += upright ? '</div><div class="m-mini-ends m-mini-end">' + back + "</div>" : '</div><div class="m-mini-ends">' + front + back + "</div>";
     h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot) + '">' + esc(lotText(x.lot)) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
     return h;
   }
@@ -954,18 +954,8 @@
   }
 
   function quickMap(p) {
-    var cmap = lotColors(p.segs, liveOrder([{ segs: p.segs }])), k = 0;
-    var h = quickState(p) + '<div class="m-legend">' + p.bills.map(function (b) { return '<span class="m-lc-' + cmap[b.lot] + '">' + esc(lotText(b.lot)) + " · " + (p.next ? b.pallets : b.loaded + "/" + b.pallets) + "</span>"; }).join("") + "</div>" + quickLots(p);
-    h += '<div class="m-ld-end">' + icon("i-caret-up", "sm") + 'Nose</div><div class="m-ld-map m-qmap" role="img" aria-label="' + esc(p.bills.map(function (b) { return lotText(b.lot) + ", " + (p.next ? b.pallets + " planned" : b.loaded + " of " + b.pallets + " loaded"); }).join("; ")) + '">';
-    M.trailerMap(p.segs, p.size).forEach(function (r) {
-      r.forEach(function (c) {
-        if (!c) { h += '<div class="m-ld-cell"></div>'; return; }
-        var st = k < p.loaded ? "on" : k === p.loaded && !p.next ? "todo next" : "todo";
-        k++;
-        h += '<div class="m-ld-cell m-lc-' + cmap[c.lot] + " " + st + '"><small>' + k + "</small><b>" + (PJ.isUnknown(c.lot) ? lotText(c.lot) : c.num != null ? "#" + c.num : esc(c.lot)) + "</b></div>";
-      });
-    });
-    return h + '</div><div class="m-ld-end">' + icon("i-caret-down", "sm") + 'Doors</div><p class="field-help">' + (p.next ? "Planned from your lot list. Nothing on this trailer is loaded yet." : "Filled spots are loaded. Outlined spots are planned from your lot list. The thick outline is the next pallet.") + "</p>";
+    var segs = p.next ? p.segs : L.segs;
+    return quickState(p) + (p.next ? quickLots(p) : "") + '<div class="m-qmap">' + miniMap(segs, p.size, liveOrder([{ segs: p.segs }]), !p.next, true) + "</div>";
   }
 
   function openQuick(kind) {
