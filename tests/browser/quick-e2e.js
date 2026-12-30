@@ -41,8 +41,16 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('Copy puts every bill on the clipboard and keeps the dialog open', clip.split('Bill of lading').length === 3 && clip.includes('Lot #: 1002') && await p.isVisible('#dlg-quick'));
   await close();
   await open('plan');
-  const plan = await p.$$eval('#tq-b .m-trow', r => r.map(x => [...x.children].map(c => c.textContent)));
-  ok('Plan compares loaded with the BOL per lot', JSON.stringify(plan) === JSON.stringify([['1001', '8/12', '4', '19,845'], ['1002', '0/8', '8', '13,230']]) && (await p.textContent('#tq-b')).includes('Still to load19,845 lbs'), JSON.stringify(plan));
+  const sel = () => p.getAttribute('#tq-tab-map', 'aria-selected');
+  ok('Plan opens on the next trailer with map and BOL tabs', (await p.textContent('#tq-t')) === 'Next trailer: 3' && (await p.locator('[data-tqt]').count()) === 2 && (await sel()) === 'true' && (await p.textContent('#tq-b')).includes('Loads after trailer 2, which has 12 to go'), await p.textContent('#tq-t'));
+  ok('next trailer map: 20 planned, none loaded, starts where trailer 2 ends', (await p.locator('.m-qmap .todo').count()) === 20 && (await p.locator('.m-qmap .on, .m-qmap .next').count()) === 0 && (await p.textContent('.m-qmap b')) === '#9');
+  await p.tap('[data-tqt=bol]');
+  const nb = await p.$$eval('.m-bolt tbody tr, .m-bolt tfoot tr', r => r.map(x => [...x.children].map(c => c.textContent)));
+  ok('BOL tab shows the next trailer bill table', (await sel()) === 'false' && await p.isHidden('.m-qmap') && JSON.stringify(nb) === JSON.stringify([['1002#9–28', '20', '600', '33,075'], ['Total', '20', '600', '33,075']]), JSON.stringify(nb));
+  await p.tap('#tq-copy'); await p.waitForTimeout(150);
+  ok('Copy on the next BOL carries the next trailer number', (await p.evaluate(() => navigator.clipboard.readText())).includes('Trailer #: 3'));
+  await p.tap('[data-tqt=map]');
+  ok('tabs switch back in place', (await sel()) === 'true' && await p.isVisible('.m-qmap'));
   await close();
   await open('map');
   ok('Map: 8 loaded, 12 planned, next pallet outlined', (await p.locator('.m-qmap .on').count()) === 8 && (await p.locator('.m-qmap .todo').count()) === 12 && (await p.textContent('.m-qmap .next b')) === '#29');
@@ -55,7 +63,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.tap('#dock-count');
   await p.evaluate(() => { const L = WSHApp.state(); L.lots = ['1001']; });
   await open('bol');
-  ok('lot list running out is flagged', (await p.textContent('#tq-b')).includes('Lot list runs out') && (await p.textContent('.m-bolt')).includes('Next lot'));
+  ok('lot list running out is flagged', (await p.textContent('#tq-b')).includes('Your lot list doesn') && (await p.textContent('.m-bolt')).includes('Next lot'));
   await close(); await open('map');
   ok('unknown lot shows as Next lot on the map', (await p.locator('.m-qmap b:text-is("Next lot")').count()) === 8);
   await close();

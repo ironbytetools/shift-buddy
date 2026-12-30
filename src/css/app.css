@@ -247,7 +247,8 @@ button.m-trow:active{background:var(--color-bg-selected)}
 .m-details[open]{display:flex;flex-direction:column;gap:var(--space-2)}
 .m-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
 .m-quick-btn{height:calc(var(--hit-min) * 1.1);gap:var(--space-2);font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
-.m-plan-cols{display:grid;grid-template-columns:minmax(0,1fr) var(--space-7) var(--space-6) calc(var(--space-7) * 1.5);align-items:center}
+.m-qtabs .tab{flex:1;justify-content:center;height:calc(var(--hit-min) * 1.1);font-size:var(--fs-lg)}
+.m-qpanel{display:flex;flex-direction:column;gap:var(--space-3)}
 .m-qmap .m-ld-cell{min-height:var(--control-h);cursor:default}
 .m-qmap .m-ld-cell.on{background:var(--seg);border:1px solid var(--seg);color:var(--ink)}
 .m-qmap .m-ld-cell.todo{border:1px solid var(--seg);color:var(--color-text)}
