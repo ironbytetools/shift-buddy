@@ -249,17 +249,10 @@ button.m-trow:active{background:var(--color-bg-selected)}
 .m-quick-btn{height:calc(var(--hit-min) * 1.1);gap:var(--space-2);font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
 .m-qtabs .tab{flex:1;justify-content:center;height:calc(var(--hit-min) * 1.1);font-size:var(--fs-lg)}
 .m-qpanel{display:flex;flex-direction:column;gap:var(--space-3)}
-.m-qmap .m-ld-cell{min-height:var(--control-h);cursor:default}
-.m-qmap .m-ld-cell.on{background:var(--seg);border:1px solid var(--seg);color:var(--ink)}
-.m-qmap .m-ld-cell.todo{border:1px solid var(--seg);color:var(--color-text)}
-.m-qmap .m-ld-cell.next{border:var(--space-1) solid var(--color-accent)}
 .cp-count .m-tap-xl{min-height:calc(var(--control-h) * 1.75);flex-wrap:wrap;align-content:center;column-gap:var(--space-4)}
-.m-bolt{width:100%;border-collapse:collapse;color:var(--color-text);font-size:var(--fs-md)}
-.m-bolt caption{padding-bottom:var(--space-2);text-align:left;font-weight:var(--fw-semibold)}
-.m-bolt th,.m-bolt td{padding:var(--space-2);border:1px solid var(--color-border-control);text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:var(--fw-regular)}
-.m-bolt th:first-child{text-align:left;overflow-wrap:anywhere}
-.m-bolt thead th{background:var(--color-bg-sunken);font-family:var(--font-ui);font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--color-text-muted)}
-.m-bolt tbody th,.m-bolt tfoot th,.m-bolt tfoot td{font-weight:var(--fw-semibold)}
-.m-bolt tfoot th,.m-bolt tfoot td{border-top:2px solid var(--color-border-control);background:var(--color-bg-sunken)}
-.m-bolt small{display:block;color:var(--color-text-muted);font-size:var(--fs-xs);font-weight:var(--fw-regular)}
+.m-qmap{display:flex;flex-direction:column;align-items:center;gap:var(--space-2)}
+.m-mini.m-mini-v{width:calc(var(--hit-min) * 4.5);grid-template-rows:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:calc(var(--hit-min) * .8)}
+.m-mini.m-mini-v i{font-size:var(--fs-md)}
+.m-mini-ends.m-mini-end{justify-content:center}
+.m-qmap .m-legend{justify-content:center}
 .m-ov-doors{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-3)}

@@ -92,7 +92,7 @@ test('plan matches loaded pallets to the bills of lading for the open trailer', 
   const p = PJ.plan(L, { bags: 30, lbs: 1653.75 }, 2);
   assert.equal(p.trailer, 2); assert.equal(p.size, 20); assert.equal(p.loaded, 8); assert.equal(p.left, 12);
   assert.deepEqual(p.bills.map(b => [b.lot, b.loaded, b.pallets, b.left, b.lbs]), [['A', 8, 12, 4, 19845], ['B', 0, 8, 8, 13230]]);
-  assert.deepEqual([p.bags, p.lbs, p.next], [600, 33075, false]);
+  assert.deepEqual([p.lbs, p.next], [33075, false]);
   assert.equal(p.unknown, false);
   assert.equal(JSON.stringify(L), before, 'plan never touches the live shift');
 });

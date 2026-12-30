@@ -462,14 +462,14 @@
   function trendScreen(s, x) {
     var tr = x.trend, avg = tr && tr.length ? Math.round(tr.reduce(function (a, t) { return a + t.pallets; }, 0) / tr.length) : null, h = '<div class="d-w-trends">';
     h += '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Pallets per shift</span>' + (avg != null ? '<span class="d-grow"></span><span class="d-w-tag">average ' + avg + "</span>" : "") + "</div>";
-    if (!tr) h += '<p class="d-w-sub d-muted">Needs v0.30 or newer on the phone.</p>';
+    if (!tr) h += '<p class="d-w-sub d-muted">Needs v0.31 or newer on the phone.</p>';
     else h += tbars(tr.map(function (t) { return { v: t.pallets, l: new Date(t.at).toLocaleDateString([], { month: "numeric", day: "numeric" }) }; }).concat([{ v: s.pallets, l: "Now", now: true }]), s.goal, "Goal " + s.goal + " pallets") + (tr.length ? "" : '<p class="d-w-sub d-muted">Past shifts show here once they are saved.</p>');
     var hrs = x.hours || [];
     h += '</div><div class="d-w-card"><div class="d-w-h"><span class="d-w-title">This shift by hour</span></div>' + (hrs.length ? tbars(hrs.map(function (v) { return { v: Math.round(v.pallets), l: new Date(v.start).toLocaleTimeString([], { hour: "numeric" }) }; }), x.goalRate, "Goal pace " + x.goalRate + " pallets per hour") : '<p class="d-w-sub d-muted">Fills in as pallets are loaded.</p>') + "</div>";
     var st = x.stock, items = st && st.items;
     h += '<div class="d-w-card d-w-inv"><div class="d-w-h"><span class="d-w-title">Inventory</span></div>';
     if (!st) h += '<p class="d-w-sub d-muted">No count yet. Take inventory on the phone.</p>';
-    else if (!items) h += '<p class="d-w-sub d-muted">Needs v0.30 or newer on the phone.</p>';
+    else if (!items) h += '<p class="d-w-sub d-muted">Needs v0.31 or newer on the phone.</p>';
     else {
       var low = function (i) { return i.min != null && i.have < i.min; }, ratio = function (i) { return i.min ? i.have / i.min : Infinity; };
       var list = items.slice().sort(function (a, b) { return low(b) - low(a) || ratio(a) - ratio(b); }), nLow = list.filter(low).length;

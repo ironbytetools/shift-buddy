@@ -6,6 +6,6 @@
 - Dock layout editor: rows of numbered doors, staging lanes, areas, walls and text on a grid. Unsaved work is kept as a draft, earlier layouts are kept, and layouts save to and open from a file. The layout stays on the laptop.
 - Trends and inventory screen: pallets for the last 10 shifts and this one against the goal, this shift by hour, and materials on hand against minimums, lowest first.
 - Phone: optional dock door beside the next trailer number, the current trailer and finished trailers. Doors show in the log, backups and CSV (new last column).
-- Fix: the wallboard hid the Update button, so a laptop could stay on an old version. It now shows on the wallboard.
+- Fix: the wallboard hid the Update button, so a laptop could stay on an old version. It now shows on the wallboard and in the dashboard top bar.
 - Fix: short laptop windows squeezed the current trailer map.
 - Schema 6 (adds the door). Schema 5 backups import with nothing lost. Snapshot format 1.2; older phones still link.

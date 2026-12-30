@@ -128,6 +128,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
     await d.evaluate(() => navigator.serviceWorker.getRegistration().then(g => g.update()));
     await d.waitForSelector('#d-main [data-act=upd]', { timeout: 15000 }).catch(() => {});
     ok('the wallboard itself shows Update when a new version is ready', await d.isVisible('#d-main [data-act=upd]'));
+    await d.keyboard.press('Escape'); await d.setViewportSize({ width: 1024, height: 600 }); await d.waitForTimeout(300);
+    ok('Update is on screen in the dashboard without scrolling', await d.evaluate(() => { const r = document.getElementById('d-upd').getBoundingClientRect(); return scrollY === 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }));
+    await d.click('#d-wall'); await d.waitForTimeout(200);
     await Promise.all([d.waitForNavigation({ timeout: 15000 }).catch(() => {}), d.click('#d-main [data-act=upd]')]);
     await d.waitForTimeout(800);
     ok('updating keeps the shift, layout and choices', (await d.textContent('#d-ver')) === 'v9.9' && await d.isVisible('.d-cyc') && (await d.evaluate(() => Object.keys(WSHDash.recs()).length)) === 1);
