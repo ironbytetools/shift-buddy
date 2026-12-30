@@ -23,7 +23,7 @@ jobs:
         run: |
           v=$(ls -1 builds | grep -E '^v[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -t. -k1,1n -k2,2n | tail -1)
           mkdir -p _site
-          rsync -a --exclude CHANGES.md --exclude run.sh "builds/v$v/" _site/
+          rsync -a --exclude CHANGES.md --exclude run.sh --exclude laptop "builds/v$v/" _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

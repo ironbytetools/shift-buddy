@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.32 (2026-12-30): laptop server on the Mac with automatic phone sync over HTTPS, one-time certificate and code, QR link kept as fallback.
 - v0.31 (2026-12-29): wallboard dock map, 3-screen cycle, trends and inventory screen, dock layout editor and file, dock door on the phone, Update button on the wallboard.
 - v0.30 (2026-12-29): the Map button and the Plan map use the Count trailer graphic, standing upright; BOL views use the Projections bill cards.
 - v0.29 (2026-12-29): Plan on Count shows the next trailer, with a map tab and a BOL tab.

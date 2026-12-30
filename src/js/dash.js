@@ -1,5 +1,5 @@
 (function () {
-  var D = window.WSHDock, V = window.WSHDockView, S = window.WSHSnapshot, K = window.WSHLink, Q = window.WSHQR;
+  var D = window.WSHDock, V = window.WSHDockView, S = window.WSHSnapshot, K = window.WSHLink, Q = window.WSHQR, LS = window.WSHDashServer;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var STALE = 30000;
   var audio = null, wall = false, alerted = {}, idb = null, recs = {}, shown = "", follow = true, link = null, scanner = null, lastSeen = 0, peerSrc = "", step = 0, swReg = null, waiting = null;
@@ -352,7 +352,7 @@
 
   function liveHtml(r, s, x, P, live, t, colorsFor) {
     var now = r.endedAt || (live ? t : r.snap.at), goal = s.goal || 0, st = status(s, x, now), end = shiftEnd(s, x), p = x.pace, li = lotInfo(s, x), vs = x.vs || {};
-    var hdr = r.endedAt ? badge("", "i-check", "Ended " + clock(r.endedAt)) : live ? badge("success", "i-check-circle", "Live") : badge("warning", "i-warning", "As of " + clock(r.snap.at));
+    var hdr = r.endedAt ? badge("", "i-check", "Ended " + clock(r.endedAt)) : live && resting(r) ? badge("info", "i-clock", "Synced " + clock(LS.seen())) : live ? badge("success", "i-check-circle", "Live") : badge("warning", "i-warning", "As of " + clock(r.snap.at));
     var stb = st.k === "wait" ? badge("", "i-clock", "Pace shows soon") : badge(st.k === "ok" ? "success" : st.k === "down" ? "danger" : "warning", st.ic, st.t.charAt(0) + st.t.slice(1).toLowerCase());
     var rate = vs.cur != null ? vs.cur + (vs.avg != null ? " vs " + vs.avg + "/hr avg" : "/hr") : s.pph != null ? s.pph + "/hr" : "";
     var rows = [];
@@ -385,7 +385,7 @@
   function wallHtml(r) {
     var s = r.snap.shift, x = r.snap.x || {}, live = isLive(r), t = Date.now(), now = r.endedAt || (live ? t : r.snap.at), goal = s.goal || 0, pct = goal ? Math.min(100, Math.round(s.pallets / goal * 100)) : 0;
     var st = status(s, x, now), colorsFor = lotColors(s.trailers, s.lots), end = shiftEnd(s, x), li = lotInfo(s, x);
-    var who = r.endedAt ? "Shift ended " + clock(r.endedAt) : dayNight(s) + (end ? " · " + (end > now ? mins(end - now) + " left" : "past shift end") : "") + (live ? "" : " · as of " + clock(r.snap.at));
+    var who = r.endedAt ? "Shift ended " + clock(r.endedAt) : dayNight(s) + (end ? " · " + (end > now ? mins(end - now) + " left" : "past shift end") : "") + (live ? resting(r) ? " · synced " + clock(LS.seen()) : "" : " · as of " + clock(r.snap.at));
     var od = st.k === "down" && x.down.open, bc = "d-band d-band-" + st.k, bs = "";
     if (od && !still()) { bc += " d-fx d-fx-down"; bs = ' style="--fx-p:' + ((t - od.start) / FU).toFixed(2) + '"'; }
     else if (fxOn("status")) { bc += " d-fx d-fx-band"; bs = fxs("status"); }
@@ -587,7 +587,9 @@
     render();
   }
 
-  function isLive(r) { return r && !r.endedAt && link && link.state === "open" && r.snap.src === peerSrc; }
+  function linked() { return link && link.state === "open"; }
+  function isLive(r) { return r && !r.endedAt && (linked() && r.snap.src === peerSrc || LS.on() && LS.live(r.snap)); }
+  function resting(r) { return !linked() && LS.on() && !LS.awake(); }
 
   function paintTabs(vis) {
     var el = $("d-tabs"), h = vis ? vis.map(function (b) { return '<button class="tab" role="tab" data-tab="' + b[0] + '" aria-selected="' + (b[0] === tab) + '" aria-controls="d-tab-' + b[0] + '">' + b[1] + "</button>"; }).join("") : "";
@@ -605,7 +607,7 @@
     if (editing) { paintTabs(null); paintStatus(); return; }
     if (!r) {
       paintTabs(null);
-      $("d-main").innerHTML = '<div class="d-empty">' + icon("i-terminal", "lg") + "<h2>No shift yet</h2><p>Choose Pair phone to see the shift live, or open a snapshot file saved from the phone.</p></div>";
+      $("d-main").innerHTML = '<div class="d-empty">' + icon("i-terminal", "lg") + "<h2>No shift yet</h2><p>Choose " + (LS.on() ? "Phone sync" : "Pair phone") + " to see the shift live, or open a snapshot file saved from the phone.</p></div>";
       paintStatus();
       return;
     }
@@ -639,11 +641,16 @@
   function paintStatus() {
     var st = link ? link.state : "idle", fresh = lastSeen && Date.now() - lastSeen < STALE;
     var h = st === "open" ? (fresh ? badge("success", "i-check-circle", "Phone linked") : badge("warning", "i-warning", "Phone quiet")) : st === "lost" ? badge("danger", "i-x-circle", "Link lost") : st === "waiting" || st === "offering" ? badge("info", "i-clock", "Pairing") : badge("", "i-info", "Not linked");
+    var srv = LS.on() && st !== "open" && !(link && (st === "waiting" || st === "offering"));
+    if (srv) { st = "server"; h = !LS.up() ? badge("danger", "i-x-circle", "Server stopped") : LS.awake() ? badge("success", "i-check-circle", "Phone syncing") : LS.seen() ? badge("info", "i-clock", "Phone resting") : badge("", "i-info", "Waiting for the phone"); }
     $("d-link").innerHTML = h;
-    $("d-pair-t").textContent = st === "open" ? "Unlink" : st === "lost" ? "Pair again" : "Pair phone";
-    $("d-seen").textContent = lastSeen ? "Last heard from phone " + clock(lastSeen) : "Phone not heard from yet";
+    $("d-pair-t").textContent = st === "open" ? "Unlink" : LS.on() ? "Phone sync" : st === "lost" ? "Pair again" : "Pair phone";
+    var seen = Math.max(lastSeen, LS.on() ? LS.seen() : 0);
+    $("d-seen").textContent = seen ? "Last heard from phone " + clock(seen) : "Phone not heard from yet";
     var b = "";
     if (st === "lost") b = '<div class="banner warning" role="status">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Link to the phone dropped</div><div class="b-msg">The phone still saves every count. Pair again and this page catches up.</div></div></div>';
+    if (srv) b = serverBanner();
+    if ($("d-sdlg").open) paintSync();
     var cr = recs[shown];
     if (st === "lost" && wall) b = b.replace("</div></div></div>", '</div></div><button class="btn btn-primary" data-act="pair">Pair again</button></div>');
     if (cr && !cr.endedAt && alertsOn(cr) && !wall) {
@@ -652,6 +659,58 @@
       if (cod) b += '<div class="banner warning" role="alert">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Line down: ' + esc(cod.reason) + '</div><div class="b-msg">Since ' + clock(cod.start) + "</div></div></div>";
     }
     $("d-banners").innerHTML = b;
+  }
+
+  function note(kind, title, msg) { return '<div class="banner ' + kind + '" role="status">' + icon(kind === "danger" ? "i-x-circle" : "i-warning") + '<div class="b-body"><div class="b-title">' + title + '</div><div class="b-msg">' + msg + "</div></div></div>"; }
+
+  function serverBanner() {
+    var i = LS.info(), b = "";
+    if (!LS.up()) return note("danger", "The laptop server stopped", "Start Shift Buddy again with Launch.command. The phone keeps every count and sends them when the server is back.");
+    if (i.phoneError) b += note("danger", "The phone cannot sync", esc(i.phoneError) + ". Close other Shift Buddy windows and start again.");
+    if (i.hostNow && i.hostNow !== i.host) b += note("warning", "This Mac's network name changed", "The phone looks for " + esc(i.host) + " but the Mac is now " + esc(i.hostNow) + ". Set the name back in System Settings, General, Sharing, Local hostname.");
+    if (i.renew) b += note("warning", i.certDays < 0 ? "The certificate has expired" : "The certificate runs out in " + i.certDays + " days", "Make a new one and install it on the phone. The steps are in docs/laptop-server-setup.md.");
+    if (i.bad && i.bad.length) b += note("warning", "A saved shift file could not be read", esc(i.bad.join(", ")) + ". The file is still there, and the phone still has the shift.");
+    return b;
+  }
+
+  function syncShift(snap, live) {
+    var prevRec = recs[idOf(snap)], prevSnap = prevRec ? prevRec.snap : null, done = snap.shift.status === "ended";
+    if (prevRec && prevRec.endedAt && !done && !live) return Promise.resolve();
+    return take(snap, "live").then(function (res) {
+      if (res.error) { toast(res.error, "warning"); return; }
+      if (done && recs[res.id]) return markEnded(res.id, snap.shift.endedAt || snap.at);
+      if (res.ok && live) { checkAlerts(prevSnap, recs[res.id]); if (isLive(recs[res.id])) detectFx(prevSnap, recs[res.id].snap); }
+    });
+  }
+
+  function endOthers(src, cur) {
+    return Promise.all(sorted().filter(function (r) { return r.snap.src === src && r.snap.shift.key !== cur && !r.endedAt; }).map(function (r) { return markEnded(r.id, r.snap.at); }));
+  }
+
+  var chain = Promise.resolve();
+  function onSync(m) {
+    chain = chain.then(function () {
+      if (m.cur && !recs[m.cur + "|" + m.src]) follow = true;
+      return m.snaps.reduce(function (p, s) { return p.then(function () { return syncShift(s, s.shift.key === m.cur); }); }, Promise.resolve());
+    }).then(function () { return endOthers(m.src, m.cur); }).then(render).catch(function (e) { toast("Could not save on this computer: " + e.message, "danger"); });
+  }
+
+  function onServerLoad(list, last) {
+    chain = chain.then(function () { return list.reduce(function (p, s) { return p.then(function () { return syncShift(s, false); }); }, Promise.resolve()); }).then(function () { return last ? endOthers(last.src, last.cur) : null; }).then(render);
+    return chain;
+  }
+
+  function paintSync() {
+    var h = !LS.up() ? badge("danger", "i-x-circle", "Server stopped") : LS.awake() ? badge("success", "i-check-circle", "Phone syncing") : LS.seen() ? badge("info", "i-clock", "Last sync " + clock(LS.seen())) : badge("", "i-info", "No phone yet");
+    if ($("d-sync-st").innerHTML !== h) $("d-sync-st").innerHTML = h;
+  }
+
+  function openSync() {
+    unlockAudio();
+    $("d-sync-host").textContent = LS.info().host;
+    paintSync();
+    window.DSPanel.open($("d-sdlg"), { opener: $("d-pair") });
+    LS.pairCode().then(function (c) { Q.draw($("d-sync-qr"), c); $("d-sync-code").value = c; }).catch(function (e) { toast("Could not load the code: " + e.message, "danger"); });
   }
 
   function onMsg(m) {
@@ -759,7 +818,9 @@
     var mf = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-flash"));
     if (mf > 0) FU = mf;
     $("d-ver").textContent = "v" + window.APP_VERSION;
-    $("d-pair").addEventListener("click", pair);
+    $("d-pair").addEventListener("click", function () { if (LS.on() && !linked()) openSync(); else pair(); });
+    $("d-sclose").addEventListener("click", function () { $("d-sdlg").close(); });
+    $("d-sync-qrlink").addEventListener("click", function () { $("d-sdlg").close(); pair(); });
     $("d-close").addEventListener("click", function () { $("d-dlg").close(); });
     $("d-dlg").addEventListener("close", function () { if (scanner) scanner.stop(); if (link && link.state !== "open" && link.state !== "lost") link.close(); render(); });
     $("d-cam").addEventListener("click", startCam);
@@ -778,10 +839,10 @@
     $("d-dock-file").addEventListener("change", function () { openDockFile(this.files[0]); this.value = ""; });
     window.addEventListener("resize", function () { V.fit($("d-main")); });
     try { tab = localStorage.getItem("shift-buddy-dash-tab") || "live"; } catch (er) {}
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wall && !$("d-dlg").open) setWall(false); if (wall && wset.mode === "cycle" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { var sl = D.screens(wset); showScreen(sl[(sl.indexOf(cyc.screen) + (e.key === "ArrowRight" ? 1 : sl.length - 1)) % sl.length]); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wall && !$("d-dlg").open && !$("d-sdlg").open) setWall(false); if (wall && wset.mode === "cycle" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { var sl = D.screens(wset); showScreen(sl[(sl.indexOf(cyc.screen) + (e.key === "ArrowRight" ? 1 : sl.length - 1)) % sl.length]); } });
     try { if (localStorage.getItem("shift-buddy-dash-wall")) { wall = true; document.documentElement.classList.add("d-wall"); $("d-wall-t").textContent = "Exit wallboard"; } } catch (e) {}
     $("d-upd").addEventListener("click", function () { if (waiting) waiting.postMessage({ type: "skip-waiting" }); });
-    openDb().then(function (d) { idb = d; return loadAll(); }).then(function () { return Promise.all([loadDocks(), V.get("wall")]).then(function (a) { wset = D.settings(a[1]); cyc.since = Date.now(); }).catch(function (e) { toast("Dock layout unavailable: " + e.message, "danger"); }); }).then(render).catch(function (e) { toast("Storage unavailable: " + e.message, "danger"); render(); });
+    openDb().then(function (d) { idb = d; return loadAll(); }).then(function () { return Promise.all([loadDocks(), V.get("wall")]).then(function (a) { wset = D.settings(a[1]); cyc.since = Date.now(); }).catch(function (e) { toast("Dock layout unavailable: " + e.message, "danger"); }); }).then(render).then(function () { return LS.start({ onload: onServerLoad, onsync: onSync, onstate: render }); }).catch(function (e) { toast("Storage unavailable: " + e.message, "danger"); render(); });
     setInterval(function () { if (tickWall()) return; if (recs[shown] && isLive(recs[shown])) render(); else paintStatus(); }, 1000);
     storage();
     sw();

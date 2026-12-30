@@ -1278,6 +1278,7 @@
     }).then(function () {
       if (saveFailed) { toast("Could not save. Nothing was cleared.", "danger"); return null; }
       mirror(nl, t);
+      if (rec && window.WSHPhoneLink) window.WSHPhoneLink.closed(t);
       if (rec) shifts.push(rec);
       L = nl;
       if (window.WSHPhoneLink) window.WSHPhoneLink.changed();
@@ -2210,7 +2211,7 @@
       return Promise.all(tasks).then(function () { return first; });
     }).then(function (first) {
       render();
-      if (window.WSHPhoneLink) window.WSHPhoneLink.init({ live: function () { return L; }, goal: shiftGoal, hours: shiftHours, extra: linkExtra, panels: function () { return meta.dashPanels || null; }, setPanels: function (v) { meta.dashPanels = v; return enqueue(function () { return db.setMeta("dashPanels", v); }); }, icon: icon, esc: esc, toast: toast, download: download });
+      if (window.WSHPhoneLink) window.WSHPhoneLink.init({ live: function () { return L; }, goal: shiftGoal, hours: shiftHours, extra: linkExtra, panels: function () { return meta.dashPanels || null; }, setPanels: function (v) { meta.dashPanels = v; return enqueue(function () { return db.setMeta("dashPanels", v); }); }, icon: icon, esc: esc, toast: toast, download: download, confirm: confirmBox });
       setInterval(tick, 1000);
       if (N.latestUnread(notes)) setTool("notes");
       else if (!shiftRunning()) setTool("home");

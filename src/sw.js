@@ -1,4 +1,4 @@
-var VERSION = "0.31";
+var VERSION = "0.32";
 var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",
@@ -22,10 +22,12 @@ var ASSETS = [
   "js/snapshot.js",
   "js/link.js",
   "js/qr.js",
+  "js/laptop.js",
   "js/phone-link.js",
   "js/dock.js",
   "js/dock-view.js",
   "js/dock-edit.js",
+  "js/dash-server.js",
   "js/dash.js",
   "js/app.js",
   "vendor/qrcode-generator-1.4.4/qrcode.js",
@@ -71,6 +73,7 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf("/api/") === 0) return;
   if (req.mode === "navigate") {
     e.respondWith(caches.open(CACHE).then(function (c) {
       var page = url.pathname.slice(url.pathname.lastIndexOf("/") + 1) === "dash.html" ? "dash.html" : "index.html";
