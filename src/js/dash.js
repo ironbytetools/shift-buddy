@@ -390,7 +390,7 @@
     if (od && !still()) { bc += " d-fx d-fx-down"; bs = ' style="--fx-p:' + ((t - od.start) / FU).toFixed(2) + '"'; }
     else if (fxOn("status")) { bc += " d-fx d-fx-band"; bs = fxs("status"); }
     var band = '<div class="' + bc + '"' + bs + ' role="status"><span class="d-band-t">' + icon(st.ic, "lg") + st.t + '</span><span class="d-band-d">' + st.d + "</span></div>";
-    var h = '<div class="d-whead"><!--tot--><div class="d-band-c"><b class="d-clock">' + clock(t) + '</b><span class="d-muted">' + who + '</span></div>' + cycNav() + (waiting ? '<button class="btn btn-primary" data-act="upd">' + icon("i-arrows-clockwise", "sm") + "Update</button>" : "") + '<button class="btn btn-ghost" data-act="wall-exit" aria-label="Exit wallboard">' + icon("i-x") + "</button></div>";
+    var h = '<div class="d-whead"><!--tot--><div class="d-band-c"><b class="d-clock">' + clock(t) + '</b><span class="d-muted">' + who + '</span></div>' + (awakeBad() ? '<span class="d-w-warn d-w-awake">' + icon("i-warning") + "Screen may sleep</span>" : "") + cycNav() + (waiting ? '<button class="btn btn-primary" data-act="upd">' + icon("i-arrows-clockwise", "sm") + "Update</button>" : "") + '<button class="btn btn-ghost" data-act="wall-exit" aria-label="Exit wallboard">' + icon("i-x") + "</button></div>";
     var best = fxOn("best");
     if (best) h += '<div class="banner success d-wall-alert d-fx d-fx-pop"' + fxs("best") + ' role="status">' + icon("i-trophy", "lg") + '<div class="b-body"><div class="b-title">' + esc(best.data) + "</div></div></div>";
     if (alertsOn(r) && !r.endedAt && s.needLot) h += '<div class="banner warning d-wall-alert" role="alert">' + icon("i-warning", "lg") + '<div class="b-body"><div class="b-title">Phone needs the next lot number</div></div></div>';
@@ -492,12 +492,24 @@
     more.textContent = total - el.children.length + " more on the phone";
   }
 
+  var AWAKE = { on: ["success", "i-check-circle"], off: ["", "i-info"], wait: ["", "i-clock"], none: ["warning", "i-warning"], fail: ["warning", "i-warning"] };
+  var awake = window.WSHAwake.create({ nav: navigator, doc: document, now: Date.now, change: function () { paintAwake(); } });
+
+  function awakeBadge() { var a = awake.state(); return badge(AWAKE[a.k][0], AWAKE[a.k][1], a.t); }
+  function awakeBad() { var k = awake.state().k; return k === "none" || k === "fail"; }
+  function paintAwake() {
+    if ($("d-awake-s")) $("d-awake-s").innerHTML = awakeBadge();
+    $("d-screen").innerHTML = awakeBadge();
+    if (wall) render();
+  }
+
   function secOpts(v) { return D.SECS.map(function (n) { return '<option value="' + n + '"' + (n === v ? " selected" : "") + ">" + n + " seconds</option>"; }).join(""); }
 
   function paintSetup() {
     var modes = [["main", "Main screen only", "The wallboard as it is today."], ["maindock", "Main screen with the dock map", "One screen. The map sits under the trailers."], ["cycle", "Cycle through screens", "Main, then the screens you pick below. A finished trailer, lot change, line down or goal brings Main back."]];
     var h = '<h3 class="d-h3">What the TV shows</h3>' + modes.map(function (m) { return '<label class="check d-choice"><input type="radio" name="d-mode" value="' + m[0] + '"' + (wset.mode === m[0] ? " checked" : "") + '><span><b>' + m[1] + '</b><span class="field-help">' + m[2] + "</span></span></label>"; }).join("");
     if (wset.mode === "cycle") h += '<div class="d-row"><label class="check"><input type="checkbox" id="d-c-dock"' + (wset.dock ? " checked" : "") + '>Dock map</label><label class="check"><input type="checkbox" id="d-c-trends"' + (wset.trends ? " checked" : "") + '>Trends and inventory</label></div><div class="dk-pair"><div class="field-group"><label class="field-label" for="d-c-main">Main stays for</label><select class="select" id="d-c-main">' + secOpts(wset.mainSec) + '</select></div><div class="field-group"><label class="field-label" for="d-c-side">Other screens stay for</label><select class="select" id="d-c-side">' + secOpts(wset.sideSec) + "</select></div></div>";
+    h += '<h3 class="d-h3">Mac screen</h3><label class="check"><input type="checkbox" id="d-awake"' + (wset.awake ? " checked" : "") + '>Keep the screen on while Shift Buddy is showing</label><div class="d-row" id="d-awake-s" role="status">' + awakeBadge() + '</div><p class="field-help">Works while this tab is in front. The screen can still go off if you switch tabs, cover or minimize the window, close the lid or choose Sleep. Keep the Mac plugged in.</p>';
     h += '<h3 class="d-h3">Dock layout</h3>';
     h += dock ? '<div class="d-row">' + badge("success", "i-check-circle", dock.layout.name) + '<span class="d-muted">' + D.doors(dock.layout).length + " doors · saved " + day(dock.savedAt) + " " + clock(dock.savedAt) + "</span></div>" : '<div class="d-row">' + badge("warning", "i-warning", "No layout yet") + '<span class="d-muted">The map shows a sample until you add yours.</span></div>';
     h += '<div class="d-row"><button class="btn" data-ws="edit">' + (dock ? "Edit layout" : "Draw layout") + '</button><button class="btn" data-ws="open">' + icon("i-upload-simple", "sm") + "Open layout file</button>" + (dock ? '<button class="btn" data-ws="file">' + icon("i-download-simple", "sm") + "Save layout file</button>" : "") + "</div>";
@@ -561,6 +573,7 @@
   function setupChange(e) {
     var t = e.target;
     if (t.name === "d-mode") setWset({ mode: t.value });
+    if (t.id === "d-awake") { wset = D.settings(Object.assign({}, wset, { awake: t.checked })); V.set("wall", wset).catch(function (er) { toast("Setting not saved: " + er.message, "danger"); }); awake.set(t.checked); }
     if (t.id === "d-c-dock") setWset({ dock: t.checked });
     if (t.id === "d-c-trends") setWset({ trends: t.checked });
     if (t.id === "d-c-main") setWset({ mainSec: Number(t.value) });
@@ -781,8 +794,9 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wall && !$("d-dlg").open) setWall(false); if (wall && wset.mode === "cycle" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { var sl = D.screens(wset); showScreen(sl[(sl.indexOf(cyc.screen) + (e.key === "ArrowRight" ? 1 : sl.length - 1)) % sl.length]); } });
     try { if (localStorage.getItem("shift-buddy-dash-wall")) { wall = true; document.documentElement.classList.add("d-wall"); $("d-wall-t").textContent = "Exit wallboard"; } } catch (e) {}
     $("d-upd").addEventListener("click", function () { if (waiting) waiting.postMessage({ type: "skip-waiting" }); });
-    openDb().then(function (d) { idb = d; return loadAll(); }).then(function () { return Promise.all([loadDocks(), V.get("wall")]).then(function (a) { wset = D.settings(a[1]); cyc.since = Date.now(); }).catch(function (e) { toast("Dock layout unavailable: " + e.message, "danger"); }); }).then(render).catch(function (e) { toast("Storage unavailable: " + e.message, "danger"); render(); });
-    setInterval(function () { if (tickWall()) return; if (recs[shown] && isLive(recs[shown])) render(); else paintStatus(); }, 1000);
+    openDb().then(function (d) { idb = d; return loadAll(); }).then(function () { return Promise.all([loadDocks(), V.get("wall")]).then(function (a) { wset = D.settings(a[1]); cyc.since = Date.now(); awake.set(wset.awake); }).catch(function (e) { toast("Dock layout unavailable: " + e.message, "danger"); }); }).then(render).catch(function (e) { toast("Storage unavailable: " + e.message, "danger"); render(); });
+    ["click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { awake.ask(); }); });
+    setInterval(function () { awake.tick(); if (tickWall()) return; if (recs[shown] && isLive(recs[shown])) render(); else paintStatus(); }, 1000);
     storage();
     sw();
   }

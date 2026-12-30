@@ -127,6 +127,19 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const oldTxt = await d.textContent('.d-w-trends'); await d.click('[data-scr=dock]'); await d.waitForTimeout(150);
   ok('a phone still on the older version works and says what is missing', r.ok && (!snap.x.stock || oldTxt.includes('Needs v')) && oldTxt.includes('Load time per trailer') && (await d.textContent('.d-w-drow')).includes('No door entered'));
 
+  await d.keyboard.press('Escape'); await d.click('#d-wset');
+  ok('the screen is kept on by default, offline, and setup says so', await d.isChecked('#d-awake') && (await d.textContent('#d-awake-s')).includes('Screen stays on') && (await d.textContent('#d-screen')).includes('Screen stays on'), await d.textContent('#d-awake-s'));
+  await d.screenshot({ path: SHOTS + '/wall-awake.png' });
+  await d.click('#d-awake'); await d.waitForTimeout(150);
+  ok('turning it off lets the screen sleep', (await d.textContent('#d-awake-s')).includes('Screen can sleep'));
+  await d.reload(); await d.waitForTimeout(500); await d.keyboard.press('Escape'); await d.click('#d-wset');
+  ok('the choice survives a reload', !(await d.isChecked('#d-awake')) && (await d.textContent('#d-screen')).includes('Screen can sleep'));
+  await d.evaluate(() => { window.realReq = WakeLock.prototype.request; WakeLock.prototype.request = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
+  await d.click('#d-awake'); await d.waitForTimeout(150); await d.click('#d-wshow'); await d.waitForTimeout(300);
+  ok('a refused request is called out on the wallboard', await d.isVisible('.d-w-awake'));
+  await d.evaluate(() => { WakeLock.prototype.request = window.realReq; }); await d.keyboard.press('Shift'); await d.waitForTimeout(300);
+  ok('the warning clears once the Mac allows it', !(await d.locator('.d-w-awake').count()));
+
   if (SERVE) {
     await lc.setOffline(false);
     const files = ['js/version.js', 'sw.js'].map(x => path.join(SERVE, x)), keep = files.map(x => fs.readFileSync(x, 'utf8')), cur = keep[1].match(/VERSION = "([^"]+)"/)[1];
