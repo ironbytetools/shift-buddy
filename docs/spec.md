@@ -88,6 +88,8 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 
 - Modes, set on the laptop: Main only (default), Main with the dock map, or a cycle of Main, Dock map, and Trends and inventory. Header and pace band are on every screen.
 - Main keeps the layout agreed on 2026-12-20: pallets and clock on top, current lot over current trailer, next lot over next trailer, pace band at the bottom.
-- Layout file: `{format: "shift-buddy-dock", v: 1, name, cols, rows, items: [{id, type, label, x, y, w, h}]}` in grid squares; type is door, lane, area, wall or label.
+- Layout file: `{format: "shift-buddy-dock", v: 1, name, cols, rows, items: [{id, type, label, x, y, w, h}]}` in grid squares; type is door, bay, floor, wall, lane, area or label. A bay is a trailer spot: its label is the door number and `back` (right, left, down, up) is the side facing the door.
+- A bay is red with "No trailer" unless the loading, up next or next trailer has its door. Otherwise it shows a loading bar and the pallets still needed. Finishing a trailer empties its spot.
+- Trends screen: load time per trailer in minutes with the usual time as a dashed line, this shift by hour, inventory.
 - A door typed on the phone matches a door label by name or number. If it fits none, or more than one, the map does not guess and says so.
 - Out of scope: storing the layout on the phone or in the repo.

@@ -13,7 +13,8 @@
   function side() {
     var i = item(), dup = D.dupes(lay), h = "";
     if (i) {
-      h += "<h2>" + D.TYPES[i.type].label + "</h2>" + (i.type === "wall" ? "" : field("dk-label", i.type === "door" ? "Door number" : "Label", i.label));
+      h += "<h2>" + D.TYPES[i.type].label + "</h2>" + (i.type === "wall" ? "" : field("dk-label", i.type === "door" || i.type === "bay" ? "Door number" : "Label", i.label));
+      if (i.type === "bay") h += '<div class="field-group"><label class="field-label" for="dk-back">Back of the trailer faces</label><select class="select" id="dk-back">' + D.BACKS.map(function (b) { return '<option value="' + b + '"' + (b === i.back ? " selected" : "") + ">" + b.charAt(0).toUpperCase() + b.slice(1) + "</option>"; }).join("") + "</select></div>";
       h += '<div class="dk-pair">' + field("dk-x", "From left", i.x, true) + field("dk-y", "From top", i.y, true) + field("dk-w", "Width", i.w, true) + field("dk-h", "Height", i.h, true) + "</div>";
       h += '<div class="d-row"><button class="btn" data-dk="copy">' + icon("i-copy", "sm") + 'Duplicate</button><button class="btn btn-danger" data-dk="del">' + icon("i-trash", "sm") + "Remove</button></div>";
       h += '<p class="field-help">Drag to move. Drag the corner to resize. Arrow keys move, Shift and arrows resize, Delete removes.</p>';
@@ -34,8 +35,8 @@
   }
 
   function paint(focus) {
-    var tools = ["door", "lane", "area", "wall", "label"].map(function (t) { return '<button class="btn" data-add="' + t + '">' + icon("i-plus", "sm") + D.TYPES[t].label + "</button>"; }).join("");
-    host.innerHTML = '<div class="dk-editor"><div class="d-row dk-tools"><h1 class="d-title">Dock layout</h1>' + (fromDraft ? '<span class="badge info">' + icon("i-info", "sm") + 'Unsaved draft</span><button class="btn btn-ghost" data-dk="reset">Start over from the saved map</button>' : "") + '<span class="d-grow"></span>' + tools + '<button class="btn" data-dk="undo"' + (undo.length ? "" : " disabled") + ">" + icon("i-arrow-u-up-left", "sm") + 'Undo</button><button class="btn" data-dk="close">Close</button><button class="btn btn-primary" data-dk="save">' + icon("i-floppy-disk", "sm") + 'Save layout</button></div><div class="dk-body"><div class="dk-fit" id="dk-fit">' + board() + '</div><aside class="panel dk-side" id="dk-side">' + side() + "</aside></div></div>";
+    var tools = ["door", "bay", "floor", "wall", "lane", "area", "label"].map(function (t) { return '<button class="btn" data-add="' + t + '">' + icon("i-plus", "sm") + D.TYPES[t].label + "</button>"; }).join("");
+    host.innerHTML = '<div class="dk-editor"><div class="d-row dk-tools"><h1 class="d-title">Dock layout</h1>' + (fromDraft ? '<span class="badge info">' + icon("i-info", "sm") + 'Unsaved draft</span><button class="btn btn-ghost" data-dk="reset">Start over from the saved map</button>' : "") + '<span class="d-grow"></span><button class="btn" data-dk="undo"' + (undo.length ? "" : " disabled") + ">" + icon("i-arrow-u-up-left", "sm") + 'Undo</button><button class="btn" data-dk="close">Close</button><button class="btn btn-primary" data-dk="save">' + icon("i-floppy-disk", "sm") + 'Save layout</button></div><div class="d-row dk-tools">' + tools + '</div><div class="dk-body"><div class="dk-fit" id="dk-fit">' + board() + '</div><aside class="panel dk-side" id="dk-side">' + side() + "</aside></div></div>";
     V.fit(host);
     if (focus && sel) { var el = host.querySelector(".dk-i.sel"); if (el) el.focus(); }
   }
@@ -60,7 +61,7 @@
     if (b.dataset.add) { edit(function () { sel = D.add(lay, b.dataset.add).id; }); return; }
     var a = b.dataset.dk;
     if (a === "del") edit(function () { lay.items = lay.items.filter(function (i) { return i.id !== sel; }); sel = ""; });
-    if (a === "copy") edit(function () { var i = item(); sel = D.add(lay, i.type, { label: i.type === "door" ? String(D.nextDoor(lay)) : i.label, w: i.w, h: i.h, x: i.x + i.w, y: i.y }).id; });
+    if (a === "copy") edit(function () { var i = item(); var o = { w: i.w, h: i.h, x: i.x + i.w, y: i.y }; if (i.type === "bay") { o.back = i.back; o.x = i.x; o.y = i.y + i.h; } else if (i.type !== "door") o.label = i.label; sel = D.add(lay, i.type, o).id; });
     if (a === "undo" && undo.length) { lay = undo.pop(); if (!item()) sel = ""; changed(); }
     if (a === "reset") { keep(); lay = D.clone(base); sel = ""; fromDraft = false; draft(null); paint(); }
     if (a === "row") {
@@ -77,6 +78,7 @@
     var id = e.target.id, v = e.target.value, i = item(), k = { "dk-x": "x", "dk-y": "y", "dk-w": "w", "dk-h": "h" }[id];
     if (k && i && v !== "") type(function () { i[k] = v; D.fit(i, lay); });
     if (id === "dk-label" && i) type(function () { i.label = v.trim(); });
+    if (id === "dk-back" && i) type(function () { D.turn(i, v, lay); });
     if (id === "dk-name") type(function () { lay.name = v.trim() || "My dock"; });
     if (id === "dk-cols") type(function () { D.resizeGrid(lay, v, lay.rows); });
     if (id === "dk-rows") type(function () { D.resizeGrid(lay, lay.cols, v); });

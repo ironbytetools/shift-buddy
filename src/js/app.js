@@ -833,7 +833,8 @@
     x.floor = { rejects: logs.filter(function (r) { return r.kind === "reject" && r.status === "open"; }).length, equip: eq ? { at: eq.at, ok: !LG.equipResult(eq).problems.length } : null };
     var li = latestInv();
     x.stock = li ? { at: li.at, order: MAT.suggest(li.counts).order.map(function (o) { return { name: o.name, short: o.short, unit: o.unit || "" }; }), items: li.counts.filter(function (c) { return MAT.total(c) != null; }).map(function (c) { return { name: c.name, unit: c.unit || "", have: MAT.total(c), min: c.min }; }) } : null;
-    x.trend = shifts.filter(function (sh) { return !sh.archivedAt && sh.status !== "discarded"; }).sort(function (a, b) { return a.startedAt - b.startedAt; }).slice(-10).map(function (sh) { var ss = TR.shiftStats(sh); return { at: sh.startedAt, pallets: sh.pallets, trailers: ss.trailers, pph: ss.pph == null ? null : Math.round(ss.pph * 10) / 10 }; });
+    var ld = shifts.filter(function (sh) { return !sh.archivedAt && sh.status !== "discarded"; }).sort(function (a, b) { return b.startedAt - a.startedAt; }).slice(0, 20).map(TR.shiftStats).filter(function (q) { return q.fullCount; }), ln = ld.reduce(function (a, q) { return a + q.fullCount; }, 0);
+    x.load = ln ? { avg: Math.round(ld.reduce(function (a, q) { return a + q.avgFullMs * q.fullCount; }, 0) / ln), trailers: ln, shifts: ld.length } : null;
     var ch = PJ.normChart(meta.weightChart) || PJ.DEFAULT_CHART;
     x.next = PJ.forecast(L, 3, t).map(function (f) { return { n: f.trailer, loaded: f.loaded, current: f.current, segs: f.segs.map(function (g) { return { lot: PJ.isUnknown(g.lot) ? "" : String(g.lot), from: g.from != null ? g.from : null, n: g.n }; }) }; });
     x.chart = { bags: ch.bags, lbs: ch.lbs };

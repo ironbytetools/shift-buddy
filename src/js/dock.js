@@ -4,11 +4,15 @@
   var MAX = 200;
   var TYPES = {
     door: { label: "Door", w: 2, h: 3 },
+    bay: { label: "Trailer spot", w: 12, h: 3 },
     lane: { label: "Staging lane", w: 2, h: 5 },
     area: { label: "Area", w: 6, h: 3 },
     wall: { label: "Wall", w: 6, h: 1 },
+    floor: { label: "Building", w: 8, h: 4 },
     label: { label: "Text", w: 4, h: 1 }
   };
+
+  var BACKS = ["right", "left", "down", "up"];
 
   function int(v, d) { var n = Math.round(Number(v)); return v == null || v === "" || !isFinite(n) ? d : n; }
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
@@ -36,6 +40,7 @@
       var it = fit({ id: String(raw.id || ""), type: raw.type, label: String(raw.label == null ? "" : raw.label).slice(0, 40), x: raw.x, y: raw.y, w: raw.w, h: raw.h }, lay);
       if (!it.id || ids[it.id]) it.id = newId(lay, ids);
       ids[it.id] = 1;
+      if (it.type === "bay") it.back = BACKS.indexOf(raw.back) >= 0 ? raw.back : it.w >= it.h ? "right" : "down";
       lay.items.push(it);
     });
     if (bad) return { error: bad + " item" + (bad === 1 ? "" : "s") + " in this layout " + (bad === 1 ? "has a type" : "have types") + " this version does not know." };
@@ -63,10 +68,23 @@
     return top + 1;
   }
 
+  function nextBay(lay) {
+    var d = doors(lay).filter(function (i) { return !bays(lay).some(function (b) { return exact(b.label) === exact(i.label); }); })[0];
+    return d ? d.label : String(nextDoor(lay));
+  }
+
+  function turn(it, back, lay) {
+    if (upright(it.back) !== upright(back)) { var w = it.w; it.w = it.h; it.h = w; }
+    it.back = back;
+    return fit(it, lay);
+  }
+
+  function upright(back) { return back === "up" || back === "down"; }
+
   function add(lay, type, over) {
     var t = TYPES[type], w = Math.min(t.w, lay.cols), h = Math.min(t.h, lay.rows), at = free(lay, w, h);
-    var it = fit(Object.assign({ id: newId(lay), type: type, label: type === "door" ? String(nextDoor(lay)) : type === "wall" ? "" : t.label, x: at.x, y: at.y, w: w, h: h }, over || {}), lay);
-    lay.items.push(it);
+    var it = fit(Object.assign({ id: newId(lay), type: type, label: type === "door" ? String(nextDoor(lay)) : type === "bay" ? nextBay(lay) : type === "wall" || type === "floor" ? "" : t.label, x: at.x, y: at.y, w: w, h: h }, type === "bay" ? { back: "right" } : {}, over || {}), lay);
+    if (type === "floor") lay.items.unshift(it); else lay.items.push(it);
     return it;
   }
 
@@ -92,12 +110,18 @@
   }
 
   function doors(lay) { return lay.items.filter(function (i) { return i.type === "door"; }); }
+  function bays(lay) { return lay.items.filter(function (i) { return i.type === "bay"; }); }
+  function spots(lay) {
+    var ds = doors(lay), has = {};
+    ds.forEach(function (d) { has[exact(d.label)] = 1; });
+    return ds.concat(bays(lay).filter(function (b) { return !has[exact(b.label)]; }));
+  }
 
   function exact(s) { return String(s == null ? "" : s).trim().toLowerCase().replace(/^(dock\s*)?door\s*/, "").replace(/\s+/g, "").replace(/^0+(?=\d)/, ""); }
   function digits(s) { var d = String(s == null ? "" : s).replace(/\D/g, ""); return d ? String(parseInt(d, 10)) : ""; }
 
   function find(lay, name) {
-    var k = exact(name), ds = doors(lay);
+    var k = exact(name), ds = spots(lay);
     if (!k) return null;
     var hit = ds.filter(function (d) { return exact(d.label) === k; });
     if (hit.length) return hit[0];
@@ -107,8 +131,11 @@
   }
 
   function dupes(lay) {
-    var seen = {}, out = [];
-    doors(lay).forEach(function (d) { var k = exact(d.label); if (k && seen[k] && out.indexOf(d.label) < 0) out.push(d.label); seen[k] = 1; });
+    var out = [];
+    [doors(lay), bays(lay)].forEach(function (l) {
+      var seen = {};
+      l.forEach(function (d) { var k = exact(d.label); if (k && seen[k] && out.indexOf(d.label) < 0) out.push(d.label); seen[k] = 1; });
+    });
     return out;
   }
 
@@ -127,16 +154,20 @@
       t.at = !t.door ? "none" : d ? "map" : "missing";
       if (d && !by[d.id]) by[d.id] = t;
     });
+    bays(lay).forEach(function (b) { var d = find(lay, b.label); if (d && by[d.id]) by[b.id] = by[d.id]; });
     return { by: by, list: list };
   }
 
   function sample() {
     var lay = blank("Sample layout");
-    lay.cols = 34; lay.rows = 12;
-    addDoors(lay, { first: 1, count: 8, x: 1, y: 0, w: 3, h: 4, gap: 1 });
-    for (var i = 0; i < 8; i++) add(lay, "lane", { label: "Lane " + (i + 1), x: 1 + i * 4, y: 5, w: 3, h: 4 });
-    add(lay, "area", { label: "Area A", x: 1, y: 10, w: 15, h: 2 });
-    add(lay, "area", { label: "Area B", x: 17, y: 10, w: 15, h: 2 });
+    lay.cols = 78; lay.rows = 24;
+    add(lay, "floor", { x: 35, y: 0, w: 8, h: 24 });
+    add(lay, "wall", { x: 34, y: 0, w: 1, h: 24 });
+    add(lay, "wall", { x: 43, y: 0, w: 1, h: 24 });
+    [0, 1, 2, 3].forEach(function (i) {
+      add(lay, "door", { label: String(i + 1), x: i % 2 ? 39 : 35, y: i < 2 ? 2 : 14, w: 4, h: 8 });
+      add(lay, "bay", { label: String(i + 1), x: i % 2 ? 44 : 0, y: i < 2 ? 2 : 14, w: 34, h: 8, back: i % 2 ? "left" : "right" });
+    });
     return lay;
   }
 
@@ -172,7 +203,7 @@
     return { screen: list[(i + 1) % list.length], since: now, paused: false };
   }
 
-  var api = { FORMAT: FORMAT, V: V, TYPES: TYPES, SECS: SECS, blank: blank, check: check, clone: clone, fit: fit, add: add, addDoors: addDoors, resizeGrid: resizeGrid, doors: doors, nextDoor: nextDoor, find: find, dupes: dupes, states: states, sample: sample, file: file, settings: settings, screens: screens, step: step };
+  var api = { FORMAT: FORMAT, V: V, TYPES: TYPES, BACKS: BACKS, SECS: SECS, blank: blank, check: check, clone: clone, fit: fit, add: add, addDoors: addDoors, resizeGrid: resizeGrid, doors: doors, bays: bays, turn: turn, upright: upright, nextDoor: nextDoor, find: find, dupes: dupes, states: states, sample: sample, file: file, settings: settings, screens: screens, step: step };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WSHDock = api;
 })(typeof self !== "undefined" ? self : this);

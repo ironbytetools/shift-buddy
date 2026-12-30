@@ -47,14 +47,15 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go('link');
   const dl = p.waitForEvent('download'); await p.click('#lk-file'); const f = await dl; const sf = '/tmp/wall-snap.json'; await f.saveAs(sf);
   const snap = JSON.parse(fs.readFileSync(sf, 'utf8'));
-  ok('snapshot carries doors, shift trend and inventory fields', snap.v === 1.2 && snap.shift.door === '4' && snap.shift.upDoor === '77' && snap.shift.trailers[0].door === '3' && Array.isArray(snap.x.trend));
+  ok('snapshot carries doors, usual load time and inventory fields', snap.v === 1.2 && snap.shift.door === '4' && snap.shift.upDoor === '77' && snap.shift.trailers[0].door === '3' && 'load' in snap.x && !('trend' in snap.x));
 
   await d.setInputFiles('#d-import', sf); await d.waitForTimeout(400);
   await d.click('#d-wall'); await d.waitForTimeout(300);
   ok('wallboard default is unchanged: one Main screen, no cycle buttons, no map', await d.isVisible('.d-w-cols') && !(await d.locator('.d-cyc').count()) && !(await d.locator('.dk').count()));
   const pos = await d.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), t = document.querySelectorAll('.d-w-tile'), c = document.querySelectorAll('.d-w-card'); return { tot: r('.d-band-p').top, clock: r('.d-clock').top, lot: [t[0].getBoundingClientRect(), t[1].getBoundingClientRect()].map(x => [x.left, x.top]), tr: [c[0].getBoundingClientRect(), c[1].getBoundingClientRect()].map(x => [x.left, x.top]), band: r('.d-band').top, txt: [t[0], t[1], c[0], c[1]].map(e => e.textContent) }; });
   ok('Main keeps the agreed layout: pallets and clock on top, lots over trailers, pace at the bottom', pos.tot < pos.lot[0][1] && pos.clock < pos.lot[0][1] && pos.lot[0][0] === pos.tr[0][0] && pos.lot[1][0] === pos.tr[1][0] && pos.lot[0][0] < pos.lot[1][0] && pos.lot[0][1] < pos.tr[0][1] && pos.tr[0][1] < pos.band && pos.txt[0].startsWith('Current lot') && pos.txt[1].startsWith('Next lot') && pos.txt[2].includes('Trailer 55') && pos.txt[3].includes('Trailer 60'), JSON.stringify(pos));
-  for (const h of [720, 780]) { await d.setViewportSize({ width: 1440, height: h }); await d.waitForTimeout(1200); const m = await d.evaluate(() => [...document.querySelectorAll('.d-w-card .d-map')].map(e => [e.clientHeight, e.scrollHeight, e.parentNode.scrollHeight - e.parentNode.clientHeight])); ok('Main fits a ' + h + ' px high window without squeezing the trailer maps', m.every(x => x[0] >= 90 && x[1] <= x[0] + 1 && x[2] <= 1), JSON.stringify(m)); }
+  const cells = () => d.evaluate(() => [...document.querySelectorAll('.d-w-card>.d-map')].map(e => { const c = e.children[0].getBoundingClientRect(), k = e.parentNode; return [c.width / c.height, c.height, k.scrollHeight - k.clientHeight, e.children.length]; }));
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1440, 780], [1440, 720]]) { await d.setViewportSize({ width: w, height: h }); await d.waitForTimeout(1200); const m = await cells(); ok('trailer maps have the Count shape, never tall and narrow, at ' + w + 'x' + h, m.length === 2 && m.every(x => x[0] >= 1.1 && x[0] <= 2 && x[1] >= 30 && x[2] <= 1 && x[3] === 20), JSON.stringify(m)); }
   await d.setViewportSize({ width: 1440, height: 900 });
   await d.keyboard.press('Escape');
 
@@ -105,6 +106,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.click('[data-scr=dock]'); await d.waitForTimeout(200);
   const by = await d.evaluate(() => Object.fromEntries([...document.querySelectorAll('.dk-door')].map(e => [e.querySelector('b').textContent, e.className])));
   ok('map marks the loading and done doors from the phone', by['4'].includes('dk-load') && by['3'].includes('dk-done') && !by['1'].includes('dk-done'), JSON.stringify(by));
+  const bayLay = { format: 'shift-buddy-dock', v: 1, name: 'Bays', cols: 60, rows: 24, items: [{ type: 'floor', x: 40, y: 0, w: 20, h: 24 }, { type: 'wall', x: 39, y: 0, w: 1, h: 24 }, { type: 'door', label: '3', x: 41, y: 1, w: 6, h: 8 }, { type: 'bay', label: '3', x: 0, y: 1, w: 39, h: 9, back: 'right' }, { type: 'bay', label: '4', x: 0, y: 13, w: 39, h: 9, back: 'left' }] };
+  fs.writeFileSync('/tmp/wall-bays.json', JSON.stringify(bayLay)); await d.setInputFiles('#d-dock-file', '/tmp/wall-bays.json'); await d.waitForTimeout(400);
+  const bays = await d.evaluate(() => [...document.querySelectorAll('.dk-bay')].map(e => { const f = e.querySelector('.dk-bar i'), r = f && f.parentNode.getBoundingClientRect(), k = f && f.getBoundingClientRect(); return [e.className, e.textContent, f ? k.width / r.width : null, f ? r.right - k.right : null, getComputedStyle(e.firstChild).backgroundColor, e.firstChild.scrollHeight - e.firstChild.clientHeight]; }));
+  ok('an empty trailer spot is red and says No trailer, also after its trailer is finished', bays[0][0].includes('dk-none') && bays[0][1] === 'No trailer' && /0\.18/.test(bays[0][4]), JSON.stringify(bays));
+  ok('a docked trailer shows a loading bar and the pallets it needs, filling from the front', bays[1][0].includes('dk-load') && bays[1][1].includes('3/20') && bays[1][1].includes('Needs 17 more pallets') && Math.abs(bays[1][2] - 0.15) < 0.02 && bays[1][3] < 3 && bays[1][5] <= 0, JSON.stringify(bays));
   ok('a door that is not on the map is called out', (await d.textContent('.d-w-drow')).includes('Door 77, not on the map'));
   ok('header and pace band stay on the dock screen', await d.isVisible('.d-clock') && await d.isVisible('.d-band'));
   await d.click('[data-act=cyc-pause]'); await d.waitForTimeout(11500);
@@ -116,10 +122,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   for (const [w, h] of [[1920, 1080], [1366, 768]]) for (const s of ['dock', 'trends', 'main']) { await d.setViewportSize({ width: w, height: h }); await d.click('[data-scr=' + s + ']'); await d.waitForTimeout(150); const o = await d.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]); ok(s + ' fits ' + w + 'x' + h, o[0] <= 1 && o[1] <= 1, o.join()); }
 
   await d.setInputFiles('#d-import', sf).catch(() => {});
-  const old = JSON.parse(JSON.stringify(snap)); old.v = 1.1; old.at += 60000; old.seq = 9999; delete old.x.trend; delete old.shift.door; delete old.shift.upDoor; delete old.shift.upTrailer; old.shift.trailers.forEach(t => delete t.door); if (old.x.stock) delete old.x.stock.items;
+  const old = JSON.parse(JSON.stringify(snap)); old.v = 1.1; old.at += 60000; old.seq = 9999; delete old.x.load; delete old.shift.door; delete old.shift.upDoor; delete old.shift.upTrailer; old.shift.trailers.forEach(t => delete t.door); if (old.x.stock) delete old.x.stock.items;
   const r = await d.evaluate(o => WSHDash.take(o, 'file'), old); await d.click('[data-scr=trends]'); await d.waitForTimeout(150);
   const oldTxt = await d.textContent('.d-w-trends'); await d.click('[data-scr=dock]'); await d.waitForTimeout(150);
-  ok('a phone still on the older version works and says what is missing', r.ok && oldTxt.includes('Needs v') && (await d.textContent('.d-w-drow')).includes('No door entered'));
+  ok('a phone still on the older version works and says what is missing', r.ok && (!snap.x.stock || oldTxt.includes('Needs v')) && oldTxt.includes('Load time per trailer') && (await d.textContent('.d-w-drow')).includes('No door entered'));
 
   if (SERVE) {
     await lc.setOffline(false);

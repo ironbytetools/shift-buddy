@@ -83,18 +83,25 @@
     };
   }
 
-  function trailerMap(segs, tsz, colorsFor, live, hot) {
-    var list = [];
+  function mapCells(segs, tsz, cm, o) {
+    var list = [], out = [], nextSet = false;
     segs.forEach(function (s) { for (var k = 0; k < s.n; k++) list.push({ lot: s.lot, num: s.from == null ? null : s.from + k }); });
     var slots = Math.max(tsz, list.length); if (slots % 2) slots++;
-    var cm = colorsFor(segs), h = '<div class="d-map" role="img" aria-label="' + esc(segs.map(function (x) { return "Lot " + x.lot + " " + x.n + " pallets"; }).join("; ") || "Empty trailer") + ', loaded front to back">', nextSet = false;
     for (var i = 0; i < slots; i++) {
       var c = list[i];
-      if (c) { h += '<i class="m-lc-' + cm[c.lot] + (i === hot ? fxc("plus", "d-fx-cell") + '"' + fxs("plus") : '"') + ">" + (c.num != null ? c.num : "") + "</i>"; continue; }
-      var nx = live && !nextSet; if (nx) nextSet = true;
-      h += '<i class="empty' + (nx ? " next" : "") + '"></i>';
+      if (c) { out.push('<i class="m-lc-' + cm[c.lot] + (o.loaded != null && i >= o.loaded ? " todo" : "") + (i === o.hot ? fxc("plus", "d-fx-cell") + '"' + fxs("plus") : '"') + ">" + (c.num != null ? c.num : "") + "</i>"); continue; }
+      var nx = o.live && !nextSet; if (nx) nextSet = true;
+      out.push('<i class="empty' + (nx ? " next" : "") + '"></i>');
     }
-    h += '</div><div class="d-ends"><span>' + icon("i-caret-left", "sm") + " Front</span><span>Back " + icon("i-caret-right", "sm") + "</span></div>";
+    return out;
+  }
+
+  function mapBox(cells, label, cls) { return '<div class="d-map' + (cls ? " " + cls : "") + '" style="--mc:' + cells.length / 2 + '" role="img" aria-label="' + esc(label) + ', loaded front to back">' + cells.join("") + "</div>"; }
+  function ends() { return '<div class="d-ends"><span>' + icon("i-caret-left", "sm") + " Front</span><span>Back " + icon("i-caret-right", "sm") + "</span></div>"; }
+  function segText(segs) { return segs.map(function (x) { return "Lot " + (x.lot || "next") + " " + x.n + " pallets"; }).join("; ") || "Empty trailer"; }
+
+  function trailerMap(segs, tsz, colorsFor, live, hot) {
+    var cm = colorsFor(segs), h = mapBox(mapCells(segs, tsz, cm, { live: live, hot: hot }), segText(segs)) + ends();
     h += '<div class="d-legend">' + segs.map(function (x) { return '<span class="m-lc-' + cm[x.lot] + '">Lot ' + esc(x.lot) + " · " + (rng(x) || x.n) + "</span>"; }).join("") + "</div>";
     return h;
   }
@@ -186,12 +193,11 @@
       if (end) cursor = end;
       var eta = !avg ? "Time shows after your first full trailer" : k === 0 && s.open && s.open.start ? "Done about " + clock(end) : "About " + clock(start) + " to " + clock(end);
       var state = f.current && f.loaded ? badge("accent", "i-clock", "Loading " + f.loaded + " of " + s.tsz) : badge("", "i-caret-right", ["Next", "Then", "After that"][k - (nx[0].current && nx[0].loaded ? 1 : 0)] || "Later");
-      var cm = colorsFor(f.segs), cells = "", i = 0;
-      f.segs.forEach(function (g) { for (var j = 0; j < g.n; j++, i++) cells += '<i class="m-lc-' + cm[g.lot] + (i >= f.loaded ? " todo" : "") + '">' + (g.from != null ? g.from + j : "") + "</i>"; });
+      var cm = colorsFor(f.segs);
       var by = {};
       f.segs.forEach(function (g) { var k2 = g.lot || "?"; if (!by[k2]) by[k2] = { lot: g.lot, n: 0, from: g.from, to: null }; by[k2].n += g.n; if (g.from != null) by[k2].to = g.from + g.n - 1; });
       var tot = 0, rows = Object.keys(by).map(function (k2) { var b = by[k2]; tot += b.n; return '<tr><td><span class="d-legend"><span class="m-lc-' + cm[b.lot] + '"><b>' + (b.lot ? esc(b.lot) : "Next lot") + "</b></span></span></td><td class=\"d-muted\">" + (b.from != null ? "#" + b.from + "–" + b.to : "") + '</td><td class="r">' + b.n + '</td><td class="r">' + b.n * ch.bags + '</td><td class="r">' + lbs(b.n, ch) + "</td></tr>"; }).join("");
-      return '<div class="d-tcard"><div class="d-tcard-h"><b>Trailer ' + esc(f.n) + "</b>" + state + '</div><div class="d-muted">' + icon("i-clock", "sm") + " " + eta + '</div><div class="d-map d-map-sm">' + cells + '</div><div class="d-ends"><span>Front</span><span>Back</span></div><table class="d-table"><thead><tr><th>Lot</th><th>Pallets</th><th class="r">Qty</th><th class="r">Bags</th><th class="r">Lbs</th></tr></thead><tbody>' + rows + '<tr class="d-tot"><td>Total</td><td></td><td class="r">' + tot + '</td><td class="r">' + tot * ch.bags + '</td><td class="r">' + lbs(tot, ch) + '</td></tr></tbody></table><div class="d-muted d-small">' + Object.keys(by).length + " bill" + (Object.keys(by).length === 1 ? "" : "s") + " of lading · solid = loaded, outlined = still to load</div></div>";
+      return '<div class="d-tcard"><div class="d-tcard-h"><b>Trailer ' + esc(f.n) + "</b>" + state + '</div><div class="d-muted">' + icon("i-clock", "sm") + " " + eta + '</div>' + nextMap(f, s.tsz, cm, "d-map-sm") + ends() + '<table class="d-table"><thead><tr><th>Lot</th><th>Pallets</th><th class="r">Qty</th><th class="r">Bags</th><th class="r">Lbs</th></tr></thead><tbody>' + rows + '<tr class="d-tot"><td>Total</td><td></td><td class="r">' + tot + '</td><td class="r">' + tot * ch.bags + '</td><td class="r">' + lbs(tot, ch) + '</td></tr></tbody></table><div class="d-muted d-small">' + Object.keys(by).length + " bill" + (Object.keys(by).length === 1 ? "" : "s") + " of lading · solid = loaded, outlined = still to load</div></div>";
     }).join("") + "</div>";
   }
 
@@ -286,11 +292,7 @@
     var avg = x.trailer ? x.trailer.avg : s.avgMs;
     return s.open && s.open.start && avg ? "starts about " + clock(s.open.start + avg) : "";
   }
-  function nextCells(f, cm) {
-    var cells = "", i = 0;
-    f.segs.forEach(function (g) { for (var j = 0; j < g.n; j++, i++) cells += '<i class="m-lc-' + cm[g.lot] + (i >= f.loaded ? " todo" : "") + '">' + (g.from != null ? g.from + j : "") + "</i>"; });
-    return cells;
-  }
+  function nextMap(f, tsz, cm, cls) { return mapBox(mapCells(f.segs, tsz, cm, { loaded: f.loaded || null }), segText(f.segs), cls); }
   function lotSummary(f, cm) {
     var by = {}, order = [];
     f.segs.forEach(function (g) { var k = g.lot || "?"; if (!by[k]) { by[k] = 0; order.push(g); } by[k] += g.n; });
@@ -376,7 +378,7 @@
     var c3 = '<section class="panel d-c1" id="p-side"><h2>Needs attention</h2>' + (att.length ? '<div class="d-att">' + att.map(function (a) { return '<div class="d-att-i ' + a.k + '">' + icon(a.ic, "sm") + "<span>" + a.title + (a.msg ? ' <span class="d-muted">' + a.msg + "</span>" : "") + "</span></div>"; }).join("") + "</div>" : "<p>" + badge("success", "i-check-circle", "Nothing right now") + "</p>");
     if (P.down && x.down) c3 += '<h3 class="d-h3">Downtime</h3><div class="d-row">' + (x.down.open ? badge("danger", "i-x-circle", "Down: " + x.down.open.reason) : badge("success", "i-check-circle", "Running")) + '<span class="d-grow"></span><span class="d-muted">' + (x.down.total ? mins(x.down.total) + " · " + x.down.stops + " stop" + (x.down.stops === 1 ? "" : "s") : "None logged") + "</span></div>";
     var nx = P.next ? nextUp(s, x) : null;
-    if (nx) { var ncm = colorsFor(nx.segs); c3 += '<h3 class="d-h3">Next trailer</h3><div class="d-row"><b>Trailer ' + esc(nx.n) + '</b><span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + '</span></div><div class="d-map d-map-sm">' + nextCells(nx, ncm) + "</div>" + lotSummary(nx, ncm); }
+    if (nx) { var ncm = colorsFor(nx.segs); c3 += '<h3 class="d-h3">Next trailer</h3><div class="d-row"><b>Trailer ' + esc(nx.n) + '</b><span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + '</span></div>' + nextMap(nx, s.tsz, ncm, "d-map-sm") + lotSummary(nx, ncm); }
     return h + c3 + "</section></div>";
   }
 
@@ -398,7 +400,7 @@
     var tot = '<div class="d-band-p' + (gl ? " d-fx d-fx-goal" : fxc("plus", "d-fx-pop")) + '"' + fxs(gl ? "goal" : "plus") + '><span class="d-wall-big">' + s.pallets + '</span><div class="d-band-pl"><span class="d-w-of">of ' + goal + '</span><span class="d-wall-k">' + (gl ? icon("i-trophy") + " Goal reached" : "pallets loaded this shift") + '</span></div><div class="d-meter' + (goal && s.pallets >= goal ? " met" : "") + '"><i style="width:' + pct + '%"></i></div></div>';
     h = h.replace("<!--tot-->", tot);
     if (scr === "dock") return h + dockScreen(s, x) + band;
-    if (scr === "trends") return h + trendScreen(s, x) + band;
+    if (scr === "trends") return h + trendScreen(s, x, now) + band;
     var cl = '<div class="d-w-tile' + (li && li.low && !s.needLot ? " d-w-low" : "") + (li ? " m-lc-" + lcm[li.lot] : "") + fxc("lot", "d-fx-lot") + '"' + fxs("lot") + '><span class="d-wall-k">Current lot</span>';
     if (s.needLot) cl += '<div class="d-w-num"><span class="d-wall-mid">?</span><span class="d-w-of">phone needs the next lot</span></div>';
     else if (!li) cl += '<div class="d-w-num"><span class="d-wall-mid">' + esc(s.lot || "–") + '</span></div><span class="d-w-sub d-muted">No lot list on the phone</span>';
@@ -418,7 +420,7 @@
       cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(o.n) + '</span><span class="d-w-tag">now loading' + (s.door ? " · door " + esc(s.door) : "") + '</span><span class="d-grow"></span><span class="d-wall-mid">' + o.cnt + '<span class="d-muted">/' + s.tsz + "</span></span></div>" + trailerMap(o.segs, s.tsz, colorsFor, true, fxOn("plus") ? o.cnt - 1 : -1) + '<div class="d-w-sub"><span class="d-grow"></span><span class="d-mono">' + fmt(o.start ? now - o.start : null) + "</span>" + (vi ? '<span class="d-w-' + (vi.k === "success" ? "ok" : "warn") + '">' + icon(vi.ic) + " " + vi.t + "</span>" : "") + "</div></div>";
     } else cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(s.nextTrailer) + '</span><span class="d-w-tag">up next' + (s.door ? " · door " + esc(s.door) : "") + '</span></div>' + trailerMap([], s.tsz, colorsFor, true) + '<div class="d-w-sub d-muted">Waiting for the first pallet</div></div>';
     var nx = nextUp(s, x), nc;
-    if (nx) { var ncm = colorsFor(nx.segs); nc = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(nx.n) + '</span><span class="d-w-tag">next' + (s.upDoor ? " · door " + esc(s.upDoor) : "") + '</span></div><div class="d-map d-w-nmap">' + nextCells(nx, ncm) + '</div><div class="d-w-sub">' + lotSummary(nx, ncm) + '<span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + "</span></div></div>"; }
+    if (nx) { var ncm = colorsFor(nx.segs); nc = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(nx.n) + '</span><span class="d-w-tag">next' + (s.upDoor ? " · door " + esc(s.upDoor) : "") + '</span></div>' + nextMap(nx, s.tsz, ncm, "d-w-nmap") + ends() + '<div class="d-w-sub">' + lotSummary(nx, ncm) + '<span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + "</span></div></div>"; }
     else nc = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Next trailer</span></div><p class="d-w-sub d-muted">Add lots on the phone to plan the next trailer.</p></div>';
     return h + '<div class="d-w-cols' + (withMap ? " d-w-map3" : "") + '">' + cl + nl + cur + nc + (withMap ? dockCard(s, x) : "") + "</div>" + band;
   }
@@ -459,11 +461,12 @@
     }).join("") + "</div>" + (ref ? '<div class="d-tb-ref"><u></u>' + esc(refText) + "</div>" : "");
   }
 
-  function trendScreen(s, x) {
-    var tr = x.trend, avg = tr && tr.length ? Math.round(tr.reduce(function (a, t) { return a + t.pallets; }, 0) / tr.length) : null, h = '<div class="d-w-trends">';
-    h += '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Pallets per shift</span>' + (avg != null ? '<span class="d-grow"></span><span class="d-w-tag">average ' + avg + "</span>" : "") + "</div>";
-    if (!tr) h += '<p class="d-w-sub d-muted">Needs v0.31 or newer on the phone.</p>';
-    else h += tbars(tr.map(function (t) { return { v: t.pallets, l: new Date(t.at).toLocaleDateString([], { month: "numeric", day: "numeric" }) }; }).concat([{ v: s.pallets, l: "Now", now: true }]), s.goal, "Goal " + s.goal + " pallets") + (tr.length ? "" : '<p class="d-w-sub d-muted">Past shifts show here once they are saved.</p>');
+  function trendScreen(s, x, now) {
+    var h = '<div class="d-w-trends">', min = function (ms) { return Math.max(1, Math.round(ms / 60000)); };
+    var usual = x.load ? x.load.avg : s.avgMs, bars = s.trailers.filter(function (t) { return t.dur > 0; }).slice(-9).map(function (t) { return { v: min(t.dur), l: "T" + t.n }; });
+    if (s.open && s.open.start) bars.push({ v: min(now - s.open.start), l: "T" + s.open.n + " now", now: true });
+    h += '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Load time per trailer</span><span class="d-grow"></span><span class="d-w-tag">minutes</span></div>';
+    h += bars.length ? tbars(bars, usual ? min(usual) : 0, x.load ? "Usual " + min(usual) + " min, from full trailers over " + x.load.shifts + (x.load.shifts === 1 ? " past shift" : " past shifts") : usual ? "Average this shift " + min(usual) + " min" : "") : '<p class="d-w-sub d-muted">Fills in once the first trailer starts.</p>';
     var hrs = x.hours || [];
     h += '</div><div class="d-w-card"><div class="d-w-h"><span class="d-w-title">This shift by hour</span></div>' + (hrs.length ? tbars(hrs.map(function (v) { return { v: Math.round(v.pallets), l: new Date(v.start).toLocaleTimeString([], { hour: "numeric" }) }; }), x.goalRate, "Goal pace " + x.goalRate + " pallets per hour") : '<p class="d-w-sub d-muted">Fills in as pallets are loaded.</p>') + "</div>";
     var st = x.stock, items = st && st.items;

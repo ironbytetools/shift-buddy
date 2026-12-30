@@ -38,7 +38,7 @@ test('a row of doors numbers in either direction and grows the grid', () => {
 test('shrinking the grid never cuts off an item', () => {
   const lay = D.sample();
   D.resizeGrid(lay, 5, 5);
-  assert.equal(lay.cols, 32); assert.equal(lay.rows, 12);
+  assert.equal(lay.cols, 78); assert.equal(lay.rows, 24);
 });
 
 test('door numbers match labels typed in different ways, never by guess', () => {
@@ -115,4 +115,22 @@ test('an unfinished shift imported before doors existed keeps its id, so importi
   const L = X.normLive(M.fresh()), old = JSON.parse(JSON.stringify(L));
   delete old.door; delete old.nextDoor;
   assert.equal(X.liveRecord(L, 5, 'x').id, 'live-' + X.hash(X.canon(old)));
+});
+
+test('a trailer spot shows the same trailer as its door, and works without a door box', () => {
+  const lay = D.blank();
+  const d = D.add(lay, 'door', { label: '1' }), b = D.add(lay, 'bay'), solo = D.add(lay, 'bay');
+  assert.deepEqual([b.label, solo.label], ['1', '2']);
+  const st = D.states(lay, { open: { n: 4, cnt: 3 }, nextTrailer: 4, door: '1', upTrailer: 5, upDoor: '2', trailers: [] }, null);
+  assert.equal(st.by[d.id].n, 4); assert.equal(st.by[b.id].n, 4); assert.equal(st.by[solo.id].n, 5);
+  assert.ok(st.list.every(t => t.at === 'map'));
+  assert.deepEqual(D.dupes(lay), []);
+  D.add(lay, 'bay', { label: '1' }); assert.deepEqual(D.dupes(lay), ['1']);
+});
+
+test('a trailer spot keeps the side its back faces, and turning it swaps its shape', () => {
+  const r = D.check({ format: D.FORMAT, v: 1, items: [{ type: 'bay', label: '1', w: 12, h: 3, back: 'left' }, { type: 'bay', label: '2', w: 3, h: 9, back: 'sideways' }, { type: 'door', label: '1', back: 'left' }] }).layout;
+  assert.deepEqual(r.items.map(i => i.back), ['left', 'down', undefined]);
+  const t = D.turn(r.items[0], 'up', r);
+  assert.deepEqual([t.w, t.h, t.back], [3, 12, 'up']);
 });
