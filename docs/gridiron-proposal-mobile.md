@@ -82,3 +82,4 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Quick button row | `.m-quick`, `.m-quick-btn` | Three equal icon and text buttons at the top of a working screen, 1.1 x hit-min tall. |
 | Typed form table | `.m-bolt` | Small static table with ruled cells, mono numbers and a total row. The stock `.dt` is virtualized with 32px rows. |
 | Read-only pallet map | `.m-qmap` with `.on`, `.todo`, `.next` | Filled = loaded, lot-color outline = planned, thick accent outline = next. |
+| Dialog tabs | `.m-qtabs`, `.m-qpanel` | Stock `.tabs` stretched to equal widths, 1.1 x hit-min tall, inside a dialog. (v0.29) |
