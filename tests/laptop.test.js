@@ -135,6 +135,6 @@ test('forget clears the laptop and the waiting list', () => {
   assert.equal(r.sync.state, 'off');
 });
 
-test('time-based numbers from v0.32 beat the small counters older versions stored', () => {
+test('time-based numbers from v0.33 beat the small counters older versions stored', () => {
   assert.equal(S.newer({ src: 'p', seq: Date.now(), at: 5 }, { src: 'p', seq: 412, at: 9 }), true);
 });

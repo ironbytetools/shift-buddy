@@ -11,7 +11,7 @@ About 15 minutes, once. **Do parts 1 to 3 at home on your own Wi-Fi first.** If 
 The Mac stays awake while the server runs. Keep the lid open and the charger in: a closed lid still sleeps unless an external screen and power are connected.
 
 ## 2. Trust the Mac on the iPhone (once)
-1. Update Shift Buddy on the iPhone to v0.32 or newer.
+1. Update Shift Buddy on the iPhone to v0.33 or newer.
 2. On the dashboard choose **Phone sync**, then **Save certificate**.
 3. In Finder, right-click `shift-buddy-laptop.crt` in Downloads, Share, AirDrop, your iPhone.
 4. On the iPhone: **Settings, Profile Downloaded, Install**. It says Not Verified, which is expected for a certificate you made.
