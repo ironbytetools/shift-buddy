@@ -72,7 +72,7 @@
       b.left = b.pallets - b.loaded;
       return b;
     });
-    return { trailer: f.trailer, segs: f.segs, bills: bills, size: size, bags: size * chart.bags, loaded: skip ? 0 : f.loaded, left: size - f.loaded, lbs: weight(size, chart), next: skip > 0, unknown: bills.some(function (b) { return b.unknown; }) };
+    return { trailer: f.trailer, segs: f.segs, bills: bills, size: size, loaded: skip ? 0 : f.loaded, left: size - f.loaded, lbs: weight(size, chart), next: skip > 0, unknown: bills.some(function (b) { return b.unknown; }) };
   }
 
   function lotName(b) { return b.unknown ? (b.unknownIndex > 1 ? "Next lot +" + (b.unknownIndex - 1) : "Next lot") : b.lot; }

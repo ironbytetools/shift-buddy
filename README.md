@@ -134,7 +134,7 @@ Rules:
 | v0.26 | 2026-12-20 | Laptop link and live dashboard: QR pairing, panels chosen on the phone, wallboard, alerts, snapshot file |
 | v0.28 | 2026-12-29 | BOL, Plan and Map buttons on Count; shorter +1 Pallet button |
 | v0.29 | 2026-12-29 | Plan button shows the next trailer: map tab and BOL tab |
-| v0.30 | 2026-12-29 | Trailer maps drawn like the Count graphic, upright |
+| v0.30 | 2026-12-29 | Trailer maps drawn like the Count graphic, upright; BOL views use the Projections bill cards |
 
 ## Open items
 

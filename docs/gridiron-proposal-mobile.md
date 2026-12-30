@@ -80,6 +80,5 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Pattern | Classes | Why |
 |---|---|---|
 | Quick button row | `.m-quick`, `.m-quick-btn` | Three equal icon and text buttons at the top of a working screen, 1.1 x hit-min tall. |
-| Typed form table | `.m-bolt` | Small static table with ruled cells, mono numbers and a total row. The stock `.dt` is virtualized with 32px rows. |
 | Upright trailer strip | `.m-mini-v`, `.m-mini-end`, `.m-qmap` | The Count trailer strip turned upright: 2 across, front at the top, boxes 0.8 x hit-min tall. (v0.30, replaces the v0.28 outlined map) |
 | Dialog tabs | `.m-qtabs`, `.m-qpanel` | Stock `.tabs` stretched to equal widths, 1.1 x hit-min tall, inside a dialog. (v0.29) |
