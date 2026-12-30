@@ -90,13 +90,13 @@
     return map;
   }
 
-  function miniMap(segs, tsz, lots, live) {
+  function miniMap(segs, tsz, lots, live, upright) {
     var cmap = lotColors(segs, lots);
     function lotClass(l) { return "m-lc-" + cmap[l]; }
-    var rows = M.trailerMap(segs, tsz), h = '<div class="m-mini" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return lotText(x.lot) + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
+    var rows = M.trailerMap(segs, tsz), front = '<span>' + icon(upright ? "i-caret-up" : "i-caret-left", "sm") + "Front</span>", back = "<span>Back" + icon(upright ? "i-caret-down" : "i-caret-right", "sm") + "</span>", h = (upright ? '<div class="m-mini-ends m-mini-end">' + front + "</div>" : "") + '<div class="m-mini' + (upright ? " m-mini-v" : "") + '" role="img" aria-label="' + esc(segs.map(function (x) { var r = M.rng(x); return lotText(x.lot) + (r ? " " + r : "") + ", " + x.n + " pallets"; }).join("; ")) + ', loaded front to back">';
     var nextSet = false;
     rows.forEach(function (r) { r.forEach(function (c) { if (c) { h += '<i class="' + lotClass(c.lot) + '">' + (c.num != null ? c.num : "") + "</i>"; return; } var nx = live && !nextSet; if (nx) nextSet = true; h += '<i class="empty' + (nx ? " next" : "") + '"></i>'; }); });
-    h += '</div><div class="m-mini-ends"><span>' + icon("i-caret-left", "sm") + "Front</span><span>Back" + icon("i-caret-right", "sm") + "</span></div>";
+    h += upright ? '</div><div class="m-mini-ends m-mini-end">' + back + "</div>" : '</div><div class="m-mini-ends">' + front + back + "</div>";
     h += '<div class="m-legend">' + segs.map(function (x, i) { var r = M.rng(x); return '<span class="' + lotClass(x.lot) + '">' + esc(lotText(x.lot)) + " · " + (r || x.n) + "</span>"; }).join("") + "</div>";
     return h;
   }
@@ -911,7 +911,7 @@
   function chartOverride() { return !!PJ.normChart(meta.weightChart); }
 
   function bolCard(b, key) {
-    return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · ' + (b.unknown ? esc(PJ.lotName(b)) : "Lot " + esc(b.lot)) + '</h3><button class="btn" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
+    return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · ' + (b.unknown ? esc(PJ.lotName(b)) : "Lot " + esc(b.lot)) + '</h3><button class="btn" type="button" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
       '<dl class="kv m-kvp"><dt>Date</dt><dd>' + esc(b.date) + "</dd><dt>Lot #</dt><dd>" + (b.unknown ? '<span class="m-muted">Not entered yet</span>' : esc(b.lot)) + '</dd><dt>Trailer #</dt><dd class="m-mono">' + b.trailer + '</dd><dt>Pallets</dt><dd class="m-mono">' + b.pallets + (b.ranges.length ? ' <span class="m-muted">' + b.ranges.join(", ") + "</span>" : "") + '</dd><dt>Bags</dt><dd class="m-mono">' + (b.bags == null ? "–" : b.bags) + '</dd><dt>Total weight</dt><dd class="m-mono">' + PJ.fmtLbs(b.lbs) + "</dd></dl></div>";
   }
 
@@ -920,9 +920,9 @@
     return list.map(function (b, i) { bolIndex[prefix + i] = b; return bolCard(b, prefix + i); }).join("");
   }
 
-  function copyBols(list) {
-    if (!list.length) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(list.map(PJ.bolText).join("\n\n")).then(function () { toast(list.length === 1 ? "Bill of lading copied" : list.length + " bills of lading copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
+  function copyBol(b) {
+    if (!b) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PJ.bolText(b)).then(function () { toast("Bill of lading copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
     else toast("Could not copy on this phone", "warning");
   }
 
@@ -939,13 +939,7 @@
   }
 
   function quickBol(p) {
-    var h = quickState(p) + quickLots(p) + '<dl class="kv m-kvp"><dt>Date</dt><dd class="m-mono">' + esc(p.bills[0].date) + '</dd><dt>Trailer #</dt><dd class="m-mono">' + p.trailer + "</dd></dl>";
-    h += '<table class="m-bolt"><caption>' + (p.bills.length === 1 ? "1 bill of lading" : p.bills.length + " bills of lading, one per lot") + '</caption><thead><tr><th scope="col">Lot #</th><th scope="col">Pallets</th><th scope="col">Bags</th><th scope="col">Weight (lbs)</th></tr></thead><tbody>';
-    p.bills.forEach(function (b) {
-      h += '<tr><th scope="row">' + (b.unknown ? '<span class="m-muted">' + esc(PJ.lotName(b)) + "</span>" : esc(b.lot)) + (b.ranges.length && !b.unknown ? "<small>" + b.ranges.join(", ") + "</small>" : "") + "</th><td>" + b.pallets + "</td><td>" + b.bags.toLocaleString("en-US") + "</td><td>" + b.lbs.toLocaleString("en-US") + "</td></tr>";
-    });
-    h += '</tbody><tfoot><tr><th scope="row">Total</th><td>' + p.size + "</td><td>" + p.bags.toLocaleString("en-US") + "</td><td>" + p.lbs.toLocaleString("en-US") + "</td></tr></tfoot></table>";
-    return h + '<p class="field-help">Full trailer, planned from your lot list.</p><button class="btn m-wide" type="button" id="tq-copy">' + icon("i-copy") + (p.bills.length === 1 ? "Copy bill" : "Copy all " + p.bills.length + " bills") + "</button>";
+    return quickState(p) + quickLots(p) + p.bills.map(function (b, i) { return bolCard(b, "q" + i); }).join("");
   }
 
   function quickPlan(p) {
@@ -954,18 +948,8 @@
   }
 
   function quickMap(p) {
-    var cmap = lotColors(p.segs, liveOrder([{ segs: p.segs }])), k = 0;
-    var h = quickState(p) + '<div class="m-legend">' + p.bills.map(function (b) { return '<span class="m-lc-' + cmap[b.lot] + '">' + esc(lotText(b.lot)) + " · " + (p.next ? b.pallets : b.loaded + "/" + b.pallets) + "</span>"; }).join("") + "</div>" + quickLots(p);
-    h += '<div class="m-ld-end">' + icon("i-caret-up", "sm") + 'Nose</div><div class="m-ld-map m-qmap" role="img" aria-label="' + esc(p.bills.map(function (b) { return lotText(b.lot) + ", " + (p.next ? b.pallets + " planned" : b.loaded + " of " + b.pallets + " loaded"); }).join("; ")) + '">';
-    M.trailerMap(p.segs, p.size).forEach(function (r) {
-      r.forEach(function (c) {
-        if (!c) { h += '<div class="m-ld-cell"></div>'; return; }
-        var st = k < p.loaded ? "on" : k === p.loaded && !p.next ? "todo next" : "todo";
-        k++;
-        h += '<div class="m-ld-cell m-lc-' + cmap[c.lot] + " " + st + '"><small>' + k + "</small><b>" + (PJ.isUnknown(c.lot) ? lotText(c.lot) : c.num != null ? "#" + c.num : esc(c.lot)) + "</b></div>";
-      });
-    });
-    return h + '</div><div class="m-ld-end">' + icon("i-caret-down", "sm") + 'Doors</div><p class="field-help">' + (p.next ? "Planned from your lot list. Nothing on this trailer is loaded yet." : "Filled spots are loaded. Outlined spots are planned from your lot list. The thick outline is the next pallet.") + "</p>";
+    var segs = p.next ? p.segs : L.segs;
+    return quickState(p) + (p.next ? quickLots(p) : "") + '<div class="m-qmap">' + miniMap(segs, p.size, liveOrder([{ segs: p.segs }]), !p.next, true) + "</div>";
   }
 
   function openQuick(kind) {
@@ -1941,7 +1925,7 @@
       if (r) { pjOpen = pjOpen === r.dataset.pj ? null : r.dataset.pj; renderProj(); return; }
       var bc = t.closest("[data-bol]");
       if (bc) {
-        copyBols([bolIndex[bc.dataset.bol]].filter(Boolean));
+        copyBol(bolIndex[bc.dataset.bol]);
       }
     });
     $("tool-home").addEventListener("click", function (e) {
@@ -2013,7 +1997,8 @@
     $("dlg-quick").addEventListener("click", function (e) {
       var tb = e.target.closest("[data-tqt]");
       if (tb) { tqTab = tb.dataset.tqt; openQuick("plan"); $("tq-tab-" + tqTab).focus(); return; }
-      if (e.target.closest("#tq-copy")) copyBols(tqBills);
+      var c = e.target.closest("[data-bol]");
+      if (c) copyBol(tqBills[+c.dataset.bol.slice(1)]);
     });
     $("tq-all").onclick = function () { $("dlg-quick").close(); openApp("proj"); };
     $("tool-counter").addEventListener("click", function (e) {

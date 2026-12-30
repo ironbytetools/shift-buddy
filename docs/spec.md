@@ -81,3 +81,5 @@ Sharing notes between people, cloud sync.
 ## Trailer buttons on Count (v0.28, Plan changed in v0.29)
 BOL, Plan and Map sit above the stats on Count and open a dialog over it, so Close returns straight to counting. All three read PJ.plan(L, chart, now): the open trailer filled to pallets per trailer from the lot list. BOL lists one bill per lot in a table, for the full trailer rather than only what is loaded so far. When the lot list runs out, the rest shows as "Next lot" with a warning. Nothing in the shift changes.
 Since v0.29, Plan covers the next trailer: one tab for its map, one for its BOL table, from PJ.plan(L, chart, now, 1). The last tab used stays selected until the app restarts.
+Since v0.30, both maps are the Count trailer graphic turned upright (miniMap with upright set), front at the top.
+Bills on Count are the Projections bill cards (bolCard), one per lot, each with Copy.

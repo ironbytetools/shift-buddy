@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.30 (2026-12-29): the Map button and the Plan map use the Count trailer graphic, standing upright; BOL views use the Projections bill cards.
 - v0.29 (2026-12-29): Plan on Count shows the next trailer, with a map tab and a BOL tab.
 - v0.28 (2026-12-29): BOL, Plan and Map buttons at the top of Count for the current trailer; shorter +1 Pallet button.
 - v0.27 (2026-12-20): Simpler laptop dashboard (Live view and tabs), crew wallboard (pallets header, current and next lot over current and next trailer, pace band at the bottom), setup-for-next-shift banner, lot countdown, behind-pace detail, wallboard flashes, scroll fix. Not picked: setup list in the banner (I), hour marks on the pallets bar (J).
