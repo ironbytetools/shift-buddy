@@ -77,3 +77,6 @@ Note record: id, createdAt, updatedAt, equip (ok, issue or down), equipText, iss
 
 ## Out of scope so far
 Sharing notes between people, cloud sync.
+
+## Current trailer buttons on Count (v0.28)
+BOL, Plan and Map sit above the stats on Count and open a dialog over it, so Close returns straight to counting. All three read PJ.plan(L, chart, now): the open trailer filled to pallets per trailer from the lot list. BOL lists one bill per lot in a table, for the full trailer rather than only what is loaded so far. When the lot list runs out, the rest shows as "Next lot" with a warning. Nothing in the shift changes.

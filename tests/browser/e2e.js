@@ -27,7 +27,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const noScroll = await p.evaluate(() => { const e = document.getElementById('cp-count'); return [e.scrollHeight, e.clientHeight, document.documentElement.scrollHeight, innerHeight]; });
   ok('count screen fits iPhone SE without scrolling', noScroll[0] <= noScroll[1] + 1 && noScroll[2] <= noScroll[3], JSON.stringify(noScroll));
   const addBox = await p.locator('#add1').boundingBox();
-  ok('+1 button is huge (>= 120 css px tall, full width)', addBox.height >= 120 && addBox.width >= 340, JSON.stringify(addBox));
+  ok('+1 button stays large on the smallest phone (>= 70 css px tall, full width)', addBox.height >= 70 && addBox.width >= 340, JSON.stringify(addBox));
   await go(p, 'lots');
   ok('lot entry uses the number pad', (await p.getAttribute('#lot-add', 'inputmode')) === 'numeric' && (await p.getAttribute('#s-lot', 'inputmode')) === 'numeric');
   ok('text editor hidden by default', await p.isHidden('#lot-text'));

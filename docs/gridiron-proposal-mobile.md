@@ -75,3 +75,10 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Wallboard type | `--fs-wall` | Room-distance numbers use `calc(var(--fs-display-3) * 1.8)`. A token would make it reusable. |
 | Load-time bar with average tick | `.d-tbar` (`i` bar, `b` tick) | Same need as the v0.19 reference-line bars, inline in a table cell. |
 | Trailer card | `.d-tcard`, `.d-map`, `i.todo` | Projection card with a pallet map: solid cells are loaded, outlined cells in the lot color are still to load. |
+
+## v0.28 (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Quick button row | `.m-quick`, `.m-quick-btn` | Three equal icon and text buttons at the top of a working screen, 1.1 x hit-min tall. |
+| Typed form table | `.m-bolt` | Small static table with ruled cells, mono numbers and a total row. The stock `.dt` is virtualized with 32px rows. |
+| Read-only pallet map | `.m-qmap` with `.on`, `.todo`, `.next` | Filled = loaded, lot-color outline = planned, thick accent outline = next. |

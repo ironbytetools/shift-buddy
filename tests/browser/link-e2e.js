@@ -99,7 +99,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('live view opens first with shift, trailer and attention columns', await d.isVisible('#p-shift') && await d.isVisible('#p-trailer') && await d.isVisible('#p-side') && (await d.getAttribute('#d-tabs [data-tab=live]', 'aria-selected')) === 'true');
   await d.click('#d-tabs [data-tab=trailers]');
   ok('Trailers tab shows the trailers and lots panels', await d.isVisible('#p-lots') && !(await d.isVisible('#p-shift')));
-  await d.evaluate(() => { const m = document.getElementById('d-main'); m.insertAdjacentHTML('beforeend', '<div id="tall" style="height:3000px"></div>'); window.scrollTo(0, 0); });
+  await d.evaluate(() => { const m = document.getElementById('d-main'); m.insertAdjacentHTML('afterend', '<div id="tall" style="height:3000px"></div>'); window.scrollTo(0, 0); });
   await d.mouse.move(600, 400); await d.mouse.wheel(0, 1200); await d.waitForTimeout(300);
   ok('the laptop page scrolls', (await d.evaluate(() => window.scrollY)) > 500);
   await d.evaluate(() => { const t = document.getElementById('tall'); if (t) t.remove(); window.scrollTo(0, 0); });

@@ -1,0 +1,68 @@
+const { chromium } = require('playwright-core');
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const out = [];
+const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
+(async () => {
+  const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+  const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(BASE);
+  await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForSelector('[data-app=lots]');
+  ok('app reopens offline', true);
+  await p.evaluate(() => {
+    const L = WSHApp.state();
+    L.lots = ['1001', '1002']; L.lotLabel = '1001'; L.used = 0; L.needLot = false; L.shiftStart = Date.now();
+    WSHModel.add(L, 28, Date.now());
+  });
+  await p.click('[data-app=count]'); await p.waitForTimeout(150);
+  const fit = () => p.evaluate(() => {
+    const e = document.getElementById('cp-count'), a = document.getElementById('add1').getBoundingClientRect(), r = s => document.querySelector(s).getBoundingClientRect();
+    const t = document.getElementById('addsub').getBoundingClientRect(), n = document.getElementById('addb').getBoundingClientRect();
+    return { over: e.scrollHeight - e.clientHeight, add: a.height, label: t.bottom <= a.bottom && n.top >= a.top - 2 && n.bottom <= a.bottom + 2, top: r('.m-quick').bottom <= r('.m-stats').top, hit: Math.min(...[...document.querySelectorAll('[data-tq]')].map(x => x.getBoundingClientRect().height)) };
+  });
+  for (const [w, h, min] of [[375, 667, 70], [393, 852, 200], [430, 932, 300]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(80);
+    const f = await fit();
+    ok(`Count fits ${w}x${h}: buttons on top, no scroll, +1 label not clipped`, f.over <= 1 && f.add >= min && f.label && f.top && f.hit >= 44, JSON.stringify(f));
+  }
+  await p.setViewportSize({ width: 375, height: 667 });
+  const before = await p.evaluate(() => JSON.stringify(WSHApp.state()));
+  const open = async k => { await p.tap(`[data-tq=${k}]`); await p.waitForSelector('#dlg-quick[open]'); };
+  const close = async () => { await p.tap('#tq-x'); await p.waitForSelector('#dlg-quick', { state: 'hidden' }); };
+  await open('bol');
+  const rows = await p.$$eval('.m-bolt tbody tr, .m-bolt tfoot tr', r => r.map(x => [...x.children].map(c => c.textContent)));
+  ok('BOL is a table: one row per lot plus a total', JSON.stringify(rows) === JSON.stringify([['1001#21–32', '12', '360', '19,845'], ['1002#1–8', '8', '240', '13,230'], ['Total', '20', '600', '33,075']]), JSON.stringify(rows));
+  await p.tap('#tq-copy'); await p.waitForTimeout(150);
+  const clip = await p.evaluate(() => navigator.clipboard.readText());
+  ok('Copy puts every bill on the clipboard and keeps the dialog open', clip.split('Bill of lading').length === 3 && clip.includes('Lot #: 1002') && await p.isVisible('#dlg-quick'));
+  await close();
+  await open('plan');
+  const plan = await p.$$eval('#tq-b .m-trow', r => r.map(x => [...x.children].map(c => c.textContent)));
+  ok('Plan compares loaded with the BOL per lot', JSON.stringify(plan) === JSON.stringify([['1001', '8/12', '4', '19,845'], ['1002', '0/8', '8', '13,230']]) && (await p.textContent('#tq-b')).includes('Still to load19,845 lbs'), JSON.stringify(plan));
+  await close();
+  await open('map');
+  ok('Map: 8 loaded, 12 planned, next pallet outlined', (await p.locator('.m-qmap .on').count()) === 8 && (await p.locator('.m-qmap .todo').count()) === 12 && (await p.textContent('.m-qmap .next b')) === '#29');
+  await close();
+  ok('looking changes nothing in the shift', before === await p.evaluate(() => JSON.stringify(WSHApp.state())));
+  await p.tap('#add1'); await open('map');
+  ok('Map follows the count', (await p.locator('.m-qmap .on').count()) === 9);
+  await p.tap('#tq-all'); await p.waitForTimeout(150);
+  ok('All trailers opens Projections', (await p.textContent('#tool-title')) === 'Trailer projections' && await p.isHidden('#dlg-quick'));
+  await p.tap('#dock-count');
+  await p.evaluate(() => { const L = WSHApp.state(); L.lots = ['1001']; });
+  await open('bol');
+  ok('lot list running out is flagged', (await p.textContent('#tq-b')).includes('Lot list runs out') && (await p.textContent('.m-bolt')).includes('Next lot'));
+  await close(); await open('map');
+  ok('unknown lot shows as Next lot on the map', (await p.locator('.m-qmap b:text-is("Next lot")').count()) === 8);
+  await close();
+  ok('no page errors', !errs.length, errs.join('; '));
+  await b.close();
+  console.log(out.join('\n'));
+  const bad = out.filter(x => x.startsWith('FAIL')).length;
+  console.log(`${out.length - bad}/${out.length} passed`);
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.log(out.join('\n')); console.error(e); process.exit(1); });

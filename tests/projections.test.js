@@ -84,3 +84,28 @@ test('built-in chart matches the 20-row photo with no setup', () => {
   assert.deepEqual(PJ.table(PJ.DEFAULT_CHART, 20).map(r => r.lbs), CHART);
   assert.equal(PJ.table(PJ.DEFAULT_CHART, 20)[19].bags, 600);
 });
+
+test('plan matches loaded pallets to the bills of lading for the open trailer', () => {
+  const L = M.fresh(); L.lots = ['A', 'B']; L.lotLabel = 'A';
+  M.add(L, 28, 1);
+  const before = JSON.stringify(L);
+  const p = PJ.plan(L, { bags: 30, lbs: 1653.75 }, 2);
+  assert.equal(p.trailer, 2); assert.equal(p.size, 20); assert.equal(p.loaded, 8); assert.equal(p.left, 12);
+  assert.deepEqual(p.bills.map(b => [b.lot, b.loaded, b.pallets, b.left, b.lbs]), [['A', 8, 12, 4, 19845], ['B', 0, 8, 8, 13230]]);
+  assert.deepEqual([p.bags, p.lbs, p.lbsLoaded, p.lbsLeft], [600, 33075, 13230, 19845]);
+  assert.equal(p.unknown, false);
+  assert.equal(JSON.stringify(L), before, 'plan never touches the live shift');
+});
+
+test('plan flags the lot list running out, and an empty trailer plans from zero', () => {
+  const L = M.fresh(); L.lots = ['A']; L.lotLabel = 'A';
+  M.add(L, 32, 1);
+  assert.equal(L.needLot, true);
+  const p = PJ.plan(L, PJ.DEFAULT_CHART, 2);
+  assert.equal(p.unknown, true);
+  assert.deepEqual(p.bills.map(b => [PJ.lotName(b), b.loaded, b.pallets]), [['A', 12, 12], ['Next lot', 0, 8]]);
+  const E = M.fresh(); E.lots = ['A']; E.lotLabel = 'A';
+  assert.deepEqual(PJ.plan(E, PJ.DEFAULT_CHART, 2).bills.map(b => [b.lot, b.loaded, b.pallets]), [['A', 0, 20]]);
+  E.tsz = 0;
+  assert.equal(PJ.plan(E, PJ.DEFAULT_CHART, 2), null);
+});
