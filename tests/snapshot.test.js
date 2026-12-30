@@ -14,7 +14,7 @@ test('build carries counts, trailers, lots and pace for the dashboard', () => {
   ];
   const s = S.build(L, { now: 5000000, app: '0.25', seq: 4, src: 'p1', goal: 80, hours: 12 });
   assert.equal(s.format, 'shift-buddy-snapshot');
-  assert.equal(s.v, 1.1);
+  assert.equal(s.v, 1.2);
   assert.equal(s.panels.pace, true);
   assert.equal(s.panels.hours, false);
   assert.equal(s.shift.key, 'sh-1000');

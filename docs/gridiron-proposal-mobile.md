@@ -82,3 +82,6 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Quick button row | `.m-quick`, `.m-quick-btn` | Three equal icon and text buttons at the top of a working screen, 1.1 x hit-min tall. |
 | Upright trailer strip | `.m-mini-v`, `.m-mini-end`, `.m-qmap` | The Count trailer strip turned upright: 2 across, front at the top, boxes 0.8 x hit-min tall. (v0.30, replaces the v0.28 outlined map) |
 | Dialog tabs | `.m-qtabs`, `.m-qpanel` | Stock `.tabs` stretched to equal widths, 1.1 x hit-min tall, inside a dialog. (v0.29) |
+| Facility map | `.dk`, `.dk-door`, `.dk-lane`, `.dk-area` | Grid-placed map with status cells (icon, text and border). Wallboard and editor share it. (v0.31) |
+| Wall column chart | `.d-tb` | Columns with direct labels and a dashed goal line at wallboard type sizes. (v0.31) |
+| Short wallboard | `html.d-short` | Smaller type steps for windows under 900 high. Gridiron has no height-based density. (v0.31) |

@@ -1,7 +1,7 @@
 (function (root) {
   var FORMAT = "shift-buddy-snapshot";
   var V = 1;
-  var MINOR = 1;
+  var MINOR = 2;
   var PANELS = [
     { id: "trailer", label: "Current trailer map", on: true },
     { id: "trailers", label: "Finished trailers", on: true },
@@ -35,7 +35,7 @@
     var trailers = log.map(function (t) {
       tot += own(t);
       if (t.dur) { sd += t.dur; sp += own(t); k++; }
-      return { n: t.trailer, total: t.total || 0, carried: t.carried || 0, start: t.start || null, end: t.end || null, dur: t.dur || null, segs: segs(t.segs) };
+      return { n: t.trailer, total: t.total || 0, carried: t.carried || 0, start: t.start || null, end: t.end || null, dur: t.dur || null, segs: segs(t.segs), door: t.door || "" };
     });
     var carried = Math.min(L.carried || 0, L.cnt || 0);
     var pallets = tot + Math.max(0, (L.cnt || 0) - carried);
@@ -48,7 +48,7 @@
         startedAt: started, status: o.status || (started ? "live" : "idle"), endedAt: o.endedAt || null,
         pallets: pallets, goal: o.goal || 0, hours: o.hours || 0, tsz: L.tsz || 20, lsz: L.lsz || 32,
         open: (L.cnt || 0) > 0 || L.tStart ? { n: L.trailer, cnt: L.cnt || 0, carried: carried, start: L.tStart || null, segs: segs(L.segs) } : null,
-        nextTrailer: L.trailer, needLot: !!L.needLot, lot: L.lotLabel != null ? String(L.lotLabel) : "",
+        nextTrailer: L.trailer, door: L.door || "", upTrailer: L.nextTrailer || null, upDoor: L.nextDoor || "", needLot: !!L.needLot, lot: L.lotLabel != null ? String(L.lotLabel) : "",
         lots: (L.lots || []).map(function (l) { return { lot: String(l), used: used[l] || 0 }; }),
         trailers: trailers,
         pph: sd >= 60000 ? Math.round(sp / (sd / 3600000) * 10) / 10 : null,

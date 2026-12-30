@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.30
+**Current version:** v0.31
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -135,6 +135,7 @@ Rules:
 | v0.28 | 2026-12-29 | BOL, Plan and Map buttons on Count; shorter +1 Pallet button |
 | v0.29 | 2026-12-29 | Plan button shows the next trailer: map tab and BOL tab |
 | v0.30 | 2026-12-29 | Trailer maps drawn like the Count graphic, upright; BOL views use the Projections bill cards |
+| v0.31 | 2026-12-29 | Wallboard dock map and 3-screen cycle, dock layout editor, door # on the phone, Update button on the wallboard |
 
 ## Open items
 
@@ -142,4 +143,6 @@ Rules:
 - [ ] Run one shift in airplane mode on the iPhone
 - [ ] Set up the Shortcuts shift-start alert (Schedule, Shift-start alert on iPhone) and confirm Shift Buddy shows in Open App
 - [ ] Pair the iPhone with the MacBook on the hotspot and run the laptop dashboard for a shift
+- [ ] Send the dock layout (sketch or photo), or draw it in Wallboard setup, then save a layout file as its backup
+- [ ] Update the laptop dashboard from v0.26 (Exit wallboard, reload, Update)
 - [ ] Pick the next build from docs/roadmap.md

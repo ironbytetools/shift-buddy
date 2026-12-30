@@ -113,6 +113,7 @@
     if (kind === "unfinished") bd += '<span class="badge warning">' + icon("i-warning", "sm") + "Unfinished</span>";
     if (ed) bd += '<span class="badge info">' + icon("i-info", "sm") + "Edited</span>";
     if (t.carried) bd += '<span class="badge">' + t.carried + " carried in</span>";
+    if (t.door) bd += '<span class="badge">Door ' + esc(t.door) + "</span>";
     if (t.note) bd += '<span class="badge">' + esc(t.note) + "</span>";
     var total = t.total != null ? t.total : M.sumSegs(t.segs);
     var time = kind === "done" ? M.fmt(t.dur) + (withClock && t.end ? "<small>" + clock(t.end) + "</small>" : "") : "–";
@@ -154,7 +155,7 @@
       h += '<dl class="kv m-kvp"><dt>Time</dt><dd class="m-mono">' + clock(sh.startedAt || sh.endedAt) + " – " + clock(sh.endedAt) + "</dd><dt>Trailers</dt><dd class=\"m-mono\">" + sh.trailers.length + "</dd><dt>Pallets</dt><dd class=\"m-mono\">" + sh.pallets + "</dd><dt>Avg trailer</dt><dd class=\"m-mono\">" + M.fmt(sh.avgMs) + "</dd><dt>Checklist</dt><dd>pre " + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  post " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</dd>" + (lp0.length ? "<dt>Lots run</dt><dd>" + lp0.join(", ") + "</dd>" : "") + "</dl>";
       h += '<p class="field-help m-hint">Tap a trailer to see how it was loaded or to edit it.</p><div class="m-table">' + TR_HEAD;
       var shOrd = lotOrder(sh.trailers.concat(sh.open ? [sh.open] : []), sh.lots);
-      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried }, sh.id + "|open", "unfinished", sh.tsz, false, false, shOrd);
+      if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried, door: sh.open.door }, sh.id + "|open", "unfinished", sh.tsz, false, false, shOrd);
       for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, "done", sh.tsz, true, false, shOrd);
       h += "</div>";
       if ((sh.removed || []).length) h += '<p class="field-help m-hint">Removed trailers (not counted)</p><div class="m-table">' + removedRows(sh.removed, sh.id) + "</div>";
@@ -171,8 +172,8 @@
     $("cnt").textContent = L.cnt;
     $("tsz").textContent = L.tsz;
     $("trn").textContent = L.trailer;
-    $("trsub").textContent = L.cnt + " of " + L.tsz + " loaded";
-    $("trnext").textContent = L.nextTrailer ? "Next: " + L.nextTrailer : "Tap to edit";
+    $("trsub").textContent = L.door ? "Door " + L.door + " · " + L.cnt + " of " + L.tsz : L.cnt + " of " + L.tsz + " loaded";
+    $("trnext").textContent = L.nextTrailer ? "Next: " + L.nextTrailer + (L.nextDoor ? " · Door " + L.nextDoor : "") : "Tap to edit";
     var nx = M.peekNext(L, L.lotLabel);
     $("lotbtn").classList.toggle("need", L.needLot);
     $("add1").classList.toggle("warn", L.needLot);
@@ -201,7 +202,7 @@
     $("g-pal").textContent = M.shiftPallets(L);
     $("g-avg").textContent = M.fmt(st.avg);
     var h = "";
-    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs, total: L.cnt, carried: Math.min(L.carried || 0, L.cnt) }, "live|open", "loading", L.tsz, false, false, liveOrder());
+    if (L.cnt > 0) h += tapRow({ trailer: L.trailer, segs: L.segs, total: L.cnt, carried: Math.min(L.carried || 0, L.cnt), door: L.door }, "live|open", "loading", L.tsz, false, false, liveOrder());
     for (var li = L.log.length - 1; li >= 0; li--) h += tapRow(L.log[li], "live|" + li, "done", L.tsz, true, true, liveOrder());
     h = h ? TR_HEAD + h : '<div class="m-empty">No trailers yet</div>';
     $("loglist").innerHTML = h;
@@ -529,6 +530,10 @@
     $("ov-w2").hidden = !o.l2;
     if (o.l2) { $("ov-l2").textContent = o.l2; $("ov-j").value = o.v2; }
     i.enterKeyHint = o.l2 ? "next" : "done";
+    $("ov-w3").hidden = o.d1 == null;
+    $("ov-w4").hidden = o.d2 == null;
+    if (o.d1 != null) { $("ov-l3").textContent = o.ld1; $("ov-d").value = o.d1; }
+    if (o.d2 != null) { $("ov-l4").textContent = o.ld2; $("ov-e").value = o.d2; }
     $("ov-s").textContent = o.ok || "Save";
     $("ov-c").textContent = o.cancel || "Cancel";
     window.DSPanel.open($("dlg-edit"), { opener: document.activeElement });
@@ -569,7 +574,7 @@
     document.querySelectorAll("#td-b .m-segrow").forEach(function (r) {
       segs.push({ lot: r.querySelector('[data-f="lot"]').value, from: r.querySelector('[data-f="from"]').value, n: r.querySelector('[data-f="n"]').value });
     });
-    return { trailer: $("te-tr").value, segs: segs, note: $("te-note").value };
+    return { trailer: $("te-tr").value, segs: segs, note: $("te-note").value, door: $("te-door").value };
   }
 
   function renderTd() {
@@ -580,6 +585,7 @@
     var segs = td.draft ? td.draft.segs : t.segs;
     b += '<p>Fixes this trailer\'s record. The lot and sticker you are on now stay as they are. Set a row to 0 pallets to drop it. The old version is kept.</p>';
     b += '<div class="field-group"><label class="field-label" for="te-tr">Trailer #</label><input class="input m-input" id="te-tr" type="number" inputmode="numeric" min="1" value="' + esc(td.draft ? td.draft.trailer : t.trailer) + '"></div>';
+    b += '<div class="field-group"><label class="field-label" for="te-door">Dock door (optional)</label><input class="input m-input" id="te-door" type="text" inputmode="numeric" autocomplete="off" value="' + esc(td.draft ? td.draft.door : t.door || "") + '"></div>';
     b += '<div id="te-segs">' + segFields(segs) + "</div>";
     b += '<button class="btn m-wide" type="button" data-td="addseg">' + icon("i-plus") + "Add a lot row</button>";
     b += '<div class="field-group"><label class="field-label" for="te-note">Note</label><input class="input m-input" id="te-note" type="text" autocomplete="off" value="' + esc(td.draft ? td.draft.note : t.note || "") + '"></div>';
@@ -826,7 +832,9 @@
     var eq = logs.filter(function (r) { return r.kind === "equip"; }).sort(function (a, b) { return b.at - a.at; })[0];
     x.floor = { rejects: logs.filter(function (r) { return r.kind === "reject" && r.status === "open"; }).length, equip: eq ? { at: eq.at, ok: !LG.equipResult(eq).problems.length } : null };
     var li = latestInv();
-    x.stock = li ? { at: li.at, order: MAT.suggest(li.counts).order.map(function (o) { return { name: o.name, short: o.short, unit: o.unit || "" }; }) } : null;
+    x.stock = li ? { at: li.at, order: MAT.suggest(li.counts).order.map(function (o) { return { name: o.name, short: o.short, unit: o.unit || "" }; }), items: li.counts.filter(function (c) { return MAT.total(c) != null; }).map(function (c) { return { name: c.name, unit: c.unit || "", have: MAT.total(c), min: c.min }; }) } : null;
+    var ld = shifts.filter(function (sh) { return !sh.archivedAt && sh.status !== "discarded"; }).sort(function (a, b) { return b.startedAt - a.startedAt; }).slice(0, 20).map(TR.shiftStats).filter(function (q) { return q.fullCount; }), ln = ld.reduce(function (a, q) { return a + q.fullCount; }, 0);
+    x.load = ln ? { avg: Math.round(ld.reduce(function (a, q) { return a + q.avgFullMs * q.fullCount; }, 0) / ln), trailers: ln, shifts: ld.length } : null;
     var ch = PJ.normChart(meta.weightChart) || PJ.DEFAULT_CHART;
     x.next = PJ.forecast(L, 3, t).map(function (f) { return { n: f.trailer, loaded: f.loaded, current: f.current, segs: f.segs.map(function (g) { return { lot: PJ.isUnknown(g.lot) ? "" : String(g.lot), from: g.from != null ? g.from : null, n: g.n }; }) }; });
     x.chart = { bags: ch.bags, lbs: ch.lbs };
@@ -1125,7 +1133,7 @@
     window.DSPanel.open($("dlg-depart"), { opener: document.activeElement });
   }
   function askNextTrailer(doneNo) {
-    openEdit("nexttr", { title: "Trailer " + doneNo + " done", sub: "Which trailer are you loading next? Skip to use " + L.trailer + ".", l1: "Next trailer #", v1: L.trailer, num1: true, ok: "Use this trailer", cancel: "Skip" });
+    openEdit("nexttr", { title: "Trailer " + doneNo + " done", sub: "Which trailer are you loading next? Skip to use " + L.trailer + ".", l1: "Next trailer #", v1: L.trailer, num1: true, ld1: "Dock door (optional)", d1: L.door || "", ok: "Use this trailer", cancel: "Skip" });
   }
 
   function afterFinish(r, hadNext) {
@@ -1143,12 +1151,15 @@
     if (ovMode === "nexttr") {
       var nt = parseInt(v, 10);
       if (isNaN(nt) || nt < 1) return true;
-      if (nt !== L.trailer) { push(); L.trailer = nt; }
+      var nd = M.normDoor($("ov-d").value);
+      if (nt !== L.trailer || nd !== L.door) { push(); L.trailer = nt; L.door = nd; }
     } else if (ovMode === "trailer") {
       var t = parseInt(v, 10);
       if (isNaN(t) || t < 1) return true;
       push(); L.trailer = t;
       L.nextTrailer = !isNaN(pn) && pn >= 1 && pn !== t ? pn : null;
+      L.door = M.normDoor($("ov-d").value);
+      L.nextDoor = L.nextTrailer ? M.normDoor($("ov-e").value) : "";
     } else if (ovMode === "lot") {
       push();
       M.renameLot(L, L.lotLabel, v);
@@ -1781,7 +1792,7 @@
       toast("Trailer " + t.trailer + " closed at " + t.total + " pallets", "success");
       afterFinish({ done: t }, hadNext);
     };
-    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the trailer you are loading now and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "" }); };
+    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the trailer you are loading now and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "", ld1: "Current door", d1: L.door || "", ld2: "Next door", d2: L.nextDoor || "" }); };
     $("lotbtn").onclick = function () {
       if (L.needLot) { askLot(); return; }
       openEdit("lot", { title: "Lot and pallet", sub: "Fix the lot number or the next sticker number.", l1: "Lot number", v1: L.lotLabel, l2: "Next pallet sticker (1-" + L.lsz + ")", v2: L.used + 1 });

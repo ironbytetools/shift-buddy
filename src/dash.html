@@ -22,6 +22,8 @@
     <span class="d-grow"></span>
     <select class="select" id="d-pick" aria-label="Shift shown"></select>
     <label class="btn d-file"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-upload-simple"/></svg>Open snapshot file<input type="file" id="d-import" accept=".json,application/json"></label>
+    <button class="btn btn-primary" id="d-upd" hidden>Update</button>
+    <button class="btn" id="d-wset"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg>Wallboard setup</button>
     <button class="btn" id="d-wall"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-columns"/></svg><span id="d-wall-t">Wallboard</span></button>
     <button class="btn btn-primary" id="d-pair"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="d-pair-t">Pair phone</span></button>
   </header>
@@ -32,7 +34,6 @@
     <span class="grow"></span>
     <span id="d-store"></span>
     <span id="d-ver"></span>
-    <button class="btn btn-primary" id="d-upd" hidden>Update</button>
   </footer>
 </div>
 
@@ -70,6 +71,13 @@
   <div class="dialog-foot"><button class="btn" id="d-close">Close</button></div>
 </dialog>
 
+<dialog class="dlg d-dlg dlg-dismiss" id="d-wdlg" aria-labelledby="d-wdlg-t">
+  <div class="dialog-head"><h2 id="d-wdlg-t">Wallboard setup</h2></div>
+  <div class="dialog-body d-wset" id="d-wset-b"></div>
+  <div class="dialog-foot"><button class="btn" id="d-wclose">Close</button><button class="btn btn-primary" id="d-wshow">Show wallboard</button></div>
+</dialog>
+<input type="file" id="d-dock-file" accept=".json,application/json" hidden>
+
 <div class="toast-region" id="toasts" aria-live="polite"></div>
 <script src="vendor/gridiron-1.0.1/panels.js"></script>
 <script src="js/version.js"></script>
@@ -78,6 +86,9 @@
 <script src="js/snapshot.js"></script>
 <script src="js/link.js"></script>
 <script src="js/qr.js"></script>
+<script src="js/dock.js"></script>
+<script src="js/dock-view.js"></script>
+<script src="js/dock-edit.js"></script>
 <script src="js/dash.js"></script>
 </body>
 </html>

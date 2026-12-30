@@ -255,3 +255,4 @@ button.m-trow:active{background:var(--color-bg-selected)}
 .m-mini.m-mini-v i{font-size:var(--fs-md)}
 .m-mini-ends.m-mini-end{justify-content:center}
 .m-qmap .m-legend{justify-content:center}
+.m-ov-doors{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-3)}
