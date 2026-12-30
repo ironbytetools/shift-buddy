@@ -388,7 +388,7 @@
     if (od && !still()) { bc += " d-fx d-fx-down"; bs = ' style="--fx-p:' + ((t - od.start) / FU).toFixed(2) + '"'; }
     else if (fxOn("status")) { bc += " d-fx d-fx-band"; bs = fxs("status"); }
     var band = '<div class="' + bc + '"' + bs + ' role="status"><span class="d-band-t">' + icon(st.ic, "lg") + st.t + '</span><span class="d-band-d">' + st.d + "</span></div>";
-    var h = '<div class="d-whead"><!--tot--><div class="d-band-c"><b class="d-clock">' + clock(t) + '</b><span class="d-muted">' + who + '</span></div>' + cycNav() + '<button class="btn btn-ghost" data-act="wall-exit" aria-label="Exit wallboard">' + icon("i-x") + "</button></div>";
+    var h = '<div class="d-whead"><!--tot--><div class="d-band-c"><b class="d-clock">' + clock(t) + '</b><span class="d-muted">' + who + '</span></div>' + cycNav() + (waiting ? '<button class="btn btn-primary" data-act="upd">' + icon("i-arrows-clockwise", "sm") + "Update</button>" : "") + '<button class="btn btn-ghost" data-act="wall-exit" aria-label="Exit wallboard">' + icon("i-x") + "</button></div>";
     var best = fxOn("best");
     if (best) h += '<div class="banner success d-wall-alert d-fx d-fx-pop"' + fxs("best") + ' role="status">' + icon("i-trophy", "lg") + '<div class="b-body"><div class="b-title">' + esc(best.data) + "</div></div></div>";
     if (alertsOn(r) && !r.endedAt && s.needLot) h += '<div class="banner warning d-wall-alert" role="alert">' + icon("i-warning", "lg") + '<div class="b-body"><div class="b-title">Phone needs the next lot number</div></div></div>';
@@ -462,14 +462,14 @@
   function trendScreen(s, x) {
     var tr = x.trend, avg = tr && tr.length ? Math.round(tr.reduce(function (a, t) { return a + t.pallets; }, 0) / tr.length) : null, h = '<div class="d-w-trends">';
     h += '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Pallets per shift</span>' + (avg != null ? '<span class="d-grow"></span><span class="d-w-tag">average ' + avg + "</span>" : "") + "</div>";
-    if (!tr) h += '<p class="d-w-sub d-muted">Needs v0.29 or newer on the phone.</p>';
+    if (!tr) h += '<p class="d-w-sub d-muted">Needs v0.30 or newer on the phone.</p>';
     else h += tbars(tr.map(function (t) { return { v: t.pallets, l: new Date(t.at).toLocaleDateString([], { month: "numeric", day: "numeric" }) }; }).concat([{ v: s.pallets, l: "Now", now: true }]), s.goal, "Goal " + s.goal + " pallets") + (tr.length ? "" : '<p class="d-w-sub d-muted">Past shifts show here once they are saved.</p>');
     var hrs = x.hours || [];
     h += '</div><div class="d-w-card"><div class="d-w-h"><span class="d-w-title">This shift by hour</span></div>' + (hrs.length ? tbars(hrs.map(function (v) { return { v: Math.round(v.pallets), l: new Date(v.start).toLocaleTimeString([], { hour: "numeric" }) }; }), x.goalRate, "Goal pace " + x.goalRate + " pallets per hour") : '<p class="d-w-sub d-muted">Fills in as pallets are loaded.</p>') + "</div>";
     var st = x.stock, items = st && st.items;
     h += '<div class="d-w-card d-w-inv"><div class="d-w-h"><span class="d-w-title">Inventory</span></div>';
     if (!st) h += '<p class="d-w-sub d-muted">No count yet. Take inventory on the phone.</p>';
-    else if (!items) h += '<p class="d-w-sub d-muted">Needs v0.29 or newer on the phone.</p>';
+    else if (!items) h += '<p class="d-w-sub d-muted">Needs v0.30 or newer on the phone.</p>';
     else {
       var low = function (i) { return i.min != null && i.have < i.min; }, ratio = function (i) { return i.min ? i.have / i.min : Infinity; };
       var list = items.slice().sort(function (a, b) { return low(b) - low(a) || ratio(a) - ratio(b); }), nLow = list.filter(low).length;
@@ -742,8 +742,8 @@
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("sw.js").then(function (reg) {
       swReg = reg;
-      function watch(w) { if (!w) return; w.addEventListener("statechange", function () { if (w.state === "installed" && navigator.serviceWorker.controller) { waiting = w; $("d-upd").hidden = false; } }); }
-      if (reg.waiting && navigator.serviceWorker.controller) { waiting = reg.waiting; $("d-upd").hidden = false; }
+      function watch(w) { if (!w) return; w.addEventListener("statechange", function () { if (w.state === "installed" && navigator.serviceWorker.controller) { waiting = w; $("d-upd").hidden = false; if (wall) render(); } }); }
+      if (reg.waiting && navigator.serviceWorker.controller) { waiting = reg.waiting; $("d-upd").hidden = false; if (wall) render(); }
       reg.addEventListener("updatefound", function () { watch(reg.installing); });
       setInterval(function () { reg.update().catch(function () {}); }, 1800000);
     }).catch(function () {});
@@ -766,7 +766,7 @@
     $("d-import").addEventListener("change", function () { importFile(this.files[0]); this.value = ""; });
     $("d-wall").addEventListener("click", function () { unlockAudio(); setWall(!wall); });
     $("d-tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; tab = b.getAttribute("data-tab"); try { localStorage.setItem("shift-buddy-dash-tab", tab); } catch (er) {} render(); window.scrollTo(0, 0); });
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (!b) return; var a = b.getAttribute("data-act"); if (a === "wall-exit") setWall(false); if (a === "pair") pair(); if (a === "cyc") showScreen(b.getAttribute("data-scr")); if (a === "cyc-pause") pauseCycle(); });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (!b) return; var a = b.getAttribute("data-act"); if (a === "wall-exit") setWall(false); if (a === "pair") pair(); if (a === "upd" && waiting) waiting.postMessage({ type: "skip-waiting" }); if (a === "cyc") showScreen(b.getAttribute("data-scr")); if (a === "cyc-pause") pauseCycle(); });
     $("d-wset").addEventListener("click", openSetup);
     $("d-wclose").addEventListener("click", function () { $("d-wdlg").close(); });
     $("d-wshow").addEventListener("click", function () { $("d-wdlg").close(); unlockAudio(); setWall(true); });

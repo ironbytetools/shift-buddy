@@ -83,3 +83,6 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Typed form table | `.m-bolt` | Small static table with ruled cells, mono numbers and a total row. The stock `.dt` is virtualized with 32px rows. |
 | Read-only pallet map | `.m-qmap` with `.on`, `.todo`, `.next` | Filled = loaded, lot-color outline = planned, thick accent outline = next. |
 | Dialog tabs | `.m-qtabs`, `.m-qpanel` | Stock `.tabs` stretched to equal widths, 1.1 x hit-min tall, inside a dialog. (v0.29) |
+| Facility map | `.dk`, `.dk-door`, `.dk-lane`, `.dk-area` | Grid-placed map with status cells (icon, text and border). Wallboard and editor share it. (v0.30) |
+| Wall column chart | `.d-tb` | Columns with direct labels and a dashed goal line at wallboard type sizes. (v0.30) |
+| Short wallboard | `html.d-short` | Smaller type steps for windows under 900 high. Gridiron has no height-based density. (v0.30) |

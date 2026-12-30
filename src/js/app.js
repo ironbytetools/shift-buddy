@@ -172,7 +172,7 @@
     $("cnt").textContent = L.cnt;
     $("tsz").textContent = L.tsz;
     $("trn").textContent = L.trailer;
-    $("trsub").textContent = L.cnt + " of " + L.tsz + " loaded" + (L.door ? " · Door " + L.door : "");
+    $("trsub").textContent = L.door ? "Door " + L.door + " · " + L.cnt + " of " + L.tsz : L.cnt + " of " + L.tsz + " loaded";
     $("trnext").textContent = L.nextTrailer ? "Next: " + L.nextTrailer + (L.nextDoor ? " · Door " + L.nextDoor : "") : "Tap to edit";
     var nx = M.peekNext(L, L.lotLabel);
     $("lotbtn").classList.toggle("need", L.needLot);

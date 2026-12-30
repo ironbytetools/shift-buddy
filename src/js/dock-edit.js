@@ -6,7 +6,7 @@
   function item() { return lay.items.filter(function (i) { return i.id === sel; })[0] || null; }
   function keep() { undo.push(D.clone(lay)); if (undo.length > 100) undo.shift(); }
   function draft(v) { writes = writes.then(function () { return V.set("draft", v); }).catch(function (e) { cb.toast("Draft not saved: " + e.message, "danger"); }); return writes; }
-  function changed() { draft(D.clone(lay)); paint(); }
+  function changed(focus) { draft(D.clone(lay)); paint(focus); }
 
   function field(id, label, val, num) { return '<div class="field-group"><label class="field-label" for="' + id + '">' + label + '</label><input class="input' + (num ? " input-mono" : "") + '" id="' + id + '" ' + (num ? 'type="number" inputmode="numeric" min="0"' : 'type="text" maxlength="40"') + ' autocomplete="off" value="' + esc(val) + '"></div>'; }
 
@@ -121,7 +121,7 @@
     if (!drag) return;
     var d = drag;
     drag = null;
-    if (d.moved) { undo.push(d.before); fromDraft = true; changed(); }
+    if (d.moved) { undo.push(d.before); fromDraft = true; changed(true); }
   }
 
   function close(saved, rec) {

@@ -107,7 +107,7 @@ test('a schema 5 backup migrates with nothing lost, and doors survive a schema 6
   assert.equal('door' in inc.shifts[0].trailers[0], false);
   assert.equal(X.contentKey(inc.shifts[0]), X.contentKey(X.normShift(old.shifts[0])));
   const L = M.fresh(); L.door = '7'; M.add(L, 20, 1000);
-  const back = X.readIncoming(X.buildBackup({}, L, [M.toRecord(L, 2000, 'saved')], [], 3000, '0.29'));
+  const back = X.readIncoming(X.buildBackup({}, L, [M.toRecord(L, 2000, 'saved')], [], 3000, '0.30'));
   assert.equal(back.live.log[0].door, '7'); assert.equal(back.shifts[0].trailers[0].door, '7');
 });
 

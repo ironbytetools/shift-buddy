@@ -255,3 +255,8 @@ html,body{margin:0;background:var(--color-bg-base);color:var(--color-text);font-
 .d-short .d-w-map3 .d-w-card>.d-w-sub{font-size:var(--fs-sm)}
 .d-short .d-band-p .d-wall-big{font-size:var(--fs-display-2)}
 .d-short .d-band-p .d-w-of{font-size:var(--fs-3xl)}
+.d-short .d-w-map3 .d-w-tile .d-meter{display:none}
+.d-short .d-w-cols{gap:var(--space-3)}
+.d-short .d-w-tile,.d-short .d-w-card{padding:var(--space-2) var(--space-4)}
+.d-short .d-wall-mid{font-size:var(--fs-display-1)}
+.d-short .d-w-of{font-size:var(--fs-3xl)}
