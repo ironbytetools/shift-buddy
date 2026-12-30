@@ -920,6 +920,67 @@
     return list.map(function (b, i) { bolIndex[prefix + i] = b; return bolCard(b, prefix + i); }).join("");
   }
 
+  function copyBols(list) {
+    if (!list.length) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(list.map(PJ.bolText).join("\n\n")).then(function () { toast(list.length === 1 ? "Bill of lading copied" : list.length + " bills of lading copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
+    else toast("Could not copy on this phone", "warning");
+  }
+
+  var tqBills = [];
+  var TQ = { bol: ["Bills of lading", quickBol], plan: ["Plan", quickPlan], map: ["Pallet map", quickMap] };
+
+  function quickState(p) {
+    return '<p class="m-status">' + icon("i-clock", "sm") + p.loaded + " of " + p.size + " loaded, " + p.left + " to go</p>";
+  }
+
+  function quickLots(p) {
+    return p.unknown ? '<p class="m-status warn">' + icon("i-warning", "sm") + "Lot list runs out on this trailer. Add the next lot to fill it in.</p>" : "";
+  }
+
+  function quickBol(p) {
+    var h = quickState(p) + quickLots(p) + '<dl class="kv m-kvp"><dt>Date</dt><dd class="m-mono">' + esc(p.bills[0].date) + '</dd><dt>Trailer #</dt><dd class="m-mono">' + p.trailer + "</dd></dl>";
+    h += '<table class="m-bolt"><caption>' + (p.bills.length === 1 ? "1 bill of lading" : p.bills.length + " bills of lading, one per lot") + '</caption><thead><tr><th scope="col">Lot #</th><th scope="col">Pallets</th><th scope="col">Bags</th><th scope="col">Weight (lbs)</th></tr></thead><tbody>';
+    p.bills.forEach(function (b) {
+      h += '<tr><th scope="row">' + (b.unknown ? '<span class="m-muted">' + esc(PJ.lotName(b)) + "</span>" : esc(b.lot)) + (b.ranges.length && !b.unknown ? "<small>" + b.ranges.join(", ") + "</small>" : "") + "</th><td>" + b.pallets + "</td><td>" + b.bags.toLocaleString("en-US") + "</td><td>" + b.lbs.toLocaleString("en-US") + "</td></tr>";
+    });
+    h += '</tbody><tfoot><tr><th scope="row">Total</th><td>' + p.size + "</td><td>" + p.bags.toLocaleString("en-US") + "</td><td>" + p.lbs.toLocaleString("en-US") + "</td></tr></tfoot></table>";
+    return h + '<p class="field-help">Full trailer, planned from your lot list.</p><button class="btn m-wide" type="button" id="tq-copy">' + icon("i-copy") + (p.bills.length === 1 ? "Copy bill" : "Copy all " + p.bills.length + " bills") + "</button>";
+  }
+
+  function quickPlan(p) {
+    var h = quickState(p) + quickLots(p) + '<div class="m-table"><div class="m-table-head m-plan-cols"><span>Lot</span><span class="r">Loaded</span><span class="r">Left</span><span class="r">BOL lbs</span></div>';
+    p.bills.forEach(function (b) {
+      h += '<div class="m-trow m-plan-cols"><span class="m-c-lots"><span' + (b.unknown ? ' class="m-muted"' : "") + ">" + esc(PJ.lotName(b)) + '</span></span><span class="m-c-num">' + b.loaded + "/" + b.pallets + '</span><span class="m-c-num">' + b.left + '</span><span class="m-c-num">' + b.lbs.toLocaleString("en-US") + "</span></div>";
+    });
+    return h + '</div><dl class="kv m-kvp"><dt>On it now</dt><dd class="m-mono">' + PJ.fmtLbs(p.lbsLoaded) + '</dd><dt>Still to load</dt><dd class="m-mono">' + PJ.fmtLbs(p.lbsLeft) + '</dd><dt>Full trailer</dt><dd class="m-mono">' + PJ.fmtLbs(p.lbs) + "</dd></dl>";
+  }
+
+  function quickMap(p) {
+    var cmap = lotColors(p.segs, liveOrder([{ segs: p.segs }])), k = 0;
+    var h = quickState(p) + '<div class="m-legend">' + p.bills.map(function (b) { return '<span class="m-lc-' + cmap[b.lot] + '">' + esc(lotText(b.lot)) + " · " + b.loaded + "/" + b.pallets + "</span>"; }).join("") + "</div>";
+    h += '<div class="m-ld-end">' + icon("i-caret-up", "sm") + 'Nose</div><div class="m-ld-map m-qmap" role="img" aria-label="' + esc(p.bills.map(function (b) { return lotText(b.lot) + ", " + b.loaded + " of " + b.pallets + " loaded"; }).join("; ")) + '">';
+    M.trailerMap(p.segs, p.size).forEach(function (r) {
+      r.forEach(function (c) {
+        if (!c) { h += '<div class="m-ld-cell"></div>'; return; }
+        var st = k < p.loaded ? "on" : k === p.loaded ? "todo next" : "todo";
+        k++;
+        h += '<div class="m-ld-cell m-lc-' + cmap[c.lot] + " " + st + '"><small>' + k + "</small><b>" + (PJ.isUnknown(c.lot) ? "Next lot" : c.num != null ? "#" + c.num : esc(c.lot)) + "</b></div>";
+      });
+    });
+    return h + '</div><div class="m-ld-end">' + icon("i-caret-down", "sm") + 'Doors</div><p class="field-help">Filled spots are loaded. Outlined spots are planned from your lot list. The thick outline is the next pallet.</p>';
+  }
+
+  function openQuick(kind) {
+    var p = PJ.plan(L, weightChart(), now()), q = TQ[kind];
+    if (!p) { toast("Set pallets per trailer and per lot in Setup first", "warning"); return; }
+    tqBills = p.bills;
+    $("tq-t").textContent = "Trailer " + p.trailer + " · " + q[0];
+    $("tq-b").innerHTML = q[1](p);
+    $("dlg-quick").dataset.kind = kind;
+    window.DSPanel.open($("dlg-quick"), { opener: document.activeElement });
+    $("tq-b").scrollTop = 0;
+  }
+
   var chartEdit = false, chartCheck = false;
   function renderSetChart() {
     var c = weightChart(), ch = '<h2 class="form-title">Weight chart</h2>';
@@ -1882,10 +1943,7 @@
       if (r) { pjOpen = pjOpen === r.dataset.pj ? null : r.dataset.pj; renderProj(); return; }
       var bc = t.closest("[data-bol]");
       if (bc) {
-        var bo = bolIndex[bc.dataset.bol]; if (!bo) return;
-        var txt = PJ.bolText(bo);
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Bill of lading copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
-        else toast("Could not copy on this phone", "warning");
+        copyBols([bolIndex[bc.dataset.bol]].filter(Boolean));
       }
     });
     $("tool-home").addEventListener("click", function (e) {
@@ -1954,7 +2012,13 @@
       var r = e.target.closest("[data-mat-restore]");
       if (r) archiveMat(r.dataset.matRestore, false);
     });
+    $("dlg-quick").addEventListener("click", function (e) {
+      if (e.target.closest("#tq-copy")) copyBols(tqBills);
+    });
+    $("tq-all").onclick = function () { $("dlg-quick").close(); openApp("proj"); };
     $("tool-counter").addEventListener("click", function (e) {
+      var tq = e.target.closest("[data-tq]");
+      if (tq) { openQuick(tq.dataset.tq); return; }
       var v = e.target.closest("[data-tv]");
       if (v) { openTr = openTr === v.dataset.tv ? null : v.dataset.tv; render(); return; }
       var te = e.target.closest("[data-tx-edit]");

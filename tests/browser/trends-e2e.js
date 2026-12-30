@@ -6,7 +6,7 @@ const { chromium } = require('playwright-core');
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const p = await ctx.newPage(); await skipNext(p); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const out = []; const ok = (n, c, x) => out.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: ' + x : ''));
-  await p.goto((process.env.BASE || 'http://localhost:8765/')); await p.waitForTimeout(1500);
+  await p.clock.setFixedTime(new Date("2026-12-16T12:00:00Z")); await p.goto((process.env.BASE || 'http://localhost:8765/')); await p.waitForTimeout(1500);
   await go(p, 'trends');
   ok('empty state shows with no shifts', await p.isVisible('#tr-empty'));
   await p.setInputFiles('#import-file', require('path').resolve(__dirname, '../fixtures/sample-backup-24-shifts.json'));

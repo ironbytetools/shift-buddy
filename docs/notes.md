@@ -42,3 +42,8 @@ Findings:
 - With camera permission granted, browsers expose real LAN IPs instead of mDNS names, which helps between iPhone and Mac. Not yet verified on Brad's devices.
 - Verified by hand: nothing on real devices yet. Brad to pair his iPhone and MacBook on the hotspot.
 - Class clash fixed before release: `.d-bar` was used for both the header and the hour bars; hour bars are now `.d-hbar`.
+
+## 2026-12-29, v0.28
+- Two browser tests failed on v0.27 as well, both test faults: the Trends 7-day check depended on today's date (now runs at a fixed date), and the laptop scroll check put its tall block where the 1 s re-render wipes it (now outside).
+- The +1 size check on the smallest phone (375 x 667) dropped from 120 to 70 px to make room for the button row.
+- Chrome offline mode stood in for airplane mode. Not verified on the iPhone.
