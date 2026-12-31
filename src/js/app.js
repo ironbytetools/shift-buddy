@@ -1,11 +1,11 @@
 (function () {
-  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, PC = window.WSHPace, LG = window.WSHLogs, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes, LM = window.WSHLoadMap;
+  var M = window.WSHModel, MAT = window.WSHMaterials, PJ = window.WSHProjections, PC = window.WSHPace, LG = window.WSHLogs, X = window.WSHMigrate, DB = window.WSHDB, TR = window.WSHTrends, N = window.WSHNotes, LM = window.WSHLoadMap, FL = window.WSHFlow;
   var ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var BACKUP_DAYS = 7;
   var db = null, L = M.fresh(), undo = [], shifts = [], meta = {};
   var tool = "counter", cpane = "count", logMode = "this", openShift = null, showArch = false, showRm = false, td = null, openTr = null;
   var trRange = "30", charts = {};
-  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, inventories = [], logs = [], startFlow = false, lastInv = null;
+  var materials = [], matEdit = null, showMatArch = false, homePage = "main", pjOpen = null, inventories = [], logs = [], flow = null, lastInv = null;
   var notes = [], noteMode = "list", draft = null, draftTimer = null, ntShowArch = false, ntOpen = null;
   var writeQ = Promise.resolve(), saveFailed = false, swState = "none", waitingSW = null, swReg = null, waitingVer = "";
 
@@ -237,6 +237,7 @@
     });
     $("lotlist").innerHTML = lh;
     if (document.activeElement !== $("lotta")) $("lotta").value = L.lots.join("\n");
+    $("post-idle").hidden = shiftRunning();
     [["pre", M.PRE], ["post", M.POST]].forEach(function (p) {
       var k = p[0], defs = p[1], d = 0, html = "";
       defs.forEach(function (it) {
@@ -245,6 +246,7 @@
         html += '<label class="check m-check' + (c ? " done" : "") + '"><input type="checkbox" data-k="' + k + '" data-id="' + it[0] + '"' + (c ? " checked" : "") + "><span>" + esc(it[1]) + "</span></label>";
       });
       $("l-" + k).innerHTML = html;
+      $("fl-" + k).innerHTML = html;
       $("p-" + k).textContent = d + "/" + defs.length;
     });
     if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest("#cp-setup")) {
@@ -361,8 +363,18 @@
     $("nt-issues").value = draft.issues || "";
     $("nt-left").value = draft.left || "";
     $("nt-draft-state").textContent = N.isBlank(draft) ? "Drafts save as you type." : "Draft restored. It saves as you type.";
+    var fin = top().r === "e-note";
+    $("nt-step").innerHTML = fin ? stepText() : "";
+    $("nt-save").hidden = fin;
+    $("nt-none").hidden = !fin;
+    showEquipText();
     renderNotes();
     $("tool-notes").scrollTop = 0;
+  }
+
+  function showEquipText() {
+    var eq = document.querySelector('#nt-compose input[name=equip]:checked');
+    $("nt-equip-w").hidden = (!eq || eq.value === "ok") && !$("nt-equip").value.trim();
   }
 
   function readDraft() {
@@ -448,7 +460,7 @@
     var as = autoState();
     if (as && as.act === "start" && ((tool === "home" && homePage === "main") || tool === "notes")) h += banner("info", "i-calendar-blank", SC.TYPES[as.win.type] + " shift " + clock(as.win.start) + " – " + clock(as.win.end), as.win.start > now() ? "Starts in " + fmtMin(as.win.start - now()) + "." : "Started at " + clock(as.win.start) + ". No shift running.", '<button class="btn btn-primary" id="auto-go">Start shift setup</button>');
     if (tool === "home" && homePage === "main" && !schedCfg() && SC.partial(meta.schedule)) h += banner("warning", "i-calendar-blank", "Enter your rotation", "It now lives only on this phone. Auto start and end are off until you add it.", '<button class="btn btn-primary" id="rot-go">Set up</button>');
-    if (remindOn() && backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
+    if (remindOn() && backupDue() && tool !== "settings" && !quiet && !inFlow()) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
     $("banners").innerHTML = h;
     $("strip").hidden = quiet && !saveFailed;
   }
@@ -489,11 +501,14 @@
   }
 
   var PANE_TITLE = { count: "Count", check: "Checks", lots: "Lots", log: "Log", setup: "Settings" };
-  var HOME_TITLE = { main: "Shift Buddy", inv: "Take inventory", invdone: "Order suggestions", loaded: "Start shift", proj: "Projections" };
+  var HOME_TITLE = { main: "Shift Buddy", inv: "Take inventory", invdone: "Order suggestions", loaded: "Start shift", proj: "Projections", pre: "Start shift", slots: "Start shift", review: "End shift", post: "End shift", tdone: "Trailer done" };
   var TABS = ["home", "count", "lots", "log", "tools"];
-  var HOME_PAGES = { home: "main", inv: "inv", invdone: "invdone", loaded: "loaded", proj: "proj" };
+  var HOME_PAGES = { home: "main", inv: "inv", invdone: "invdone", proj: "proj", "s-pre": "pre", "s-inv": "inv", "s-tr": "loaded", "s-lots": "slots", "e-rev": "review", "e-post": "post", "t-done": "tdone" };
   var SC_PAGES = { rota: "My rotation", schours: "Hours", scauto: "Auto start and alerts" };
-  var SETUP_PAGES = ["inv", "invdone", "loaded"];
+  var FLOW_NAME = { start: "Start shift", end: "End shift" };
+  var FLOW_NEXT = { "s-pre": "Next: Inventory", "s-inv": "Next: Trailer", "s-tr": "Next: Lots", "s-lots": "Start counting", "e-rev": "Next: Checklist", "e-post": "Next: Note", "e-note": "Save and end shift" };
+  var FLOW_ICON = { "s-lots": "i-play", "e-note": "i-floppy-disk", "t-done": "i-play" };
+  var FLOW_KEY = "shift-buddy-flow";
   var trail = [{ r: "count", y: 0 }], histAt = 0, histBusy = 0;
 
   function top() { return trail[trail.length - 1]; }
@@ -502,27 +517,31 @@
     if (r === "home") return "Home";
     if (SC_PAGES[r]) return SC_PAGES[r];
     if (r === "compose") return "Handoff note";
+    if (r === "e-note") return "End shift";
     if (HOME_PAGES[r]) return HOME_TITLE[HOME_PAGES[r]];
     if (PANE_TITLE[r]) return PANE_TITLE[r];
     return $("tool-" + r).dataset.title;
   }
 
   function show(r) {
-    if (startFlow && SETUP_PAGES.indexOf(r) < 0) startFlow = false;
-    if (noteMode === "compose" && r !== "compose") { saveDraftSoon(); noteMode = "list"; }
+    if (noteMode === "compose" && r !== "compose" && r !== "e-note") { saveDraftSoon(); noteMode = "list"; }
     scPage = SC_PAGES[r] ? r : "main";
     if (HOME_PAGES[r]) { homePage = HOME_PAGES[r]; setTool("home"); }
     else if (PANE_TITLE[r]) { setPane(r); setTool("counter"); }
     else if (SC_PAGES[r]) setTool("sched");
-    else if (r === "compose") { setTool("notes"); openCompose(); }
+    else if (r === "compose" || r === "e-note") { setTool("notes"); openCompose(); }
     else setTool(r);
+    if (inFlow()) openStep(r);
   }
 
   function go(r, swap) {
     var at = -1;
     top().y = scroller().scrollTop;
     trail.forEach(function (t, i) { if (t.r === r && at < 0) at = i; });
-    if (TABS.indexOf(r) >= 0) trail = [{ r: r, y: 0 }];
+    if (TABS.indexOf(r) >= 0) {
+      if (inFlow()) leaveFlow();
+      trail = [{ r: r, y: 0 }];
+    }
     else if (at >= 0) trail.length = at + 1;
     else {
       if (swap) trail.pop();
@@ -535,8 +554,9 @@
   }
 
   function backTo(depth) {
+    var was = inFlow();
     trail.length = Math.max(1, depth + 1);
-    if (top().r === "inv" && startFlow) openInvForm();
+    if (was && !inFlow()) leaveFlow();
     show(top().r);
     scroller().scrollTop = top().y;
     syncHistory();
@@ -562,11 +582,16 @@
 
   function renderChrome() {
     var t = tool === "counter" ? PANE_TITLE[cpane] : tool === "home" ? HOME_TITLE[homePage] : tool === "sched" && SC_PAGES[scPage] ? SC_PAGES[scPage] : $("tool-" + tool).dataset.title;
-    $("tool-title").textContent = t;
+    $("tool-title").textContent = inFlow() ? (flow.kind === "done" ? "Trailer " + flow.no + " done" : FLOW_NAME[flow.kind]) : t;
     var launcher = tool === "home" && homePage === "main";
     $("dock").hidden = trail.length < 2;
-    if (trail.length > 1) $("dock-back-t").textContent = "Back to " + routeName(trail[trail.length - 2].r);
-    $("tabs").hidden = startFlow;
+    var ins = inFlow(), outside = trail.length > 1 && !FL.has(flow, trail[trail.length - 2].r);
+    if (trail.length > 1) $("dock-back-t").textContent = !ins ? "Back to " + routeName(trail[trail.length - 2].r) : flow.kind === "done" ? "Skip" : outside ? "Home" : "Back";
+    $("dock-back").querySelector(".icon").toggleAttribute("hidden", ins && flow.kind === "done");
+    $("dock").classList.toggle("m-dock-flow", ins);
+    $("flow-next").hidden = !ins;
+    if (ins) renderFlowNext();
+    $("tabs").hidden = ins;
     document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === trail[0].r) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     $("upd-btn").hidden = swState !== "waiting" || !launcher;
     renderPaceChip();
@@ -992,7 +1017,7 @@
       $("home-end").hidden = false;
     } else {
       h = homeRow("Status", '<span class="badge">' + icon("i-info", "sm") + "No shift in progress</span>") + (last ? homeRow("Last shift", "<span>" + dayLabel(last.endedAt) + "</span>", "last") + homeRow("Pallets", '<span class="m-mono">' + last.pallets + "</span>") + homeRow("Trailers", '<span class="m-mono">' + last.trailers.length + "</span>") : homeRow("Last shift", "<span>None saved yet</span>"));
-      $("home-start-t").textContent = "Start shift";
+      $("home-start-t").textContent = startSaved() ? "Continue setup" : "Start shift";
       $("home-end").hidden = true;
     }
     var odh = LG.openDown(logs);
@@ -1008,7 +1033,7 @@
     $("home-bars").innerHTML = hb ? '<h2 class="form-title">This shift\'s trailers</h2>' + hb : "";
     var li = latestInv();
     $("tool-inv-s").textContent = li ? "Counted " + new Date(li.at).toLocaleDateString([], { weekday: "short" }) + " " + clock(li.at) : "See what to order";
-    ["main", "inv", "invdone", "loaded", "proj"].forEach(function (k) { $("home-" + k).hidden = homePage !== k; });
+    ["main", "inv", "invdone", "loaded", "proj", "pre", "slots", "review", "post", "tdone"].forEach(function (k) { $("home-" + k).hidden = homePage !== k; });
     if (homePage === "proj") renderProj();
   }
 
@@ -1126,43 +1151,137 @@
 
   function latestInv() { return inventories.slice().sort(function (a, b) { return b.at - a.at; })[0] || null; }
 
-  function stepText(n) {
-    if (!startFlow) return "";
-    return '<ol class="steps m-steps" aria-label="Start of shift, step ' + n + ' of 2">' + ["Inventory", "Loaded trailer"].map(function (lb, i) {
-      var k = i + 1, st = k < n ? ' class="step done"' : k === n ? ' class="step" aria-current="step"' : ' class="step"';
-      return "<li" + st + '><span class="step-num">' + (k < n ? icon("i-check", "sm") : k) + '</span><span class="step-label">' + lb + "</span></li>";
-    }).join("") + "</ol>";
+  function inFlow() { return FL.has(flow, top().r); }
+  function startSaved() { return !!flow && flow.kind === "start" && FL.valid(flow, shiftRunning(), now()); }
+
+  function saveFlow() {
+    try { if (flow) localStorage.setItem(FLOW_KEY, JSON.stringify(flow)); else localStorage.removeItem(FLOW_KEY); } catch (e) {}
+  }
+
+  function readFlow() {
+    var f = null;
+    try { f = JSON.parse(localStorage.getItem(FLOW_KEY)); } catch (e) {}
+    flow = FL.valid(f, shiftRunning(), now()) ? f : null;
+    saveFlow();
+  }
+
+  function endFlow() { flow = null; saveFlow(); }
+
+  function leaveFlow() {
+    if (flow.kind === "start" && FL.started(flow, Object.keys(L.checks.pre).some(function (k) { return L.checks.pre[k]; }))) return;
+    endFlow();
+  }
+
+  function resumeFlow() {
+    trail = [{ r: flow.kind === "done" ? "count" : "home", y: 0 }];
+    var rs = FL.trail(flow), last = rs.pop();
+    rs.forEach(function (r) { trail.push({ r: r, y: 0 }); });
+    go(last);
+  }
+
+  function fval(id, dflt) { return flow.v[id] != null ? flow.v[id] : dflt; }
+
+  function stepText() {
+    if (!inFlow()) return "";
+    var s = FL.STEPS[flow.kind], n = s.indexOf(top().r);
+    return '<ol class="steps m-steps" aria-hidden="true">' + s.map(function (r, i) {
+      var done = i < n && flow.seen.indexOf(r) >= 0;
+      return '<li class="step' + (done ? " done" : "") + '"' + (i === n ? ' aria-current="step"' : "") + '><span class="step-num">' + (done ? icon("i-check", "sm") : i + 1) + "</span></li>";
+    }).join("") + '</ol><p class="m-note m-step-n">Step ' + (n + 1) + " of " + s.length + "</p>";
+  }
+
+  function renderFlowNext() {
+    var r = top().r, ic = FLOW_ICON[r];
+    $("flow-next").innerHTML = (ic ? icon(ic) : "") + "<span>" + esc(r === "t-done" ? "Start trailer " + (parseInt($("dn-tr").value, 10) || L.trailer) : FLOW_NEXT[r]) + "</span>";
+  }
+
+  function openStep(r) {
+    FL.visit(flow, r);
+    if (r === "s-pre") $("pre-step").innerHTML = stepText();
+    else if (r === "s-inv") openInvForm();
+    else if (r === "s-tr") openLoaded();
+    else if (r === "s-lots") openStartLots();
+    else if (r === "e-rev") renderReview();
+    else if (r === "e-post") $("post-step").innerHTML = stepText();
+    else if (r === "t-done") openDone();
+    saveFlow();
+    renderFlowNext();
+  }
+
+  function flowNext() {
+    var r = top().r;
+    if (r === "s-pre") go("s-inv");
+    else if (r === "s-inv") saveInv().then(function (ok) { if (ok && top().r === "s-inv") go("s-tr"); });
+    else if (r === "s-tr") {
+      if (flow.on && !LM.count(ldCells)) { toast("Tap the last loaded pallet, or choose Empty", "warning"); return; }
+      if (flow.on && LM.count(ldCells) >= L.tsz) { toast("That trailer is full. Enter the next empty one instead.", "warning"); return; }
+      go("s-lots");
+    }
+    else if (r === "s-lots") startCounting();
+    else if (r === "e-rev") go("e-post");
+    else if (r === "e-post") go("e-note");
+    else if (r === "e-note") finishShift(true);
+    else if (r === "t-done") finishDone();
   }
 
   function openInv() { openInvForm(); go("inv"); }
 
   function openInvForm() {
-    var act = MAT.sorted(materials, false), h = "";
+    var act = MAT.sorted(materials, false), h = "", ff = inFlow();
     if (!act.length) h = '<div class="card"><p class="m-status warn">' + icon("i-warning", "sm") + 'No materials set up yet</p><p class="m-muted">Add the materials you keep stocked in Inventory, with their minimums.</p><button class="btn m-wide" id="inv-setup">Set up materials</button></div>';
     act.forEach(function (m) {
-      var f = function (k, lb) { return '<div class="field-group"><label class="field-label" for="iv-' + k + "-" + esc(m.id) + '">' + lb + '</label><input class="input m-input" id="iv-' + k + "-" + esc(m.id) + '" data-iv="' + esc(m.id) + '" data-k="' + k + '" type="number" inputmode="numeric" min="0"></div>'; };
-      h += '<div class="card m-inv"><div class="m-inv-hd"><b>' + esc(m.name) + '</b><span class="m-muted">' + (m.min != null ? "Min " + m.min + (m.unit ? " " + esc(m.unit) : "") : (m.unit ? esc(m.unit) : "No minimum")) + "</span></div><div class=\"m-form-grid\">";
+      var two = m.place === "both", f = function (k, lb) { var id = "iv-" + k + "-" + m.id; return '<div class="field-group"><label class="' + (two ? "field-label" : "sr-only") + '" for="' + esc(id) + '">' + (two ? lb : esc(m.name) + ", " + lb.toLowerCase()) + '</label><input class="input m-input" id="' + esc(id) + '" data-iv="' + esc(m.id) + '" data-k="' + k + '" type="number" inputmode="numeric" min="0" value="' + esc(ff && flow.v[id] != null ? flow.v[id] : "") + '"></div>'; };
+      h += '<div class="m-inv' + (two ? " two" : "") + '"><div class="m-inv-hd"><b>' + esc(m.name) + '</b><span class="m-muted">' + (m.min != null ? "Min " + m.min + (m.unit ? " " + esc(m.unit) : "") : (m.unit ? esc(m.unit) : "No minimum")) + '</span></div><div class="m-inv-st" data-ivs="' + esc(m.id) + '"></div><div class="m-inv-in">';
       if (m.place !== "machine") h += f("warehouse", "In warehouse");
       if (m.place !== "warehouse") h += f("machine", "In machine");
       h += "</div></div>";
     });
+    if (act.length) h = '<div class="m-table">' + h + "</div>";
     $("inv-list").innerHTML = h;
-    $("inv-save").hidden = !act.length;
-    $("inv-skip").textContent = startFlow ? "Skip inventory" : "Cancel";
-    $("inv-step").innerHTML = stepText(1);
+    $("inv-save").hidden = !act.length || ff;
+    $("inv-skip").hidden = ff;
+    $("inv-step").innerHTML = stepText();
+    renderInvState();
+  }
+
+  function readCounts() {
+    return MAT.sorted(materials, false).map(function (m) {
+      var g = function (k) { var el = document.querySelector('[data-iv="' + m.id + '"][data-k="' + k + '"]'); return !el || el.value === "" ? null : Math.max(0, Math.floor(Number(el.value)) || 0); };
+      return { materialId: m.id, name: m.name, unit: m.unit, min: m.min, place: m.place, warehouse: g("warehouse"), machine: g("machine") };
+    });
+  }
+
+  function renderInvState() {
+    var counts = readCounts(), n = 0;
+    counts.forEach(function (c) {
+      var s = MAT.suggest([c]), el = document.querySelector('[data-ivs="' + c.materialId + '"]');
+      if (!el) return;
+      if (s.order.length) n++;
+      el.innerHTML = s.order.length ? '<span class="badge warning">' + icon("i-warning", "sm") + "Order " + s.order[0].short + "</span>" : s.ok.length ? '<span class="badge success">' + icon("i-check", "sm") + "OK</span>" : "";
+    });
+    $("inv-list-copy").hidden = !n;
+    $("inv-list-copy-t").textContent = "Copy order list (" + n + ")";
+  }
+
+  function copyOrder(counts, at) {
+    var txt = MAT.orderText(MAT.suggest(counts), dayLabel(at) + " " + clock(at));
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Order list copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
+    else toast("Could not copy on this phone", "warning");
   }
 
   function saveInv() {
-    var act = MAT.sorted(materials, false), t = now(), any = false;
-    var counts = act.map(function (m) {
-      var g = function (k) { var el = document.querySelector('[data-iv="' + m.id + '"][data-k="' + k + '"]'); if (!el || el.value === "") return null; any = true; return Math.max(0, Math.floor(Number(el.value)) || 0); };
-      return { materialId: m.id, name: m.name, unit: m.unit, min: m.min, place: m.place, warehouse: g("warehouse"), machine: g("machine") };
-    });
-    if (!any) { toast("Nothing entered. Count at least one item, or skip.", "warning"); return; }
-    var rec = { id: M.newId("i", t), at: t, kind: startFlow ? "start" : "check", counts: counts, updatedAt: t };
-    enqueue(function () { return db.put("inventories", rec); }).then(function () {
-      if (saveFailed) { toast("Could not save the count", "danger"); return; }
-      inventories.push(rec); lastInv = rec; showInvDone(rec);
+    var t = now(), ff = inFlow(), counts = readCounts(), any = counts.some(function (c) { return c.warehouse != null || c.machine != null; });
+    if (!any && ff && !flow.invId) return Promise.resolve(true);
+    if (!any && !ff) { toast("Nothing entered. Count at least one item, or cancel.", "warning"); return Promise.resolve(false); }
+    var old = ff && flow.invId ? inventories.filter(function (x) { return x.id === flow.invId; })[0] : null;
+    if (old && JSON.stringify(old.counts) === JSON.stringify(counts)) return Promise.resolve(true);
+    var rec = old ? Object.assign({}, old, { counts: counts, updatedAt: t }) : { id: M.newId("i", t), at: t, kind: ff ? "start" : "check", counts: counts, updatedAt: t };
+    return enqueue(function () { return db.put("inventories", rec); }).then(function () {
+      if (saveFailed) { toast("Could not save the count", "danger"); return false; }
+      inventories = inventories.filter(function (x) { return x.id !== rec.id; }).concat([rec]); lastInv = rec;
+      if (ff && flow) { flow.invId = rec.id; saveFlow(); }
+      if (!ff) showInvDone(rec);
+      return true;
     });
   }
 
@@ -1175,24 +1294,33 @@
     if (s.skipped.length) h += '<p class="m-muted">' + icon("i-info", "sm") + " Not counted: " + s.skipped.map(function (o) { return esc(o.name); }).join(", ") + "</p>";
     $("inv-sum").innerHTML = h;
     $("inv-copy").hidden = !s.order.length;
-    $("inv-next").textContent = startFlow ? "Next: trailer check" : "Done";
-    $("invd-step").innerHTML = stepText(1);
     go("invdone", true);
   }
 
-  var ldCells = [], ldMode = "fill", ldNextSet = false;
+  var ldCells = [], ldMode = "fill";
+
+  function lotChoices() { return FL.lotGroups(L.lots, FL.carryLots(FL.lastShift(shifts), 4)); }
+
+  function chipGroups(groups, attr, chip) {
+    return groups.map(function (g) {
+      return '<div class="m-chipset"><span class="field-label">' + g.label + '</span><div class="m-ld-lots" role="group" aria-label="' + g.label + '">' + g.lots.map(function (l) { return chip(l, attr + '="' + esc(l) + '"'); }).join("") + "</div></div>";
+    }).join("");
+  }
+
 
   function ldLot() { return $("ld-lot").value.trim(); }
 
   function renderLd() {
-    var cur = ldLot(), order = LM.lotList(ldCells, L.lots, cur), segs = LM.runs(ldCells);
+    var cur = ldLot(), groups = lotChoices(), known = [].concat.apply([], groups.map(function (g) { return g.lots; })), order = LM.lotList(ldCells, [], cur), segs = LM.runs(ldCells);
     var cmap = lotColors(order.map(function (l) { return { lot: l }; }), order), h = "";
     ldCells.forEach(function (c, i) {
       var row = Math.floor(i / 2) + 1, side = i % 2 ? "right" : "left";
       h += '<button type="button" class="m-ld-cell' + (c ? " m-lc-" + cmap[c] : "") + '" data-ldc="' + i + '" aria-pressed="' + !!c + '" aria-label="Pallet ' + (i + 1) + ", row " + row + " " + side + (c ? ", " + esc(lotText(c)) : ", empty") + '"><small>' + (i + 1) + "</small>" + (c ? "<b>" + esc(c) + "</b>" : "") + "</button>";
     });
     $("ld-map").innerHTML = h;
-    $("ld-lots").innerHTML = order.map(function (l) { return '<button type="button" class="btn m-ld-lot m-lc-' + cmap[l] + '" data-ldl="' + esc(l) + '" aria-pressed="' + (l === cur) + '"><i aria-hidden="true"></i>' + esc(l) + "</button>"; }).join("");
+    var typed = order.filter(function (l) { return known.indexOf(l) < 0 && ldCells.indexOf(l) >= 0; });
+    if (typed.length) groups.unshift({ label: "On this trailer", lots: typed });
+    $("ld-lots").innerHTML = chipGroups(groups, "data-ldl", function (l, a) { return '<button type="button" class="btn m-ld-lot' + (cmap[l] != null ? " m-lc-" + cmap[l] : "") + '" ' + a + ' aria-pressed="' + (l === cur) + '">' + (cmap[l] != null ? '<i aria-hidden="true"></i>' : "") + esc(l) + "</button>"; });
     document.querySelectorAll("[data-ldm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ldm === ldMode)); });
     $("ld-help").textContent = ldMode === "fill" ? "Tap the last loaded pallet. Everything from the nose to it fills with the lot above." : "Tap a spot to add or remove one pallet. Pick another lot first to change a pallet's lot.";
     var n = LM.count(ldCells), gp = LM.gaps(ldCells), sum;
@@ -1200,66 +1328,125 @@
     else sum = '<span class="m-status ok">' + icon("i-check-circle", "sm") + n + " on the trailer: " + segs.map(function (x) { return esc(lotText(x.lot)) + " " + x.n; }).join(", ") + "</span>";
     if (gp) sum += '<span class="m-status warn">' + icon("i-warning", "sm") + gp + (gp === 1 ? " empty spot" : " empty spots") + " before the last pallet. The count uses the total.</span>";
     $("ld-sum").innerHTML = sum;
-    if (!ldNextSet) $("ld-next").value = n ? LM.defaultNext(ldCells) : "";
   }
+
+  function setLoaded(on) {
+    flow.on = on;
+    $("ld-form").hidden = !on;
+    document.querySelectorAll("[data-ldon]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.ldon === "1") === !!on)); });
+  }
+
+  function keepCells() { flow.cells = ldCells; saveFlow(); }
 
   function openLoaded() {
-    $("ld-form").hidden = true;
-    $("ld-yes").hidden = false;
-    $("ld-none").hidden = false;
-    $("ld-tr").value = L.trailer;
-    $("ld-lot").value = L.lots.indexOf(L.lotLabel) >= 0 ? L.lotLabel : (L.lots[0] || "");
-    ldCells = LM.blank(L.tsz); ldMode = "fill"; ldNextSet = false;
-    $("ld-next").value = "";
+    $("ld-tr").value = fval("ld-tr", L.trailer);
+    $("ld-door").value = fval("ld-door", L.door || "");
+    $("ld-lot").value = fval("ld-lot", "");
+    ldCells = flow.cells && flow.cells.length === L.tsz ? flow.cells : LM.blank(L.tsz); ldMode = "fill";
+    setLoaded(!!flow.on);
     renderLd();
-    $("ld-step").innerHTML = stepText(2);
-    go("loaded");
+    $("ld-step").innerHTML = stepText();
   }
 
-  function beginShift() {
-    startFlow = false;
-    if (!L.shiftStart) { push(); L.shiftStart = now(); save(); }
-    go("count");
+  function trailerCells() { return flow.on && flow.cells ? flow.cells : []; }
+
+  function openStartLots() {
+    var is = FL.trailerLot(trailerCells());
+    flow.lots = FL.placeTrailerLot(flow.lots || L.lots, flow.trLot || null, is);
+    flow.trLot = is;
+    $("sl-step").innerHTML = stepText();
+    $("sl-add").value = fval("sl-add", "");
+    renderStartLots();
+  }
+
+  function renderStartLots() {
+    var h = "", first = flow.lots[0], cells = trailerCells();
+    flow.lots.forEach(function (l, i) {
+      var held = l === flow.trLot;
+      h += '<div class="m-trow m-sl-cols"><span class="m-lot-ix">' + (i + 1) + '</span><span class="m-c-name"><span>' + esc(l) + "</span><small>" + (held ? "On the trailer now" : i ? "After " + esc(flow.lots[i - 1]) : "Counting starts here") + "</small></span>" + (held ? "" : '<button type="button" class="btn btn-icon m-lot-x" data-slx="' + i + '" aria-label="Remove lot ' + esc(l) + '">' + icon("i-x") + "</button>") + "</div>";
+    });
+    $("sl-list").innerHTML = h || '<div class="m-empty">No lots yet. Add the first one below.</div>';
+    $("sl-next-w").hidden = !first;
+    if (first) {
+      var dflt = first === flow.trLot ? LM.defaultNext(cells) : (L.lotUsed[first] || 0) < L.lsz ? (L.lotUsed[first] || 0) + 1 : 1, key = first + "|" + dflt;
+      if (flow.nextKey !== key) { flow.nextKey = key; delete flow.v["ld-next"]; }
+      $("ld-next-l").textContent = "Next pallet sticker for lot " + first;
+      if (document.activeElement !== $("ld-next")) $("ld-next").value = fval("ld-next", dflt);
+    }
+    var gs = lotChoices().map(function (g) { return { label: g.label, lots: g.lots.filter(function (l) { return flow.lots.indexOf(l) < 0; }) }; }).filter(function (g) { return g.lots.length; });
+    $("sl-chips").innerHTML = chipGroups(gs, "data-sla", function (l, a) { return '<button type="button" class="btn m-ld-lot" ' + a + ' aria-label="Add lot ' + esc(l) + '">' + icon("i-plus", "sm") + esc(l) + "</button>"; });
+    saveFlow();
+  }
+
+  function addStartLot(l) {
+    l = String(l).trim();
+    if (!l) return false;
+    if (flow.lots.indexOf(l) >= 0) toast("Lot " + l + " is already on the list", "info");
+    else flow.lots.push(l);
+    $("sl-add").value = ""; delete flow.v["sl-add"];
+    renderStartLots();
+    return true;
+  }
+
+  function startCounting() {
+    if ($("sl-add").value.trim()) addStartLot($("sl-add").value);
+    if (!flow.lots.length) { toast("Add the first lot you will run", "warning"); $("sl-add").focus(); return; }
+    var snap = M.snapshot(L), next = JSON.parse(snap);
+    var r = FL.commitStart(next, { trailer: fval("ld-tr", L.trailer), door: fval("ld-door", L.door), cells: trailerCells(), lots: flow.lots, next: $("ld-next").value, at: flow.at }, now());
+    if (r.error) { toast(r.error, "warning"); return; }
+    undo.push(snap);
+    L = next;
+    endFlow(); save(); go("count"); render();
+    toast((r.pallets ? "Trailer " + L.trailer + ": " + r.pallets + " already on it. " : "") + "Lot " + L.lotLabel + ", pallet #" + (L.used + 1) + " next", "success");
+  }
+
+  function renderReview() {
+    var t = now(), from = shiftBegan() || t, dn = LG.downIn(logs, from, t), od = LG.openDown(logs), lots = [];
+    L.log.concat([{ segs: L.segs }]).forEach(function (x) { x.segs.forEach(function (s) { if (lots.indexOf(s.lot) < 0) lots.push(s.lot); }); });
+    $("rev-step").innerHTML = stepText();
+    $("rev-body").innerHTML = '<div class="m-kvlist">' + homeRow("Pallets", M.shiftPallets(L) + " of " + shiftGoal() + " goal") + homeRow("Trailers done", L.log.length) + (L.cnt ? homeRow("Still open", "Trailer " + L.trailer + ", " + L.cnt + " of " + L.tsz) : "") + homeRow("Lots", esc(lots.join(", "))) + homeRow("Downtime", dn.total ? fmtMin(dn.total) : "None") + homeRow("Shift", clock(from) + " to " + clock(flow.at)) + "</div>" +
+      (od ? '<div class="banner warning">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Downtime is still running: ' + esc(od.reason) + '</div><div class="b-msg">Started ' + clock(od.start) + ".</div></div></div>" : "");
+  }
+
+  function openDone() {
+    $("dn-tr").value = fval("dn-tr", L.trailer);
+    $("dn-door").value = fval("dn-door", L.door || "");
+    $("dn-lot").value = fval("dn-lot", "");
+    $("dn-lot").placeholder = M.nextLabel(L.lotLabel);
+    $("dn-st").value = fval("dn-st", 1);
+    $("dn-time").innerHTML = icon("i-check-circle", "sm") + flow.total + " pallets" + (flow.dur ? " in " + M.fmt(flow.dur) : "");
+    $("dn-lot-w").hidden = !L.needLot;
+    $("dn-lot-t").innerHTML = icon("i-warning", "sm") + "Lot " + esc(L.lotLabel) + " is full and the list has no more";
+    document.querySelectorAll("[data-dep]").forEach(function (c) { c.checked = !!flow.dep[c.dataset.dep]; });
+  }
+
+  function finishDone() {
+    var no = flow.no, nt = parseInt($("dn-tr").value, 10), nd = M.normDoor($("dn-door").value), lot = L.needLot ? $("dn-lot").value.trim() : "", st = parseInt($("dn-st").value, 10);
+    if (isNaN(nt) || nt < 1) nt = L.trailer;
+    if (lot && !isNaN(st) && (st < 1 || st > L.lsz)) { toast("The first sticker must be 1 to " + L.lsz, "warning"); $("dn-st").focus(); return; }
+    var miss = [].filter.call(document.querySelectorAll("[data-dep]"), function (c) { return !c.checked; }).map(function (c) { return c.nextElementSibling.textContent.toLowerCase(); });
+    if (nt !== L.trailer || nd !== L.door || lot) {
+      push(); L.trailer = nt; L.door = nd;
+      if (lot) M.switchLot(L, lot, isNaN(st) ? undefined : st - 1);
+      save();
+    }
+    endFlow(); go("count"); render();
+    if (miss.length) toast("Trailer " + no + ": not checked: " + miss.join(", "), "warning"); else toast("Trailer " + no + " ready to go", "success");
   }
 
   function askLot() {
     openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: 1, ok: "Start lot" });
   }
 
-  var promptQ = [];
-  function runPrompts() {
-    if ($("dlg-edit").open || $("dlg-depart").open || !promptQ.length) return;
-    promptQ.shift()();
-  }
-
-  function askDepart(no) {
-    $("dp-t").textContent = "Trailer " + no + " done";
-    document.querySelectorAll("[data-dep]").forEach(function (c) { c.checked = false; });
-    $("dlg-depart").dataset.no = no;
-    window.DSPanel.open($("dlg-depart"), { opener: document.activeElement });
-  }
-  function askNextTrailer(doneNo) {
-    openEdit("nexttr", { title: "Trailer " + doneNo + " done", sub: "Which trailer are you loading next? Skip to use " + L.trailer + ".", l1: "Next trailer #", v1: L.trailer, num1: true, ld1: "Dock door (optional)", d1: L.door || "", ok: "Use this trailer", cancel: "Skip" });
-  }
-
-  function afterFinish(r, hadNext) {
-    if (r.needLot) promptQ.push(askLot);
-    if (r.done && !hadNext) { var no = r.done.trailer; promptQ.push(function () { askNextTrailer(no); }); }
-    if (r.done) { var dn = r.done.trailer; promptQ.push(function () { askDepart(dn); }); }
-    var any = promptQ.length > 0;
-    runPrompts();
-    return any;
+  function afterFinish(t) {
+    flow = FL.begin("done", now(), { no: t.trailer, total: t.total, dur: t.dur, dep: {} });
+    go("t-done");
   }
 
   function commitEdit() {
     var v = $("ov-i").value.trim(), pn = parseInt($("ov-j").value, 10);
     if (!v) return ovMode !== "needlot";
-    if (ovMode === "nexttr") {
-      var nt = parseInt(v, 10);
-      if (isNaN(nt) || nt < 1) return true;
-      var nd = M.normDoor($("ov-d").value);
-      if (nt !== L.trailer || nd !== L.door) { push(); L.trailer = nt; L.door = nd; }
-    } else if (ovMode === "trailer") {
+    if (ovMode === "trailer") {
       var t = parseInt(v, 10);
       if (isNaN(t) || t < 1) return true;
       push(); L.trailer = t;
@@ -1282,16 +1469,14 @@
   function add(n) {
     if (L.needLot) { askLot(); return; }
     push();
-    var hadNext = !!L.nextTrailer;
     var r = M.add(L, n, now());
     save();
     var od = LG.openDown(logs);
     if (od) { var ended = LG.endDown(od, now()); putLog(ended); toast("Back to work. " + od.reason + ": " + fmtMin(ended.end - ended.start), "info"); }
     render();
     buzz(r.needLot ? [60, 80, 60] : r.done ? [40, 60, 40] : 12);
-    if (afterFinish(r, hadNext)) { if (r.done) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur), "success"); return; }
-    if (r.done && r.rolled) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur) + "  ·  Lot " + L.lotLabel, "success");
-    else if (r.done) toast("Trailer " + r.done.trailer + " done in " + M.fmt(r.done.dur), "success");
+    if (r.done) afterFinish(r.done);
+    else if (r.needLot) askLot();
     else if (r.rolled) toast("Lot full. Now Lot " + L.lotLabel, "info");
     requestPersist(false);
   }
@@ -1317,23 +1502,39 @@
     return nl;
   }
 
-  function endSummary() { return "Saves <strong>" + M.shiftPallets(L) + " pallets</strong> on <strong>" + L.log.length + " trailers</strong>" + (L.cnt ? " plus the open trailer" : "") + " to history, then starts a fresh shift."; }
+  function endSummary() { return "Saves <strong>" + M.shiftPallets(L) + " pallets</strong> on <strong>" + L.log.length + " trailers</strong>" + (L.cnt ? " plus the open trailer" : "") + " to history after a short review."; }
 
-  function finishShift() {
-    return closeShift("saved").then(function (rec) {
+  function startEnd() { flow = FL.begin("end", now()); go("e-rev"); }
+
+  var finishing = false;
+  function finishShift(withNote) {
+    if (finishing) return;
+    finishing = true;
+    if (noteMode === "compose") saveDraftSoon();
+    clearTimeout(draftTimer);
+    var d = draft || N.blankDraft(), at = flow.at;
+    closeShift("saved", at).then(function (rec) {
       if (!rec) return;
-      toast("Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", "success");
-      trail = [{ r: "home", y: 0 }];
-      go("notes"); go("compose");
-    });
+      var msg = "Shift saved: " + rec.pallets + " pallets, " + rec.trailers.length + " trailers", n = withNote ? N.build(d, noteSnap(), now()) : null;
+      endFlow(); noteMode = "list";
+      go("home"); render();
+      if (!n) { enqueue(function () { return db.setMeta("noteDraft", N.isBlank(d) ? null : d); }); toast(msg, "success"); return; }
+      return enqueue(function () { return db.addNote(n).then(function () { return db.setMeta("noteDraft", null); }); }).then(function () {
+        if (saveFailed) { toast("Shift saved. The note was not saved, and your draft is kept.", "danger"); return; }
+        try { localStorage.removeItem("shift-buddy-note-draft"); } catch (err) {}
+        notes.push(n); draft = null; render(); toast(msg + ", with a handoff note", "success"); buzz(15);
+      });
+    }).then(function () { finishing = false; }, function (e) { finishing = false; console.error(e); });
   }
 
   function startSetup() {
     if (shiftRunning()) { go("count"); return; }
     var as = autoState();
     if (as && as.act === "start" && !as.seen) markSeen(as.win.key);
-    startFlow = true; lastInv = null;
-    openInv();
+    if (startSaved()) { resumeFlow(); return; }
+    flow = FL.begin("start", now());
+    trail = [{ r: "home", y: 0 }];
+    go("s-pre");
   }
 
   var autoTicks = 0, autoBusy = false;
@@ -1348,7 +1549,7 @@
   function anyDialog() { return !!document.querySelector("dialog[open]"); }
 
   function autoCheck(src) {
-    if (autoBusy || anyDialog() || startFlow || noteMode === "compose") return;
+    if (autoBusy || anyDialog() || inFlow() || noteMode === "compose") return;
     var as = autoState();
     if (!as) return;
     if (as.act === "start") {
@@ -1356,8 +1557,7 @@
       if (src === "tick" && !(tool === "home" && homePage === "main")) { renderBanners(); return; }
       markSeen(as.win.key);
       if (N.latestUnread(notes)) { go("notes"); toast("Read the handoff note, then tap Start shift setup", "info"); return; }
-      startFlow = true; lastInv = null;
-      openInv();
+      startSetup();
       toast(SC.TYPES[as.win.type] + " shift " + clock(as.win.start) + " – " + clock(as.win.end) + ": shift setup", "info");
       return;
     }
@@ -1366,7 +1566,7 @@
       var late = now() - as.win.end;
       confirmBox("Shift ended at " + clock(as.win.end), "<p>Your scheduled " + SC.TYPES[as.win.type].toLowerCase() + " shift ended" + (late >= 60000 ? " " + fmtMin(late) + " ago" : "") + ". " + endSummary() + "</p><p class=\"m-muted\">Keep counting asks again in 30 minutes.</p>", "End shift", false, "Keep counting").then(function (ok) {
         autoBusy = false;
-        if (ok) { finishShift(); return; }
+        if (ok) { startEnd(); return; }
         var sn = now() + SC.AUTO.snooze;
         meta.autoSnooze = sn;
         enqueue(function () { return db.setMeta("autoSnooze", sn); });
@@ -1374,10 +1574,10 @@
     }
   }
 
-  function closeShift(status) {
+  function closeShift(status, at) {
     var t = now();
     var empty = M.isEmpty(L);
-    var rec = empty ? null : M.toRecord(L, t, status);
+    var rec = empty ? null : M.toRecord(L, at || t, status);
     var nl = newShiftState();
     return enqueue(function () {
       if (rec) return db.closeShift(rec, nl, t);
@@ -1963,12 +2163,10 @@
     };
     $("close").onclick = function () {
       push();
-      var hadNext = !!L.nextTrailer;
       var t = M.closeTrailer(L, now());
       if (!t) { undo.pop(); return; }
       save(); render(); buzz([40, 60, 40]);
-      toast("Trailer " + t.trailer + " closed at " + t.total + " pallets", "success");
-      afterFinish({ done: t }, hadNext);
+      afterFinish(t);
     };
     $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the trailer you are loading now and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "", ld1: "Current door", d1: L.door || "", ld2: "Next door", d2: L.nextDoor || "" }); };
     $("lotbtn").onclick = function () {
@@ -1994,18 +2192,26 @@
       if (v === "cancel") return;
       if (!commitEdit()) { e.preventDefault(); $("ov-i").focus(); }
     });
-    $("dlg-depart").addEventListener("close", function () {
-      var d = $("dlg-depart"), no = d.dataset.no;
-      if (d.returnValue === "ok") {
-        var miss = [].filter.call(document.querySelectorAll("[data-dep]"), function (c) { return !c.checked; }).map(function (c) { return c.nextElementSibling.textContent.toLowerCase(); });
-        if (miss.length) toast("Trailer " + no + ": not checked: " + miss.join(", "), "warning"); else toast("Trailer " + no + " ready to go", "success");
-      }
-      setTimeout(runPrompts, 80);
+    $("dlg-edit").addEventListener("close", function () { ovMode = null; });
+    $("flow-next").onclick = flowNext;
+    $("app").addEventListener("input", function (e) {
+      if (!inFlow() || !e.target.id || !e.target.closest("#tool-home") || e.target.type === "checkbox") return;
+      flow.v[e.target.id] = e.target.value;
+      saveFlow();
     });
-    $("dlg-edit").addEventListener("close", function () {
-      var was = ovMode; ovMode = null;
-      setTimeout(runPrompts, 80);
+    $("inv-list").addEventListener("input", renderInvState);
+    $("home-tdone").addEventListener("change", function (e) { if (e.target.dataset.dep && flow) { flow.dep[e.target.dataset.dep] = e.target.checked; saveFlow(); buzz(8); } });
+    $("dn-tr").addEventListener("input", renderFlowNext);
+    $("dn-lot").addEventListener("input", function () { var u = L.lotUsed[this.value.trim()]; $("dn-st").value = u != null ? Math.min(u, L.lsz - 1) + 1 : 1; if (flow) { flow.v["dn-st"] = $("dn-st").value; saveFlow(); } });
+    $("pre-skip").onclick = function () { go("s-lots"); };
+    $("sl-add-btn").onclick = function () { if (!addStartLot($("sl-add").value)) $("sl-add").focus(); };
+    $("sl-add").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addStartLot(this.value); } });
+    $("home-slots").addEventListener("click", function (e) {
+      var a = e.target.closest("[data-sla]"), x = e.target.closest("[data-slx]");
+      if (a) addStartLot(a.dataset.sla);
+      if (x) { flow.lots.splice(+x.dataset.slx, 1); renderStartLots(); }
     });
+    $("nt-none").onclick = function () { finishShift(false); };
     $("savelist").onclick = function () {
       push();
       var msg = M.saveList(L, $("lotta").value);
@@ -2079,8 +2285,7 @@
         confirmBox("Start a new shift?", "<p>Nothing was counted this shift, so there is nothing to save. Your lot list and checklist start fresh.</p>", "Start new shift", false).then(function (ok) { if (ok) closeShift("saved").then(function () { toast("New shift started", "info"); }); });
         return;
       }
-      var st = M.stats(L.log);
-      confirmBox("End shift?", "<p>" + endSummary() + "</p>", "End shift", false).then(function (ok) { if (ok) finishShift(); });
+      startEnd();
     }
     $("home-end").onclick = endShift;
     document.querySelectorAll("[data-tr]").forEach(function (b) { b.onclick = function () { trRange = b.dataset.tr; renderTrends(); }; });
@@ -2122,49 +2327,37 @@
       if (e.target.closest("#inv-setup")) { openApp("stock"); }
     });
     $("inv-save").onclick = saveInv;
-    $("inv-skip").onclick = function () { lastInv = null; if (startFlow) openLoaded(); else back(); };
-    $("inv-next").onclick = function () { if (startFlow) openLoaded(); else back(); };
-    $("stock-count").onclick = function () { startFlow = false; openInv(); };
+    $("inv-skip").onclick = function () { lastInv = null; back(); };
+    $("inv-next").onclick = back;
+    $("inv-list-copy").onclick = function () { copyOrder(readCounts(), now()); };
+    $("stock-count").onclick = openInv;
     $("stock-hist").addEventListener("click", function (e) {
       var c = e.target.closest("[data-ol]");
       if (c) {
         var iv = inventories.filter(function (x) { return x.id === c.dataset.ol; })[0]; if (!iv) return;
-        var txt = MAT.orderText(MAT.suggest(iv.counts), dayLabel(iv.at) + " " + clock(iv.at));
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Order list copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
-        else toast("Could not copy on this phone", "warning");
+        copyOrder(iv.counts, iv.at);
         return;
       }
       var b = e.target.closest("[data-ih]"); if (b) { stockOpen = stockOpen === b.dataset.ih ? null : b.dataset.ih; renderStock(); } });
     $("inv-copy").onclick = function () {
       if (!lastInv) return;
-      var txt = MAT.orderText(MAT.suggest(lastInv.counts), dayLabel(lastInv.at) + " " + clock(lastInv.at));
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Order list copied", "success"); }, function () { toast("Could not copy on this phone", "warning"); });
-      else toast("Could not copy on this phone", "warning");
+      copyOrder(lastInv.counts, lastInv.at);
     };
-    $("ld-none").onclick = beginShift;
-    $("ld-yes").onclick = function () { $("ld-form").hidden = false; $("ld-yes").hidden = true; $("ld-none").hidden = true; if (!ldLot()) setTimeout(function () { $("ld-lot").focus(); }, 60); };
+    document.querySelectorAll("[data-ldon]").forEach(function (b) { b.onclick = function () { setLoaded(b.dataset.ldon === "1"); saveFlow(); }; });
     $("ld-form").addEventListener("click", function (e) {
       var m = e.target.closest("[data-ldm]");
       if (m) { ldMode = m.dataset.ldm; renderLd(); return; }
       var l = e.target.closest("[data-ldl]");
-      if (l) { $("ld-lot").value = l.dataset.ldl; renderLd(); return; }
+      if (l) { $("ld-lot").value = l.dataset.ldl; flow.v["ld-lot"] = l.dataset.ldl; saveFlow(); renderLd(); return; }
       var c = e.target.closest("[data-ldc]");
       if (!c) return;
       var lot = ldLot(), k = parseInt(c.dataset.ldc, 10);
-      if (!lot && !(ldMode === "one" && ldCells[k])) { toast("Enter the lot number first", "warning"); $("ld-lot").focus(); return; }
+      if (!lot && !(ldMode === "one" && ldCells[k])) { toast("Pick or enter the lot first", "warning"); $("ld-lot").focus(); return; }
       ldCells = ldMode === "fill" ? LM.fill(ldCells, k, lot) : (ldCells[k] && !lot ? LM.toggle(ldCells, k, ldCells[k]) : LM.toggle(ldCells, k, lot));
-      renderLd();
+      keepCells(); renderLd();
     });
     $("ld-lot").addEventListener("input", renderLd);
-    $("ld-next").addEventListener("input", function () { ldNextSet = $("ld-next").value !== ""; });
-    $("ld-clear").onclick = function () { ldCells = LM.blank(L.tsz); ldNextSet = false; renderLd(); };
-    $("ld-go").onclick = function () {
-      if (!LM.count(ldCells)) { toast("Tap the map to mark what's loaded, or go back and pick Nothing loaded", "warning"); return; }
-      var nx = $("ld-next").value, snap = M.snapshot(L), r = M.startLoaded(L, { trailer: $("ld-tr").value, segs: LM.toSegs(ldCells, nx), next: nx }, now());
-      if (r.error) { L = X.normLive(JSON.parse(snap)); toast(r.error, "warning"); return; }
-      undo.push(snap); save(); go("count");
-      toast("Trailer " + L.trailer + ": " + r.pallets + " already on it. Lot " + L.lotLabel + ", pallet #" + (L.used + 1) + " next", "success");
-    };
+    $("ld-clear").onclick = function () { ldCells = LM.blank(L.tsz); keepCells(); renderLd(); };
     $("mat-add").onclick = function () { openMat(null); };
     $("mt-save").onclick = saveMat;
     $("mt-arch").onclick = function () { var id = matEdit; $("dlg-mat").close(); archiveMat(id, true); };
@@ -2243,9 +2436,10 @@
     });
     $("nt-new").onclick = function () { go("compose"); };
     $("nt-compose").addEventListener("input", saveDraftSoon);
-    $("nt-compose").addEventListener("change", saveDraftSoon);
+    $("nt-compose").addEventListener("change", function () { saveDraftSoon(); showEquipText(); });
     $("nt-compose").addEventListener("submit", function (e) {
       e.preventDefault();
+      if (inFlow()) return;
       var t = now(), n = N.build(readDraft(), noteSnap(), t);
       clearTimeout(draftTimer);
       enqueue(function () { return db.addNote(n).then(function () { return db.setMeta("noteDraft", null); }); }).then(function () {
@@ -2391,8 +2585,10 @@
       setInterval(tick, 1000);
       histAt = (history.state && history.state.depth) || 0;
       window.addEventListener("popstate", onPop);
+      readFlow();
       go(shiftRunning() ? "count" : "home");
-      if (N.latestUnread(notes)) go("notes");
+      if (flow) resumeFlow();
+      else if (N.latestUnread(notes)) go("notes");
       else if (shiftRunning() && L.needLot) setTimeout(askLot, 500);
       var qs = new URLSearchParams(location.search);
       if (qs.get("start") === "1") {

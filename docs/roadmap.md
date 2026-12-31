@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.38 (2026-12-30): guided start shift (4 steps) and end shift (3 steps) that resume after a reload, one Trailer done screen, lot numbers carried over from the last shift.
 - v0.37 (2026-12-30): simpler Schedule: rotation on real dates, 4-week calendar, one-tap day editor, Hours and Auto start on their own pages.
 - v0.36 (2026-12-30): new app icon, Shift S.
 - v0.35 (2026-12-30): navigation: fixed tab bar (Home, Count, Lots, Log, Tools), Back inside tools, 18 tools merged to 15, tappable status, icons that match each tool, Downtime button and pace status on Count.
@@ -44,7 +45,7 @@
 
 ## Brad's ideas (2026-12-20), not picked yet
 - **Simplify inventory:** ideas to be proposed as a pick list.
-- **Easier setup with pallets already on a trailer:** done in v0.25 (pallet map). Follow-up, not built: **J. Carry-over prefill:** when the last shift on this phone ended with an open trailer, start the map with its pallets and lots already marked.
+- **Easier setup with pallets already on a trailer:** done in v0.25 (pallet map). **J. Carry-over prefill:** changed by Brad on 2026-12-30 and done in v0.38. Lot numbers carry over, pallets do not, because other shifts load in between.
 
 ## Laptop dashboard, not picked yet
 - **P. Light theme** on the laptop for a bright office.

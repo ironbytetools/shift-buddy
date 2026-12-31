@@ -12,8 +12,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const p = await pc.newPage(), d = await lc.newPage();
   const errs = [];
   for (const [pg, n] of [[p, 'phone'], [d, 'laptop']]) pg.on('pageerror', e => errs.push(n + ': ' + e.message));
-  await p.addLocatorHandler(p.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await p.click('#ov-c'); });
-  await p.addLocatorHandler(p.locator('#dlg-depart[open]'), async () => { await p.click('#dp-skip'); });
+  await p.addLocatorHandler(p.locator('#home-tdone'), async () => { await p.click('#dock-back'); });
   const go = async a => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await p.evaluate(t => document.getElementById('tab-' + t).click(), tab); await p.waitForTimeout(120); if (tab === 'tools') await p.click('[data-app=' + (sub || a) + ']'); if (sub) await p.click('[data-swap=' + a + ']:visible'); await p.waitForTimeout(150); };
 
   await p.goto(BASE);
@@ -182,7 +181,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go('home');
   await p.click('#home-end');
   await p.waitForTimeout(400);
-  await p.click('#cf-ok');
+  await p.click('#flow-next'); await p.click('#flow-next'); await p.click('#nt-none');
   await p.waitForTimeout(1200);
   ok('ending the shift on the phone marks it ended on the laptop', (await d.textContent('#d-main')).includes('Ended'), (await d.textContent('#d-main')).slice(0, 120));
   await d.screenshot({ path: SHOTS + '/link-05-laptop-ended.png' });
