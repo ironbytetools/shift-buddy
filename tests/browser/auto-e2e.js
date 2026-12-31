@@ -4,6 +4,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
+const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i of [0, 1, 2, 10, 11, 12]) for (let n = 0; n < (i < 7 ? 1 : 2); n++) await pg.click('[data-pat="' + i + '"]'); };
 const T = s => new Date(s + '-06:00');
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
@@ -23,7 +24,7 @@ const T = s => new Date(s + '-06:00');
 
   ok('no schedule: app opens on Home as before', await vis('#home-main') && !(await vis('#auto-go')));
   await go(p, 'sched');
-  await p.fill('#sc-anchor', '2026-12-07'); await p.selectOption('#sc-aday', '0'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
+  await rot(p); await p.fill('#sc-ds', '07:00'); await p.fill('#sc-ns', '19:00'); await p.fill('#sc-anchor', '2026-12-07'); await p.selectOption('#sc-aday', '0'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
   ok('Schedule shows the auto start and end switch, on by default', await vis('#sc-auto') && (await p.getAttribute('#sc-auto-sw', 'aria-checked')) === 'true');
   await p.click('#sc-guide-t'); await p.waitForTimeout(150);
   const g = await p.textContent('#sc-guide');

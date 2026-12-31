@@ -24,7 +24,7 @@ Paste this just above the line `initCloud();` at the very end of the script:
 $("exjson").onclick=function(){
 if(!DL){toast("Saving files is not available here");return}
 var d=new Date();
-DL.save({filename:"flaker-export-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json",data:JSON.stringify({format:"flaker-tracker-export",exportedAt:d.toISOString(),live:localStorage.getItem(KEY),shifts:localStorage.getItem(KEY2)})}).then(function(){toast("File saved")}).catch(function(e){if(!e||e.code!=="declined")toast("Could not save the file")});
+DL.save({filename:"prototype-export-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json",data:JSON.stringify({format:"flaker-tracker-export",exportedAt:d.toISOString(),live:localStorage.getItem(KEY),shifts:localStorage.getItem(KEY2)})}).then(function(){toast("File saved")}).catch(function(e){if(!e||e.code!=="declined")toast("Could not save the file")});
 };
 ```
 

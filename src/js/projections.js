@@ -72,7 +72,7 @@
       b.left = b.pallets - b.loaded;
       return b;
     });
-    return { trailer: f.trailer, segs: f.segs, bills: bills, size: size, loaded: skip ? 0 : f.loaded, left: size - f.loaded, lbs: weight(size, chart), next: skip > 0, unknown: bills.some(function (b) { return b.unknown; }) };
+    return { trailer: f.trailer, segs: f.segs, bills: bills, size: size, loaded: skip ? 0 : f.loaded, left: size - f.loaded, lbs: chart ? weight(size, chart) : null, next: skip > 0, unknown: bills.some(function (b) { return b.unknown; }) };
   }
 
   function lotName(b) { return b.unknown ? (b.unknownIndex > 1 ? "Next lot +" + (b.unknownIndex - 1) : "Next lot") : b.lot; }
@@ -89,7 +89,7 @@
     return rows;
   }
 
-  var P = { AHEAD: 6, DEFAULT_CHART: { bags: 30, lbs: 1653.75 }, normChart: normChart, weight: weight, byLot: byLot, project: project, forecast: forecast, plan: plan, isUnknown: isUnknown, lotName: lotName, bols: bols, bolText: bolText, fmtLbs: fmtLbs, table: table };
+  var P = { AHEAD: 6, normChart: normChart, weight: weight, byLot: byLot, project: project, forecast: forecast, plan: plan, isUnknown: isUnknown, lotName: lotName, bols: bols, bolText: bolText, fmtLbs: fmtLbs, table: table };
   root.WSHProjections = P;
   if (typeof module !== "undefined" && module.exports) module.exports = P;
 })(typeof self !== "undefined" ? self : this);

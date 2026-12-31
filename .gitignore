@@ -2,3 +2,14 @@ node_modules/
 .DS_Store
 *.crt
 *.key
+*.pem
+*.p12
+*.mobileconfig
+.env
+token
+tls/
+/docs/reference/
+/docs/mockups/
+/transfer/
+*backup*.json
+!/tests/fixtures/*.json

@@ -112,11 +112,12 @@
   function sec(id, title, body, wide, side) { return '<section class="panel' + (wide ? " d-wide" : "") + '" id="p-' + id + '"><h2>' + title + (side || "") + "</h2>" + body + "</section>"; }
   function none(t) { return '<p class="d-muted">' + icon("i-info", "sm") + " " + esc(t) + "</p>"; }
   function mins(ms) { var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + " h " + (m % 60) + " min" : m + " min"; }
-  function lbs(n, ch) { return Math.round(n * ch.lbs).toLocaleString("en-US"); }
+  function lbs(n, ch) { return ch ? Math.round(n * ch.lbs).toLocaleString("en-US") : "–"; }
+  function bags(n, ch) { return ch ? n * ch.bags : "–"; }
 
   function pTrailers(s, x, colorsFor) {
     if (!s.trailers.length) return none("No trailers finished yet.");
-    var ch = x.chart || { bags: 30, lbs: 1653.75 }, timed = s.trailers.filter(function (q) { return q.dur > 0; });
+    var ch = x.chart || null, timed = s.trailers.filter(function (q) { return q.dur > 0; });
     var avg = timed.length ? timed.reduce(function (a, q) { return a + q.dur; }, 0) / timed.length : null, max = Math.max.apply(null, timed.map(function (q) { return q.dur; }).concat([1]));
     var list = s.trailers.slice(), tp = 0;
     var rows = list.map(function (q, i) {
@@ -128,10 +129,10 @@
       var d = avg && q.dur ? q.dur - avg : null;
       var dt = d == null ? "" : Math.abs(d) < 60000 ? badge("", "i-check", "avg") : d < 0 ? badge("success", "i-arrow-down", fmt(-d) + " faster") : badge("warning", "i-arrow-up", fmt(d) + " slower");
       var tb = q.dur ? '<div class="d-tbar"><i class="' + (d != null && d < 60000 ? "met" : "") + '" style="width:' + Math.round(q.dur / max * 100) + '%"></i>' + (avg ? '<b style="left:' + Math.round(avg / max * 100) + '%"></b>' : "") + "</div>" : "";
-      return '<tr><td class="d-tn">' + esc(q.n) + "</td><td>" + bar + '<div class="d-lotline">' + lots + tags + '</div></td><td class="r d-num">' + q.total + '</td><td class="r">' + q.total * ch.bags + '</td><td class="r">' + lbs(q.total, ch) + '</td><td class="r">' + (q.start ? clock(q.start) : "–") + "<br><span class=\"d-muted\">" + (q.end ? clock(q.end) : "–") + '</span></td><td class="d-tt"><div class="d-tt-top"><span class="d-mono">' + fmt(q.dur) + "</span>" + dt + "</div>" + tb + '</td><td class="r d-muted">' + (gap != null && gap >= 0 ? fmt(gap) : "–") + "</td></tr>";
+      return '<tr><td class="d-tn">' + esc(q.n) + "</td><td>" + bar + '<div class="d-lotline">' + lots + tags + '</div></td><td class="r d-num">' + q.total + '</td><td class="r">' + bags(q.total, ch) + '</td><td class="r">' + lbs(q.total, ch) + '</td><td class="r">' + (q.start ? clock(q.start) : "–") + "<br><span class=\"d-muted\">" + (q.end ? clock(q.end) : "–") + '</span></td><td class="d-tt"><div class="d-tt-top"><span class="d-mono">' + fmt(q.dur) + "</span>" + dt + "</div>" + tb + '</td><td class="r d-muted">' + (gap != null && gap >= 0 ? fmt(gap) : "–") + "</td></tr>";
     }).reverse().join("");
     var gaps = list.slice(1).map(function (q, i) { return list[i].end && q.start ? q.start - list[i].end : null; }).filter(function (g) { return g != null && g >= 0; });
-    var foot = '<tr class="d-tot"><td>Total</td><td>' + list.length + ' trailers</td><td class="r">' + tp + '</td><td class="r">' + tp * ch.bags + '</td><td class="r">' + lbs(tp, ch) + '</td><td></td><td><span class="d-mono">' + fmt(avg) + '</span> <span class="d-muted">avg</span></td><td class="r d-muted">' + (gaps.length ? fmt(gaps.reduce(function (a, g) { return a + g; }, 0) / gaps.length) + " avg" : "–") + "</td></tr>";
+    var foot = '<tr class="d-tot"><td>Total</td><td>' + list.length + ' trailers</td><td class="r">' + tp + '</td><td class="r">' + bags(tp, ch) + '</td><td class="r">' + lbs(tp, ch) + '</td><td></td><td><span class="d-mono">' + fmt(avg) + '</span> <span class="d-muted">avg</span></td><td class="r d-muted">' + (gaps.length ? fmt(gaps.reduce(function (a, g) { return a + g; }, 0) / gaps.length) + " avg" : "–") + "</td></tr>";
     return '<table class="d-table d-trs"><thead><tr><th>Trailer</th><th>Lots loaded</th><th class="r">Pallets</th><th class="r">Bags</th><th class="r">Lbs</th><th class="r">Start / done</th><th>Load time vs average</th><th class="r">Gap before</th></tr></thead><tbody>' + rows + foot + '</tbody></table><p class="d-muted d-small">Green bar: faster than your average this shift. The tick marks the average. Gap before is the time between trailers.</p>';
   }
 
@@ -185,7 +186,7 @@
   }
 
   function pNext(s, x, colorsFor, live, r) {
-    var nx = x.next || [], ch = x.chart || { bags: 30, lbs: 1653.75 }, avg = x.trailer ? x.trailer.avg : s.avgMs;
+    var nx = x.next || [], ch = x.chart || null, avg = x.trailer ? x.trailer.avg : s.avgMs;
     if (!nx.length) return none("Add lots on the phone to project trailers.");
     var t0 = s.open && s.open.start ? s.open.start : (live ? Date.now() : r.snap.at), cursor = t0;
     return '<div class="d-next">' + nx.map(function (f, k) {
@@ -196,8 +197,8 @@
       var cm = colorsFor(f.segs);
       var by = {};
       f.segs.forEach(function (g) { var k2 = g.lot || "?"; if (!by[k2]) by[k2] = { lot: g.lot, n: 0, from: g.from, to: null }; by[k2].n += g.n; if (g.from != null) by[k2].to = g.from + g.n - 1; });
-      var tot = 0, rows = Object.keys(by).map(function (k2) { var b = by[k2]; tot += b.n; return '<tr><td><span class="d-legend"><span class="m-lc-' + cm[b.lot] + '"><b>' + (b.lot ? esc(b.lot) : "Next lot") + "</b></span></span></td><td class=\"d-muted\">" + (b.from != null ? "#" + b.from + "–" + b.to : "") + '</td><td class="r">' + b.n + '</td><td class="r">' + b.n * ch.bags + '</td><td class="r">' + lbs(b.n, ch) + "</td></tr>"; }).join("");
-      return '<div class="d-tcard"><div class="d-tcard-h"><b>Trailer ' + esc(f.n) + "</b>" + state + '</div><div class="d-muted">' + icon("i-clock", "sm") + " " + eta + '</div>' + nextMap(f, s.tsz, cm, "d-map-sm") + ends() + '<table class="d-table"><thead><tr><th>Lot</th><th>Pallets</th><th class="r">Qty</th><th class="r">Bags</th><th class="r">Lbs</th></tr></thead><tbody>' + rows + '<tr class="d-tot"><td>Total</td><td></td><td class="r">' + tot + '</td><td class="r">' + tot * ch.bags + '</td><td class="r">' + lbs(tot, ch) + '</td></tr></tbody></table><div class="d-muted d-small">' + Object.keys(by).length + " bill" + (Object.keys(by).length === 1 ? "" : "s") + " of lading · solid = loaded, outlined = still to load</div></div>";
+      var tot = 0, rows = Object.keys(by).map(function (k2) { var b = by[k2]; tot += b.n; return '<tr><td><span class="d-legend"><span class="m-lc-' + cm[b.lot] + '"><b>' + (b.lot ? esc(b.lot) : "Next lot") + "</b></span></span></td><td class=\"d-muted\">" + (b.from != null ? "#" + b.from + "–" + b.to : "") + '</td><td class="r">' + b.n + '</td><td class="r">' + bags(b.n, ch) + '</td><td class="r">' + lbs(b.n, ch) + "</td></tr>"; }).join("");
+      return '<div class="d-tcard"><div class="d-tcard-h"><b>Trailer ' + esc(f.n) + "</b>" + state + '</div><div class="d-muted">' + icon("i-clock", "sm") + " " + eta + '</div>' + nextMap(f, s.tsz, cm, "d-map-sm") + ends() + '<table class="d-table"><thead><tr><th>Lot</th><th>Pallets</th><th class="r">Qty</th><th class="r">Bags</th><th class="r">Lbs</th></tr></thead><tbody>' + rows + '<tr class="d-tot"><td>Total</td><td></td><td class="r">' + tot + '</td><td class="r">' + bags(tot, ch) + '</td><td class="r">' + lbs(tot, ch) + '</td></tr></tbody></table><div class="d-muted d-small">' + Object.keys(by).length + " bill" + (Object.keys(by).length === 1 ? "" : "s") + " of lading · solid = loaded, outlined = still to load</div></div>";
     }).join("") + "</div>";
   }
 

@@ -256,3 +256,11 @@ button.m-trow:active{background:var(--color-bg-selected)}
 .m-mini-ends.m-mini-end{justify-content:center}
 .m-qmap .m-legend{justify-content:center}
 .m-ov-doors{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-3)}
+#sc-pat{display:flex;flex-direction:column;gap:var(--space-3)}
+.m-pat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+.m-pat b{grid-column:1/-1;font-size:var(--fs-sm)}
+.m-pat .m-pat-d{flex-direction:column;justify-content:center;gap:var(--space-0);height:auto;min-width:0;min-height:calc(var(--hit-min) * 1.2);padding:0;font-size:var(--fs-xs)}
+.m-pat-d small{font-size:var(--fs-2xs);font-weight:var(--fw-regular)}
+.m-pat .m-pat-d.off{color:var(--color-text-muted)}
+.m-pat .m-pat-d.day{border-color:var(--color-info);color:var(--color-info)}
+.m-pat .m-pat-d.night{border-color:var(--color-accent);color:var(--color-accent)}

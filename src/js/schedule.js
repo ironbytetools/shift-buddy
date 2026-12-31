@@ -1,8 +1,8 @@
 (function (root) {
-  var PATTERN = "DDDDOOOOOONNNNOOOODDDNNNOOOO";
+  var MAX_WEEKS = 8;
   var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var TYPES = { day: "Day", night: "Night", otday: "OT Day", otnight: "OT Night", off: "Off" };
-  var DEF = { dayStart: "07:00", nightStart: "19:00", hours: 12 };
+  var DEF = { dayStart: "06:00", nightStart: "18:00", hours: 12 };
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -15,19 +15,37 @@
   function mins(t) { var m = String(t || "").match(/^(\d{1,2}):(\d{2})$/); return m ? Math.min(23, +m[1]) * 60 + Math.min(59, +m[2]) : null; }
   function hhmm(m) { m = mod(m, 1440); return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
 
-  function norm(cfg) {
+  function validPattern(p) { return typeof p === "string" && /^[DNO]+$/.test(p) && /[DN]/.test(p) && p.length % 7 === 0 && p.length <= MAX_WEEKS * 7; }
+
+  function partial(cfg) {
     if (!cfg || !valid(cfg.anchor)) return null;
     var a = Math.floor(Number(cfg.anchorDay));
-    return { anchor: cfg.anchor, anchorDay: a >= 0 && a < 28 ? a : 0, dayStart: mins(cfg.dayStart) != null ? cfg.dayStart : DEF.dayStart, nightStart: mins(cfg.nightStart) != null ? cfg.nightStart : DEF.nightStart, hours: Number(cfg.hours) > 0 && Number(cfg.hours) <= 24 ? Number(cfg.hours) : DEF.hours };
+    return { anchor: cfg.anchor, anchorDay: a >= 0 && a < MAX_WEEKS * 7 ? a : 0, dayStart: mins(cfg.dayStart) != null ? cfg.dayStart : DEF.dayStart, nightStart: mins(cfg.nightStart) != null ? cfg.nightStart : DEF.nightStart, hours: Number(cfg.hours) > 0 && Number(cfg.hours) <= 24 ? Number(cfg.hours) : DEF.hours };
   }
 
-  function rotIndex(cfg, k) { return mod(cfg.anchorDay + diff(cfg.anchor, k), 28); }
+  function norm(cfg) {
+    var c = partial(cfg);
+    if (!c || !validPattern(cfg.pattern)) return null;
+    c.pattern = cfg.pattern;
+    if (c.anchorDay >= c.pattern.length) c.anchorDay = 0;
+    return c;
+  }
+
+  function adopt(mine, theirs) {
+    if (!theirs || norm(mine)) return null;
+    var full = norm(theirs), p = partial(mine);
+    if (full) return full;
+    if (p) return validPattern(theirs.pattern) ? norm(Object.assign(p, { pattern: theirs.pattern })) : null;
+    return partial(theirs);
+  }
+
+  function rotIndex(cfg, k) { return mod(cfg.anchorDay + diff(cfg.anchor, k), cfg.pattern.length); }
   function dayName(i) { return "Week " + (Math.floor(i / 7) + 1) + " " + DOW[i % 7]; }
   function letterType(c) { return c === "D" ? "day" : c === "N" ? "night" : "off"; }
-  function rotLabel(i) { var t = letterType(PATTERN[i]); return dayName(i) + " · " + TYPES[t]; }
+  function rotLabel(i, pattern) { var t = letterType(pattern[i]); return dayName(i) + " · " + TYPES[t]; }
 
   function base(cfg, k) {
-    var t = letterType(PATTERN[rotIndex(cfg, k)]), st = t === "night" ? cfg.nightStart : cfg.dayStart;
+    var t = letterType(cfg.pattern[rotIndex(cfg, k)]), st = t === "night" ? cfg.nightStart : cfg.dayStart;
     return { date: k, type: t, start: t === "off" ? "" : st, end: t === "off" ? "" : hhmm(mins(st) + cfg.hours * 60), note: "", src: "rot", rot: rotIndex(cfg, k) };
   }
 
@@ -121,7 +139,7 @@
 
   function alertTime(hm, before) { var m = mins(hm); return m == null ? null : hhmm(m - (before || 0)); }
 
-  var S = { AUTO: AUTO, windowAt: windowAt, auto: auto, alertTime: alertTime, PATTERN: PATTERN, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
+  var S = { AUTO: AUTO, windowAt: windowAt, auto: auto, alertTime: alertTime, MAX_WEEKS: MAX_WEEKS, validPattern: validPattern, partial: partial, adopt: adopt, letterType: letterType, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
   root.WSHSchedule = S;
   if (typeof module !== "undefined" && module.exports) module.exports = S;
 })(typeof self !== "undefined" ? self : this);
