@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.36 (2026-12-30): new app icon, Shift S.
 - v0.35 (2026-12-30): navigation: fixed tab bar (Home, Count, Lots, Log, Tools), Back inside tools, 18 tools merged to 15, tappable status, icons that match each tool, Downtime button and pace status on Count.
 - v0.34 (2026-12-30): weight chart and rotation are phone settings, no longer in the code.
 - v0.33 (2026-12-30): laptop server on the Mac with automatic phone sync over HTTPS, one-time certificate and code, QR link kept as fallback.
