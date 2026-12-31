@@ -39,7 +39,7 @@ test('reject log: open, resolve, reopen, and never touches counts', () => {
 
 test('schema 4 backups migrate to 5 with an empty log list; logs ride in backups and merge', () => {
   const inc4 = X.readIncoming({ format: X.FORMAT, schemaVersion: 4, shifts: [], notes: [], materials: [], inventories: [] });
-  assert.equal(X.SCHEMA, 6); assert.deepEqual(inc4.logs, []);
+  assert.equal(X.SCHEMA, 7); assert.deepEqual(inc4.logs, []);
   const r = LG.reject({ lot: '1', sticker: '2', reason: 'Damaged', held: 'W' }, 5);
   const d = LG.endDown(LG.startDown('Break', 1), 3);
   const bk = X.buildBackup({}, null, [], [], 10, '0.21', [], [], [r, d]);

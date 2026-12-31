@@ -11,12 +11,12 @@
     if (!src) { src = "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); try { localStorage.setItem(k, src); } catch (e) {} }
   }
 
-  function snap(end) {
+  function snap(end, at) {
     var L = app.live();
     var t = end || Date.now(), x = null;
     seq = Math.max(seq + 1, Date.now());
-    try { x = app.extra(t); } catch (e) { console.error(e); }
-    return S.build(L, { now: t, app: window.APP_VERSION, seq: seq, src: src, goal: app.goal(), hours: app.hours(), extra: x, panels: app.panels(), status: end ? "ended" : "", endedAt: end || null });
+    try { x = app.extra(at || t); } catch (e) { console.error(e); }
+    return S.build(L, { now: t, app: window.APP_VERSION, seq: seq, src: src, goal: app.goal(), hours: app.hours(), extra: x, panels: app.panels(), status: end ? "ended" : "", endedAt: at || end || null });
   }
 
   function sendNow() {
@@ -28,7 +28,7 @@
     if (link.send({ t: "snap", snap: s })) { lastSent = s.at; paintStatus(); }
   }
 
-  function closed(t) { if (lan && lan.cfg) lan.ended(snap(t)); }
+  function closed(t, at) { if (lan && lan.cfg) lan.ended(snap(t, at)); }
 
   function lanText() {
     if (lan.state === "ok") return "Synced " + new Date(lan.lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + ". Every count goes to the laptop while this app is open, and it catches up when you unlock the phone.";

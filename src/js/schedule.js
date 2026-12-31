@@ -148,10 +148,13 @@
     return best;
   }
 
-  var AUTO = { lead: 3600000, stop: 3600000, snooze: 1800000 };
+  var AUTO = { lead: 3600000, stop: 3600000, snooze: 1800000, warn: 1800000, stale: 86400000 };
+
+  function stale(end, last, now) { return now - Math.max(end, last || 0) > AUTO.stale; }
 
   function auto(o) {
     var cfg = o.cfg;
+    if (o.running && o.shiftEnd) return o.now >= o.shiftEnd && o.now >= (o.snooze || 0) ? { act: "end", win: { start: o.shiftStart, end: o.shiftEnd, type: null } } : null;
     if (!cfg || o.off) return null;
     var lead = o.lead != null ? o.lead : AUTO.lead, stop = o.stop != null ? o.stop : AUTO.stop, w;
     if (o.running) {
@@ -166,7 +169,7 @@
 
   function alertTime(hm, before) { var m = mins(hm); return m == null ? null : hhmm(m - (before || 0)); }
 
-  var S = { draft: draft, draftPattern: draftPattern, commit: commit, after: after, AUTO: AUTO, windowAt: windowAt, auto: auto, alertTime: alertTime, MAX_WEEKS: MAX_WEEKS, validPattern: validPattern, partial: partial, adopt: adopt, letterType: letterType, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
+  var S = { draft: draft, draftPattern: draftPattern, commit: commit, after: after, AUTO: AUTO, windowAt: windowAt, stale: stale, auto: auto, alertTime: alertTime, MAX_WEEKS: MAX_WEEKS, validPattern: validPattern, partial: partial, adopt: adopt, letterType: letterType, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
   root.WSHSchedule = S;
   if (typeof module !== "undefined" && module.exports) module.exports = S;
 })(typeof self !== "undefined" ? self : this);

@@ -1,7 +1,7 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
   var MAT = root.WSHMaterials || (typeof require !== "undefined" ? require("./materials.js") : null);
-  var SCHEMA = 6;
+  var SCHEMA = 7;
   var FORMAT = "warehouse-shift-hub-backup";
   var PROTO_FORMAT = "flaker-tracker-export";
   var PROTO_LIVE = "flaker-tracker-v1";
@@ -16,6 +16,8 @@
     return { lot: String(s.lot == null ? "" : s.lot), from: s.from == null ? null : num(s.from, null), n: Math.max(0, num(s.n, 0)) };
   }
 
+  function normTimes(a) { return Array.isArray(a) ? a.map(numOrNull).filter(Boolean) : []; }
+
   function normTrailer(t) {
     t = isObj(t) ? t : {};
     var segs = Array.isArray(t.segs) ? t.segs.map(normSeg) : [];
@@ -25,6 +27,9 @@
     if (t.removedAt != null) o.removedAt = num(t.removedAt, null);
     if (num(t.carried, 0) > 0) o.carried = num(t.carried, 0);
     if (M.normDoor(t.door)) o.door = M.normDoor(t.door);
+    if (normTimes(t.times).length) o.times = normTimes(t.times);
+    if (num(t.ot, 0) > 0) o.ot = num(t.ot, 0);
+    if (t.idle === true) o.idle = true;
     return o;
   }
 
@@ -114,6 +119,10 @@
     o.nextTrailer = o.nextTrailer ? (Math.max(1, Math.floor(Number(o.nextTrailer))) || null) : null;
     o.door = M.normDoor(o.door);
     o.nextDoor = M.normDoor(o.nextDoor);
+    if (normTimes(L.times).length) o.times = normTimes(L.times);
+    if (L.noAuto === true) o.noAuto = true;
+    if (numOrNull(L.shiftEnd)) o.shiftEnd = numOrNull(L.shiftEnd);
+    if (Array.isArray(L.timeEdits) && L.timeEdits.length) o.timeEdits = L.timeEdits.filter(isObj).map(function (e) { return { at: num(e.at, 0), start: numOrNull(e.start), end: numOrNull(e.end) }; });
     return o;
   }
 
@@ -168,6 +177,10 @@
     5: function (b) {
       if (isObj(b.live)) { b.live.door = M.normDoor(b.live.door); b.live.nextDoor = M.normDoor(b.live.nextDoor); }
       b.schemaVersion = 6;
+      return b;
+    },
+    6: function (b) {
+      b.schemaVersion = 7;
       return b;
     }
   };

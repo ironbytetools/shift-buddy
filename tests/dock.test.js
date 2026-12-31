@@ -89,7 +89,7 @@ test('door follows the trailer when it finishes and the next door moves up', () 
   assert.equal(L.log[1].door, '8'); assert.equal(L.door, '');
   const s = S.build(L, { now: 3000 });
   assert.deepEqual(s.shift.trailers.map(t => t.door), ['7', '8']);
-  assert.match(M.csv([M.toRecord(L, 3000, 'saved')]).split('\n')[1], /,7$/);
+  assert.match(M.csv([M.toRecord(L, 3000, 'saved')]).split('\n')[1], /,7,,$/);
 });
 
 test('editing a door keeps the old value in the edit history', () => {
