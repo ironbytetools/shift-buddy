@@ -5,7 +5,7 @@ const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
-  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#home-tdone'), async () => { await pg.click('#dock-back'); }); };
   const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -92,8 +92,8 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('offline reload keeps rejects (resolved)', (await p.textContent('#tool-reject-s')) === 'None open');
 
   await p.click('#home-end'); await p.waitForTimeout(200);
-  ok('End shift on Home asks to confirm', await p.isVisible('#dlg-confirm[open]') && (await p.textContent('#cf-t')) === 'End shift?');
-  await p.click('#cf-ok'); await p.waitForTimeout(600);
+  ok('End shift on Home opens the review', await p.isVisible('#home-review') && (await p.textContent('#rev-body')).includes('Downtime'));
+  await p.click('#flow-next'); await p.click('#flow-next'); await p.click('#nt-none'); await p.waitForTimeout(600);
   if (await p.isVisible('#nt-compose')) await p.click('#dock-back');
   await go(p, 'home');
   ok('after ending, Home offers Start shift and hides End shift', (await p.textContent('#home-start-t')) === 'Start shift' && !(await p.isVisible('#home-end')));

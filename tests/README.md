@@ -10,3 +10,4 @@
 - `fixtures/prototype-old-live.json`: hand-built oldest prototype format (numeric lot, no lotLabel, segments without from).
 - `fixtures/prototype-export-snippet.json`: file saved by the prototype export snippet.
 - `fixtures/sample-backup-24-shifts.json`: 24 synthetic shifts for Trends, made by `fixtures/make-sample-backup.js`.
+- `browser/flow-upgrade-e2e.js`: serves v0.37 and then `src/` itself. Updates with a shift running, then ends it and starts the next one offline.

@@ -7,7 +7,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
 const MARK_D = ['December 21,', 'December 22,', 'December 23,'], MARK_N = ['December 17,', 'December 18,', 'December 19,'];
 const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-less'); const mark = async ks => { for (const k of ks) await pg.click('[data-pat][aria-label*="' + k + '"]'); }; await mark(MARK_D); await pg.click('[data-brush=N]'); await mark(MARK_N); };
 (async () => {
-  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#home-tdone'), async () => { await pg.click('#dock-back'); }); };
   const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: 'America/Chicago' });
@@ -81,7 +81,7 @@ const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-
   for (let i = 0; i < 4; i++) await p.tap('#add5');
   await p.waitForTimeout(200);
   await go(p, 'home');
-  await p.click('#home-end'); await p.waitForTimeout(200); await p.click('#cf-ok'); await p.waitForTimeout(600);
+  await p.click('#home-end'); await p.click('#flow-next'); await p.click('#flow-next'); await p.click('#nt-none'); await p.waitForTimeout(600);
   if (await p.isVisible('#nt-compose')) await p.click('#dock-back');
   await go(p, 'rec');
   ok('Records: most pallets 21 and fastest trailer after one saved shift', (await p.textContent('#rec-best')).includes('21') && (await p.textContent('#rec-best')).includes('Fastest trailer') && (await p.textContent('#rec-tot')).includes('21'));

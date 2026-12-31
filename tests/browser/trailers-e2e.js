@@ -6,7 +6,7 @@ const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
-  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#home-tdone'), async () => { await pg.click('#dock-back'); }); };
   const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -115,7 +115,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.screenshot({ path: SHOTS + '/h3-home-running.png' });
   await go(p, 'log');
   ok('Log tile opens this shift\'s log', await p.isVisible('#cp-log') && await p.isVisible('#lm-this'));
-    await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(400);
+    await go(p, 'home'); await p.click('#home-end'); await p.click('#flow-next'); await p.click('#flow-next'); await p.click('#nt-none'); await p.waitForTimeout(400);
   if (await p.isVisible('#dlg-note[open]').catch(() => false)) await p.keyboard.press('Escape');
   await go(p, 'home');
   ok('after End shift, home shows the last shift', (await p.textContent('#home-status')).includes('Last shift') && await p.isVisible('#home-status [data-go=last]'));

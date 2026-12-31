@@ -8,7 +8,7 @@ const MARK_D = ['December 7,', 'December 8,', 'December 9,'], MARK_N = ['Decembe
 const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-less'); const mark = async ks => { for (const k of ks) await pg.click('[data-pat][aria-label*="' + k + '"]'); }; await mark(MARK_D); await pg.click('[data-brush=N]'); await mark(MARK_N); };
 const T = s => new Date(s + '-06:00');
 (async () => {
-  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#home-tdone'), async () => { await pg.click('#dock-back'); }); };
   const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: 'America/Chicago' });
@@ -37,12 +37,12 @@ const T = s => new Date(s + '-06:00');
   ok('guide fits the 375 px screen width', gb && gb.x >= 0 && gb.x + gb.width <= 375);
 
   await reopen('2026-12-12T10:00:00');
-  ok('off day (offline): opens Home, no setup, no banner', await vis('#home-main') && !(await vis('#auto-go')) && !(await vis('#home-inv')));
+  ok('off day (offline): opens Home, no setup, no banner', await vis('#home-main') && !(await vis('#auto-go')) && !(await vis('#home-pre')));
 
   await reopen('2026-12-14T05:30:00');
   ok('more than an hour before a day shift: Home', await vis('#home-main'));
   await reopen('2026-12-07T06:40:00');
-  ok('20 min before a scheduled day shift (offline): goes straight to shift setup', await vis('#home-inv') && (await p.textContent('#inv-step')).includes('Inventory'));
+  ok('20 min before a scheduled day shift (offline): goes straight to shift setup', await vis('#home-pre') && (await p.textContent('#pre-step')).includes('Step 1 of 4'));
   ok('toast names the shift', (await p.textContent('#toasts')).includes('Day shift 7:00 AM – 7:00 PM'), await p.textContent('#toasts'));
   await p.screenshot({ path: SHOTS + '/auto2-setup.png' });
   await p.click('#dock-back'); await p.waitForTimeout(200);
@@ -51,8 +51,8 @@ const T = s => new Date(s + '-06:00');
   await reopen('2026-12-07T06:45:00');
   ok('reopening the same window does not force setup again', await vis('#home-main') && await vis('#auto-go'));
   await p.click('#auto-go'); await p.waitForTimeout(200);
-  ok('banner button opens shift setup', await vis('#home-inv'));
-  await p.click('#inv-skip'); await p.click('#ld-none'); await p.waitForTimeout(300);
+  ok('banner button opens shift setup', await vis('#home-pre'));
+  await p.click('#pre-skip'); await p.fill('#sl-add', '1'); await p.click('#flow-next'); await p.waitForTimeout(300);
   ok('setup leads to counting', await vis('#add1'));
   for (let i = 0; i < 5; i++) { await p.tap('#add1'); await p.waitForTimeout(60); }
   const started = await p.evaluate(() => window.WSHApp.state().shiftStart);
@@ -71,39 +71,39 @@ const T = s => new Date(s + '-06:00');
   ok('snoozed: no prompt within 30 minutes', !(await vis('#dlg-confirm[open]')));
   await p.clock.setSystemTime(T('2026-12-07T19:40:00')); await p.clock.runFor(31000); await p.waitForTimeout(300);
   ok('asks again after the snooze while the app stays open', await vis('#dlg-confirm[open]') && (await p.textContent('#cf-t')).includes('7:00 PM'));
-  await p.click('#cf-ok'); await p.waitForTimeout(700);
-  ok('End shift saves the shift and opens the handoff note', (await p.evaluate(() => window.WSHApp.shifts().length)) === 1 && await vis('#nt-compose') && (await p.evaluate(() => window.WSHApp.state().cnt)) === 0);
-  await p.fill('#nt-compose textarea >> nth=0', 'Auto test note'); await p.click('#nt-save'); await p.waitForTimeout(400);
+  await p.click('#cf-ok'); await p.waitForTimeout(300);
+  ok('End shift opens the review with nothing saved yet', await vis('#home-review') && (await p.evaluate(() => window.WSHApp.shifts().length)) === 0);
+  await p.click('#flow-next'); await p.click('#flow-next'); await p.fill('#nt-issues', 'Auto test note'); await p.click('#flow-next'); await p.waitForTimeout(700);
+  ok('the last step saves the shift with the note', (await p.evaluate(() => window.WSHApp.shifts().length)) === 1 && await vis('#home-main') && (await p.evaluate(() => window.WSHApp.state().cnt)) === 0);
 
   await reopen('2026-12-07T19:50:00');
-  ok('after the shift ends, no new setup', !(await vis('#home-inv')));
+  ok('after the shift ends, no new setup', !(await vis('#home-pre')));
   await reopen('2026-12-08T06:50:00');
-  ok('next day with an unread handoff note: note first, setup banner on top', await vis('#tool-notes') && await vis('#auto-go') && !(await vis('#home-inv')));
+  ok('next day with an unread handoff note: note first, setup banner on top', await vis('#tool-notes') && await vis('#auto-go') && !(await vis('#home-pre')));
   await p.screenshot({ path: SHOTS + '/auto5-note.png' });
   await p.click('#auto-go'); await p.waitForTimeout(200);
-  ok('Start shift setup from the note banner', await vis('#home-inv'));
+  ok('Start shift setup from the note banner', await vis('#home-pre'));
   await p.click('#dock-back'); await p.waitForTimeout(200);
 
   await reopen('2026-12-12T10:00:00', BASE + '?start=1');
-  ok('start link opens shift setup on an off day', await vis('#home-inv'));
+  ok('start link opens shift setup on an off day', await vis('#home-pre'));
   ok('start link is removed from the address after use', !(await p.evaluate(() => location.search)));
-  await p.click('#inv-skip'); await p.click('#ld-none'); await p.waitForTimeout(300);
+  await p.click('#pre-skip'); await p.fill('#sl-add', '1'); await p.click('#flow-next'); await p.waitForTimeout(300);
   await p.tap('#add1'); await p.waitForTimeout(200);
   await reopen('2026-12-13T09:00:00');
   ok('shift started off the schedule is never auto-ended', !(await vis('#dlg-confirm[open]')));
   await reopen('2026-12-13T09:05:00', BASE + '?start=1');
-  ok('start link with a shift running goes to Count', await vis('#add1') && !(await vis('#home-inv')));
-  await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(600);
-  await p.click('#dock-back').catch(() => {});
+  ok('start link with a shift running goes to Count', await vis('#add1') && !(await vis('#home-pre')));
+  await go(p, 'home'); await p.click('#home-end'); await p.click('#flow-next'); await p.click('#flow-next'); await p.click('#nt-none'); await p.waitForTimeout(600);
 
   await go(p, 'sched'); await p.click('#sc-auto-go'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
   ok('switch turns auto off', (await p.getAttribute('#sc-auto-sw', 'aria-checked')) === 'false');
   await reopen('2026-12-09T06:50:00');
-  ok('auto off: scheduled window opens Home with no banner', !(await vis('#home-inv')) && !(await vis('#auto-go')));
+  ok('auto off: scheduled window opens Home with no banner', !(await vis('#home-pre')) && !(await vis('#auto-go')));
   await go(p, 'sched'); await p.click('#sc-auto-go'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
 
   await reopen('2026-12-17T18:30:00');
-  ok('night shift window: setup opens 30 min before 7 PM', await vis('#home-inv') || await vis('#auto-go'));
+  ok('night shift window: setup opens 30 min before 7 PM', await vis('#home-pre') || await vis('#auto-go'));
   ok('no page errors', errs.length === 0, errs.join(' | '));
   const meta = await p.evaluate(() => new Promise(r => { const q = indexedDB.open('warehouse-shift-hub'); q.onsuccess = () => { const t = q.result.transaction('meta').objectStore('meta').getAll(); t.onsuccess = () => r(t.result.map(x => x.key)); }; }));
   ok('auto settings kept in meta (autoShift, autoSeen, autoSnooze)', ['autoShift', 'autoSeen', 'autoSnooze'].every(k => meta.includes(k)), meta.join(','));

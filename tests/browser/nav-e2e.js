@@ -9,8 +9,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.addLocatorHandler(p.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await p.click('#ov-c'); });
-  await p.addLocatorHandler(p.locator('#dlg-depart[open]'), async () => { await p.click('#dp-skip'); });
+  await p.addLocatorHandler(p.locator('#home-tdone'), async () => { await p.click('#dock-back'); });
   await p.goto(BASE);
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
   await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(600);
@@ -22,12 +21,12 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const shot = n => p.screenshot({ path: SHOTS + '/nav-' + n + '.png' });
 
   await p.click('#home-start'); await w();
-  ok('shift setup hides the tab bar and offers Back to Home', await T() === 'Take inventory' && await p.isHidden('#tabs') && (await p.textContent('#dock-back')).trim() === 'Back to Home');
-  await p.click('#inv-skip'); await w(); await swipe();
-  ok('edge swipe in setup goes back one step', await T() === 'Take inventory' && (await p.textContent('#inv-skip')) === 'Skip inventory');
+  ok('shift setup hides the tab bar and offers Back to Home', await T() === 'Start shift' && await p.isHidden('#tabs') && (await p.textContent('#dock-back')).trim() === 'Home');
+  await p.click('#flow-next'); await w(); await swipe();
+  ok('edge swipe in setup goes back one step', await p.isVisible('#home-pre'));
   await p.click('#dock-back'); await w();
-  ok('Back from step 1 leaves setup without starting a shift', await T() === 'Shift Buddy' && await p.isVisible('#tabs') && (await p.textContent('#home-start-t')) === 'Start shift' && await depth() === 0);
-  await p.click('#home-start'); await p.click('#inv-skip'); await p.click('#ld-none'); await w(300);
+  ok('Back from step 1 leaves setup without starting a shift', await T() === 'Shift Buddy' && await p.isVisible('#tabs') && (await p.textContent('#home-start-t')) === 'Continue setup' && await depth() === 0);
+  await p.click('#home-start'); await w(); await p.click('#pre-skip'); await p.fill('#sl-add', '1'); await p.click('#flow-next'); await w(300);
   ok('finishing setup lands on Count with no history left over', await T() === 'Count' && await tab() === 'count' && await p.isHidden('#dock') && await depth() === 0);
 
   await p.click('#tab-lots');
@@ -96,8 +95,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
 
   await p.click('#tab-tools'); await p.click('[data-app=stock]'); await p.click('#dock-back'); await p.click('[data-app=trends]'); await p.click('#tab-home'); await p.click('#home-gauge'); await w(500);
   ok('fast taps keep screen and history in step', await T() === 'Pace' && await depth() === 1, String(await depth()));
-  await p.click('#tab-home'); await p.click('#home-end'); await p.click('#cf-ok'); await w(500);
-  ok('End shift opens the note with Back to Handoff Notes', await p.isVisible('#nt-compose') && (await p.textContent('#dock-back')).trim() === 'Back to Handoff Notes');
+  await p.click('#tab-home'); await p.click('#home-end'); await p.click('#flow-next'); await p.click('#flow-next'); await w();
+  ok('End shift reaches the note with Back and no tab bar', await p.isVisible('#nt-compose') && (await p.textContent('#dock-back')).trim() === 'Back' && await p.isHidden('#tabs') && await depth() === 3);
+  await p.click('#nt-none'); await w(500);
   await p.click('#tab-home'); await p.click('#home-status [data-go=last]'); await w();
   ok('Last shift opens it in Log, Past shifts', await T() === 'Log' && await p.isVisible('#lm-past') && await p.isVisible('#pastlist'));
   const small = await p.$$eval('#tabs button', e => e.map(x => x.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length);

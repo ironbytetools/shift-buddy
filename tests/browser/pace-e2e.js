@@ -6,7 +6,7 @@ const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
-  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
+  const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#home-tdone'), async () => { await pg.click('#dock-back'); }); };
   const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

@@ -31,12 +31,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('door boxes stay out of the lot dialog', !(await p.isVisible('#ov-d')) && !(await p.isVisible('#ov-e')));
   await p.click('#ov-c');
   for (let i = 0; i < 20; i++) { await p.click('#add1'); await p.waitForTimeout(30); }
-  await p.waitForSelector('#dlg-edit[open][data-mode=nexttr]');
+  await p.waitForSelector('#home-tdone');
   await p.waitForTimeout(200);
-  ok('next trailer prompt asks for the door', await p.isVisible('#ov-d') && !(await p.isVisible('#ov-e')) && (await p.inputValue('#ov-d')) === '');
+  ok('trailer done asks for the next door', await p.isVisible('#dn-door') && (await p.inputValue('#dn-door')) === '');
   await p.screenshot({ path: SHOTS + '/wall-phone-next.png' });
-  await p.fill('#ov-i', '55'); await p.fill('#ov-d', '4'); await p.click('#ov-s'); await p.waitForTimeout(200);
-  if (await p.isVisible('#dp-skip')) await p.click('#dp-skip');
+  await p.fill('#dn-tr', '55'); await p.fill('#dn-door', '4'); await p.click('#flow-next'); await p.waitForTimeout(200);
   await p.click('#trbtn'); await p.waitForTimeout(150); await p.fill('#ov-j', '60'); await p.fill('#ov-e', '77'); await p.click('#ov-s');
   for (let i = 0; i < 3; i++) { await p.click('#add1'); await p.waitForTimeout(40); }
   await p.reload(); await p.waitForTimeout(700);

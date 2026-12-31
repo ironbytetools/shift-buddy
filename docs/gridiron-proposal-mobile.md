@@ -103,3 +103,11 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Stepper | `.m-stepper` | Minus, value, plus for small counts. |
 | Value and action row | `.m-pair` | Current value on the left, its Change button on the right. |
 | Link row | `.m-linkrow` | Full-width button with a caret that opens a page. |
+
+## v0.38 guided flows (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Step dock | `.m-dock-flow` | Back takes one third and the next action two thirds, in the same place on every step. |
+| Step count | `.m-step-n` | "Step 2 of 4" under `.steps` with the labels left out, since four labels do not fit a phone. |
+| Button groups with a label | `.m-chipsets`, `.m-chipset` | Labeled rows of quick picks, such as lots from the last shift. |
+| Status choice | `.m-radioseg` | Three radio buttons in one row, each with icon and text. |

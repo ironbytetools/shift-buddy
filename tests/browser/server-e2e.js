@@ -47,8 +47,7 @@ const down = () => new Promise(r => { srv.on('exit', r); srv.kill(); });
   const pc = await b.newContext(phoneOpts), lc = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await pc.newPage(), d = await lc.newPage(), errs = [];
   for (const [pg, n] of [[p, 'phone'], [d, 'laptop']]) pg.on('pageerror', e => errs.push(n + ': ' + e.message));
-  await p.addLocatorHandler(p.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await p.click('#ov-c'); });
-  await p.addLocatorHandler(p.locator('#dlg-depart[open]'), async () => { await p.click('#dp-skip'); });
+  await p.addLocatorHandler(p.locator('#home-tdone'), async () => { await p.click('#dock-back'); });
   const go = async a => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await p.evaluate(t => document.getElementById('tab-' + t).click(), tab); await p.waitForTimeout(120); if (tab === 'tools') await p.click('[data-app=' + (sub || a) + ']'); if (sub) await p.click('[data-swap=' + a + ']:visible'); await p.waitForTimeout(150); };
   const lock = on => p.evaluate(v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, on);
   const total = () => d.evaluate(() => { const e = document.querySelector('#p-shift .d-big'); return e && e.textContent; });
@@ -108,7 +107,7 @@ const down = () => new Promise(r => { srv.on('exit', r); srv.kill(); });
 
   await pc.setOffline(true); await p.click('#add1'); await p.waitForTimeout(200);
   await go('home'); await p.click('#home-end'); await p.waitForTimeout(300);
-  await p.click('#cf-ok'); await p.waitForTimeout(900);
+  await p.click('#flow-next'); await p.click('#flow-next'); await p.click('#nt-none'); await p.waitForTimeout(900);
   const waiting = await p.evaluate(() => JSON.parse(localStorage.getItem('shift-hub-laptop-out') || '[]').map(s => [s.shift.pallets, s.shift.status]));
   ok('a shift ended out of range waits on the phone', JSON.stringify(waiting) === '[[10,"ended"]]', JSON.stringify(waiting));
   await p.reload(); await p.waitForTimeout(800);

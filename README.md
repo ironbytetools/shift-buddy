@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.37
+**Current version:** v0.38
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -143,11 +143,13 @@ Rules:
 | v0.35 | 2026-12-30 | Bottom tab bar, Back inside tools, tools merged from 18 to 15, matching icons, Downtime and pace status on Count |
 | v0.36 | 2026-12-30 | New app icon: Shift S |
 | v0.37 | 2026-12-30 | Simpler Schedule: rotation marked on real dates, 4-week calendar, one-tap day editor |
+| v0.38 | 2026-12-30 | Guided start shift and end shift, one Trailer done screen, lot numbers carried over from the last shift |
 
 ## Open items
 
 - [ ] After updating to v0.34, enter the weight chart (Settings) and rotation (Schedule) once on the iPhone
 - [ ] On the iPhone: check that an edge swipe goes back one screen in the installed app (v0.35)
+- [ ] On the iPhone: run one start, one trailer and one end with the new steps (v0.38)
 - [ ] On the iPhone: compare the next 4 weeks in Schedule with your real shifts (v0.37)
 - [ ] Swap the iPhone icon with docs/icon-swap.md (v0.36)
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md

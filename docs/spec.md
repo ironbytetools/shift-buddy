@@ -55,8 +55,18 @@ PJ.forecast(L, 6, now) simulates +1 on a copy of the live state until 6 trailers
 ## Trailer projections (v0.14)
 Weight chart: bags per pallet and pounds per pallet, stored in meta.weightChart (backups carry it; import adopts it only when none is set). Weight = round(pallets x lbs per pallet). Projection simulates +1 on a copy of the live state until the open trailer is full, following the lot list; if the list runs out, the rest shows as "Lot needed". Bills of lading: one per lot per trailer with date, lot, trailer, pallets (with sticker range), bags and total weight, copyable as text. Finished trailers this shift list theirs. Next trailer #: optional, set in the trailer edit dialog; Done trailer uses it once, then numbering goes back to +1. Lot colors: index in the lot list (hash for lots not on it), rotating through Gridiron chart slots 1 to 8, always with a text legend.
 
-## Start of shift (v0.12)
-Start shift on Home runs two skippable steps. 1: Take inventory: a box per place (warehouse, machine or both) for each active material; blank means not counted. Saving shows order suggestions (total below minimum, with how many short), what's fine, and what wasn't counted, plus Copy order list. 2: Trailer already loaded?: Nothing loaded starts the shift (shiftStart set now). Yes asks trailer #, lot rows (lot, pallets, optional first sticker) and the next sticker for the last lot, then opens the counter on that trailer with those pallets marked carried. Take inventory is also a Shift Tools tile for a count at any time.
+## Guided flows (v0.38)
+Shared frame: numbered steps, "Step n of N", Back on the left and the next action on the right of the bottom dock, no tab bar. The flow in progress is kept on the phone, so a reload or an update comes back to the same step with typed values. Leaving a start setup keeps it for 12 hours (Home shows Continue setup); leaving End shift or Trailer done drops the step screen and changes nothing.
+
+**Start shift, 4 steps.** 1 Pre-shift check, with "Skip setup, go to first lot". 2 Inventory: one row per material, blank means not counted, order amounts show while typing, Copy order list; Next saves the count. 3 Trailer: number, optional door, Empty or Partly loaded. Partly loaded: pick a lot, tap its last pallet; those pallets are marked carried and don't count toward the shift. 4 Lots: the first lot is required, with its next sticker. Shift start time is when Start shift was tapped.
+
+**Lots carried over.** Steps 3 and 4 offer lots as buttons in three groups: your lot list, the last saved shift (the last lot loaded and its unfinished lots), and the next 4 numbers in order. Pallets and sticker positions are not carried over, because other shifts load in between.
+
+**End shift, 3 steps.** 1 Review. 2 Post-shift check. 3 Handoff note, then Save and end shift, or End shift without a note. Nothing goes to history before the last step. The end time is when End shift was tapped.
+
+**Trailer done, 1 screen.** Before it leaves (3 checks, not stored), next lot when the lot ran out too, next trailer and door. Skip keeps the next number in order; if a lot is needed, +1 asks for it.
+
+Take inventory in the Inventory tool still works at any time, on its own.
 
 ## Materials (v0.10)
 Setup → Materials: add, edit, archive and restore. Each material has a name, unit, minimum on hand and where it is kept. A starter list (pallets, stretch wrap, film, top sheets, bottom sheets) is offered when the list is empty. Inventory counts and order suggestions are not built yet.
