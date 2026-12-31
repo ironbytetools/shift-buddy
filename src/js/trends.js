@@ -12,7 +12,7 @@
   }
 
   function timed(sh) {
-    return sh.trailers.filter(function (t) { return t.dur && t.dur > 0; });
+    return sh.trailers.filter(function (t) { return t.dur && t.dur > 0 && !t.idle; });
   }
 
   function full(sh) {

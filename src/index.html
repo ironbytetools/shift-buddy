@@ -539,6 +539,31 @@
   </form>
 </dialog>
 
+<dialog class="dlg dlg-sm m-dialog" id="dlg-end" aria-labelledby="se-t">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="se-t"></h2></div>
+    <div class="dialog-body">
+      <div id="se-b"></div>
+      <button class="btn btn-primary m-wide" value="end" id="se-end"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-check-circle"/></svg><span id="se-end-t"></span></button>
+      <button class="btn m-wide" value="keep" id="se-keep"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Continue shift</button>
+      <button class="btn m-wide" value="fix" id="se-fix"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-clock"/></svg>Correct shift times</button>
+      <p class="m-note">Continue asks again in 30 minutes.</p>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg dlg-sm m-dialog" id="dlg-times" aria-labelledby="tm-t">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="tm-t">Correct shift times</h2></div>
+    <div class="dialog-body">
+      <div class="field-group"><label class="field-label" for="tm-s">Started</label><input class="input m-input" type="datetime-local" id="tm-s"></div>
+      <div class="field-group"><label class="field-label" for="tm-e">Ended, or will end</label><input class="input m-input" type="datetime-local" id="tm-e"></div>
+      <div id="tm-i" aria-live="polite"></div>
+    </div>
+    <div class="dialog-foot"><button class="btn m-action" value="cancel" id="tm-x">Back</button><button class="btn btn-primary m-action grow" type="button" id="tm-ok"></button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg dlg-sm m-dialog" id="dlg-confirm" aria-labelledby="cf-t">
   <form method="dialog">
     <div class="dialog-head"><h2 id="cf-t"></h2></div>

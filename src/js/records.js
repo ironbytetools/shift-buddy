@@ -1,7 +1,7 @@
 (function (root) {
   var TR = root.WSHTrends || (typeof require !== "undefined" ? require("./trends.js") : null);
 
-  function full(sh) { return (sh.trailers || []).filter(function (t) { return t.dur > 0 && t.total >= sh.tsz && t.note !== "closed early" && !t.carried; }); }
+  function full(sh) { return (sh.trailers || []).filter(function (t) { return t.dur > 0 && !t.idle && t.total >= sh.tsz && t.note !== "closed early" && !t.carried; }); }
 
   function compute(shifts, goal) {
     var list = (shifts || []).filter(function (s) { return !s.archivedAt && s.pallets > 0; }).sort(function (a, b) { return a.endedAt - b.endedAt; });

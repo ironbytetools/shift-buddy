@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.39 (2026-12-31): shifts stop at the scheduled time, with choices on reopen, overtime flags, end marks, end banner and auto-close with undo.
 - v0.38 (2026-12-30): guided start shift (4 steps) and end shift (3 steps) that resume after a reload, one Trailer done screen, lot numbers carried over from the last shift.
 - v0.37 (2026-12-30): simpler Schedule: rotation on real dates, 4-week calendar, one-tap day editor, Hours and Auto start on their own pages.
 - v0.36 (2026-12-30): new app icon, Shift S.
@@ -54,7 +55,7 @@
 - Shift manager app: Brad has not defined it yet.
 
 ## Next (pick list: I build only what you pick)
-- **H. Backdate a late end:** when the end-of-shift prompt comes well after the scheduled end, offer "End at 7:00 PM" so worked hours are not inflated.
+- **H. Backdate a late end:** done in v0.39. Was: when the end-of-shift prompt comes well after the scheduled end, offer "End at 7:00 PM" so worked hours are not inflated.
 - **I. Calendar alerts:** export the schedule as a calendar file so the iPhone Calendar alerts only on work days (Shortcuts fires every day).
 - **D. Notes travel:** a copyable text summary for messaging, plus a note file export and import. Recommended next, if handoffs to other people matter.
 - **E. Day or night shift tag:** set at shift start, so Trends can split by shift without guessing from clock times.

@@ -93,6 +93,7 @@
     var c = Math.min(L.carried || 0, L.cnt);
     if (c > 0) t.carried = c;
     if (L.door) t.door = L.door;
+    if (L.times) { t.times = L.times; delete L.times; }
     L.log.push(t);
     L.carried = 0;
     L.trailer = L.nextTrailer && L.nextTrailer !== L.trailer ? L.nextTrailer : L.trailer + 1;
@@ -105,12 +106,36 @@
     return L.log[L.log.length - 1];
   }
 
+  function setTimes(L, start, end, now) {
+    if (!isFinite(start) || !isFinite(end) || !start || !end) return { error: "Enter a start and an end." };
+    if (start > now) return { error: "The start can't be in the future." };
+    if (end <= start) return { error: "The end must be after the start." };
+    if (end - start > 86400000) return { error: "That is more than 24 hours. Check the dates." };
+    L.timeEdits = (L.timeEdits || []).concat([{ at: now, start: L.shiftStart || (L.log.length && L.log[0].start) || L.tStart || null, end: L.shiftEnd || null }]);
+    L.shiftStart = start;
+    L.shiftEnd = end;
+    return { ok: true, over: end <= now };
+  }
+
+  function keepTimes(to, from) {
+    if (!from.timeEdits) return to;
+    to.shiftStart = from.shiftStart;
+    to.shiftEnd = from.shiftEnd;
+    to.timeEdits = from.timeEdits;
+    return to;
+  }
+
+  function lastWork(L) {
+    return (L.times || []).concat([L.cnt > (L.carried || 0) ? L.tStart : null], L.log.map(function (t) { return t.times ? t.times[t.times.length - 1] : t.end; })).reduce(function (a, x) { return x > a ? x : a; }, 0) || null;
+  }
+
   function add(L, n, now) {
     var r = { rolled: false, done: null, needLot: false, blocked: false };
     if (L.needLot) { r.blocked = true; r.needLot = true; return r; }
     for (var i = 0; i < n; i++) {
       if (!L.tStart) L.tStart = now;
       if (!L.shiftStart) L.shiftStart = now;
+      L.times = (L.times || []).concat([now]);
       var num = L.used + 1;
       L.used++;
       L.cnt++;
@@ -216,7 +241,7 @@
 
   function stats(log) {
     var tot = 0, sd = 0, sp = 0, k = 0;
-    log.forEach(function (t) { tot += own(t); if (t.dur) { sd += t.dur; sp += own(t); k++; } });
+    log.forEach(function (t) { tot += own(t); if (t.dur && !t.idle) { sd += t.dur; sp += own(t); k++; } });
     var lastT = log.length ? log[log.length - 1] : null;
     return { tot: tot, sd: sd, avg: k ? sd / k : null, pph: sd ? sp / (sd / 3600000) : null, last: lastT && lastT.dur ? lastT.dur : null };
   }
@@ -229,19 +254,107 @@
     return prefix + now.toString(36) + Math.floor(Math.random() * 1679616).toString(36).padStart(4, "0");
   }
 
-  function toRecord(L, now, status) {
-    var st = stats(L.log);
-    return {
+  function lateIn(times, own, end) {
+    return Math.min(own, (times || []).filter(function (x) { return x > end; }).length);
+  }
+
+  function overtime(L, end) {
+    return L.log.reduce(function (a, t) { return a + lateIn(t.times, own(t), end); }, 0) + lateIn(L.times, Math.max(0, L.cnt - (L.carried || 0)), end);
+  }
+
+  function cutSegs(segs, n) {
+    var out = [];
+    segs.forEach(function (s) {
+      var k = Math.min(s.n, n);
+      if (k > 0) out.push({ lot: s.lot, from: s.from, n: k });
+      n -= k;
+    });
+    return out;
+  }
+
+  function splitAt(L, end) {
+    var a = clone(L), b = clone(L), i = 0, late = 0, first;
+    while (i < L.log.length && !(late = lateIn(L.log[i].times, own(L.log[i]), end))) i++;
+    if (i === L.log.length) late = lateIn(L.times, Math.max(0, L.cnt - (L.carried || 0)), end);
+    if (!late) return null;
+    var t = i < L.log.length ? L.log[i] : { trailer: L.trailer, segs: L.segs, total: L.cnt, start: L.tStart, carried: L.carried, door: L.door, times: L.times };
+    var keep = t.total - late, had = t.carried || 0, times = t.times.filter(function (x) { return x > end; });
+    first = times[0];
+    a.log = a.log.slice(0, i);
+    delete a.times;
+    a.trailer = t.trailer;
+    a.door = t.door || "";
+    a.cnt = keep > had ? keep : 0;
+    a.carried = a.cnt ? had : 0;
+    a.segs = a.cnt ? cutSegs(t.segs, keep) : [];
+    a.tStart = a.cnt ? t.start : null;
+    L.log.slice(i).concat([{ segs: L.segs, total: L.cnt }]).forEach(function (x, k) {
+      pallets(x.segs).slice(k ? 0 : keep).forEach(function (p) { a.lotUsed[p.lot] = Math.max(0, (a.lotUsed[p.lot] || 0) - 1); });
+    });
+    b.log = b.log.slice(i);
+    if (b.log.length) {
+      b.log[0].start = first;
+      b.log[0].dur = b.log[0].end - first;
+      b.log[0].times = times;
+      if (keep) b.log[0].carried = keep;
+    } else { b.tStart = first; b.times = times; b.carried = keep; }
+    b.shiftStart = first;
+    b.removed = [];
+    b.checks = { pre: {}, post: {} };
+    ["shiftEnd", "timeEdits", "noAuto"].forEach(function (k) { delete b[k]; });
+    return { done: a, next: b, late: overtime(L, end) };
+  }
+
+  var GRACE = 900000;
+
+  function endKind(L, at, stop) {
+    if (L.timeEdits && L.timeEdits.length) return "corrected";
+    if (!stop) return "";
+    return Math.abs(at - stop) <= GRACE ? "schedule" : at > stop ? "late" : "";
+  }
+
+  function closeOut(L, at, o) {
+    var base = o.stop ? Math.min(at, o.stop) : at, sp = o.move ? splitAt(L, base) : null, src = sp ? sp.done : L;
+    if (sp) at = base;
+    var r = isEmpty(src) ? null : toRecord(src, at, o.status, o.stop);
+    if (r) {
+      var kind = endKind(L, at, o.stop);
+      if (kind) r.ended = kind;
+      if (o.stop) r.schedEnd = o.stop;
+      if (o.auto) r.autoClosed = true;
+      if (lastWork(src)) r.lastAt = lastWork(src);
+    }
+    return { rec: r, next: sp ? sp.next : null };
+  }
+
+  function workEnd(sh) {
+    if (sh.ended !== "late" || !sh.schedEnd) return sh.endedAt;
+    return Math.min(sh.endedAt, Math.max(sh.schedEnd, sh.lastAt || 0));
+  }
+
+  function sealTrailer(t, base) {
+    var late = lateIn(t.times, own(t), base);
+    if (late) t.ot = late;
+    if (t.start && t.start < base && t.end - base > 3600000) t.idle = true;
+    delete t.times;
+    return t;
+  }
+
+  function toRecord(L, now, status, stop) {
+    var base = stop ? Math.min(now, stop) : now;
+    var log = clone(L.log).map(function (t) { return sealTrailer(t, base); });
+    var st = stats(log), ot = overtime(L, base);
+    var r = {
       id: newId("s", now),
       startedAt: L.shiftStart || (L.log.length && L.log[0].start) || now,
       endedAt: now,
       tsz: L.tsz,
       lsz: L.lsz,
-      trailers: JSON.parse(JSON.stringify(L.log)),
+      trailers: log,
       open: L.cnt > 0 ? { trailer: L.trailer, cnt: L.cnt, segs: JSON.parse(JSON.stringify(L.segs)), start: L.tStart, carried: Math.min(L.carried || 0, L.cnt), door: L.door || undefined } : null,
       lots: L.lots.slice(),
       lotUsed: Object.assign({}, L.lotUsed),
-      removed: JSON.parse(JSON.stringify(L.removed || [])),
+      removed: clone(L.removed || []).map(function (t) { delete t.times; return t; }),
       checks: { pre: Object.assign({}, L.checks.pre), post: Object.assign({}, L.checks.post) },
       pallets: shiftPallets(L),
       avgMs: st.avg,
@@ -250,6 +363,11 @@
       source: "hub",
       updatedAt: now
     };
+    var openOt = r.open ? lateIn(L.times, r.open.cnt - r.open.carried, base) : 0;
+    if (openOt) r.open.ot = openOt;
+    if (ot) r.ot = ot;
+    if (L.timeEdits && L.timeEdits.length) r.timeEdits = clone(L.timeEdits);
+    return r;
   }
 
   function sumSegs(segs) { return segs.reduce(function (a, s) { return a + s.n; }, 0); }
@@ -358,15 +476,15 @@
   }
 
   function csv(list) {
-    var rows = [["shift_id", "shift_date", "shift_status", "trailer", "lot", "first_pallet", "last_pallet", "pallets", "trailer_start", "trailer_end", "trailer_minutes", "note", "door"]];
+    var rows = [["shift_id", "shift_date", "shift_status", "trailer", "lot", "first_pallet", "last_pallet", "pallets", "trailer_start", "trailer_end", "trailer_minutes", "note", "door", "trailer_overtime_pallets", "shift_ended"]];
     list.slice().sort(function (a, b) { return a.endedAt - b.endedAt; }).forEach(function (sh) {
       var ds = ymd(sh.endedAt);
-      var all = sh.trailers.map(function (t) { return { t: t.trailer, segs: t.segs, start: t.start, end: t.end, dur: t.dur, note: t.note, door: t.door }; });
-      if (sh.open) all.push({ t: sh.open.trailer, segs: sh.open.segs, start: sh.open.start, end: null, dur: null, note: "unfinished at shift end", door: sh.open.door });
+      var all = sh.trailers.map(function (t) { return { t: t.trailer, segs: t.segs, start: t.start, end: t.end, dur: t.idle ? null : t.dur, note: t.note, door: t.door, ot: t.ot }; });
+      if (sh.open) all.push({ t: sh.open.trailer, segs: sh.open.segs, start: sh.open.start, end: null, dur: null, note: "unfinished at shift end", door: sh.open.door, ot: sh.open.ot });
       all.forEach(function (t) {
         t.segs.forEach(function (s) {
           rows.push([sh.id, ds, sh.status, t.t, s.lot, s.from == null ? "" : s.from, s.from == null ? "" : s.from + s.n - 1, s.n,
-            t.start ? new Date(t.start).toISOString() : "", t.end ? new Date(t.end).toISOString() : "", t.dur ? (t.dur / 60000).toFixed(1) : "", t.note || "", t.door || ""]);
+            t.start ? new Date(t.start).toISOString() : "", t.end ? new Date(t.end).toISOString() : "", t.dur ? (t.dur / 60000).toFixed(1) : "", t.note || "", t.door || "", t.ot || "", sh.autoClosed ? "auto-closed" : sh.ended || ""]);
         });
       });
     });
@@ -375,7 +493,7 @@
 
   var M = {
     PRE: PRE, POST: POST, normDoor: normDoor, fresh: fresh, clamp: clamp, nextLabel: nextLabel, lotDone: lotDone, peekNext: peekNext,
-    switchLot: switchLot, renameLot: renameLot, finish: finish, add: add, closeTrailer: closeTrailer,
+    overtime: overtime, splitAt: splitAt, closeOut: closeOut, workEnd: workEnd, setTimes: setTimes, keepTimes: keepTimes, lastWork: lastWork, switchLot: switchLot, renameLot: renameLot, finish: finish, add: add, closeTrailer: closeTrailer,
     parseList: parseList, saveList: saveList, applySetup: applySetup, stats: stats, snapshot: snapshot,
     isEmpty: isEmpty, own: own, shiftPallets: shiftPallets, startLoaded: startLoaded, sumSegs: sumSegs, pallets: pallets, trailerMap: trailerMap, cleanSegs: cleanSegs, editTrailer: editTrailer,
     removeTrailer: removeTrailer, restoreTrailer: restoreTrailer, refreshShift: refreshShift, newId: newId, toRecord: toRecord, rng: rng, fmt: fmt, checkCount: checkCount, csv: csv, ymd: ymd

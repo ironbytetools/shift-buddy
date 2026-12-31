@@ -80,10 +80,22 @@
     return this.put("live", { key: "live", state: state, updatedAt: now });
   };
 
-  DB.prototype.closeShift = function (record, nextLive, now) {
-    var tx = this.idb.transaction(["shifts", "live"], "readwrite");
-    tx.objectStore("shifts").add(record);
+  DB.prototype.closeShift = function (record, nextLive, now, metaRow) {
+    var tx = this.idb.transaction(["shifts", "live", "meta"], "readwrite");
+    if (record) tx.objectStore("shifts").add(record);
+    if (metaRow) tx.objectStore("meta").put(metaRow);
     tx.objectStore("live").put({ key: "live", state: nextLive, updatedAt: now });
+    return done(tx);
+  };
+
+  DB.prototype.reopenShift = function (id, live, now) {
+    var tx = this.idb.transaction(["shifts", "live", "meta"], "readwrite"), st = tx.objectStore("shifts");
+    if (id) {
+      var g = st.get(id);
+      g.onsuccess = function () { if (g.result) st.put(Object.assign({}, g.result, { status: "reopened", archivedAt: now, updatedAt: now, revs: (g.result.revs || []).concat([now]) })); };
+    }
+    tx.objectStore("live").put({ key: "live", state: live, updatedAt: now });
+    tx.objectStore("meta").put({ key: "autoClosed", value: null });
     return done(tx);
   };
 

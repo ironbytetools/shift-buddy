@@ -40,11 +40,12 @@
     var carried = Math.min(L.carried || 0, L.cnt || 0);
     var pallets = tot + Math.max(0, (L.cnt || 0) - carried);
     var started = L.shiftStart || (log.length && log[0].start) || null;
+    var first = L.timeEdits && L.timeEdits[0] && L.timeEdits[0].start || started;
     var used = L.lotUsed || {};
     return {
       format: FORMAT, v: V + MINOR / 10, app: o.app || "", at: at, seq: o.seq || 0, src: o.src || "",
       shift: {
-        key: started ? "sh-" + started : "",
+        key: started ? "sh-" + first : "",
         startedAt: started, status: o.status || (started ? "live" : "idle"), endedAt: o.endedAt || null,
         pallets: pallets, goal: o.goal || 0, hours: o.hours || 0, tsz: L.tsz || 20, lsz: L.lsz || 32,
         open: (L.cnt || 0) > 0 || L.tStart ? { n: L.trailer, cnt: L.cnt || 0, carried: carried, start: L.tStart || null, segs: segs(L.segs) } : null,

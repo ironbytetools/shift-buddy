@@ -51,3 +51,8 @@ Findings:
 ## 2026-12-30, v0.35
 - Chrome runs of history.back() stood in for the iPhone edge swipe. Not verified on the iPhone.
 - The laptop server test and the materials step in trailers-e2e can fail when many browser suites run at once; both pass alone, and the materials step did the same on v0.34. The materials step now waits for the dialog's focus.
+
+## 2026-12-31, v0.39
+- Pallet times are recorded from v0.39 on. A shift in progress during the update has no overtime flags for pallets counted before it.
+- Auto-close waits 24 hours past the last pallet too, so it never closes a shift still being counted.
+- Chrome offline mode with a set clock stood in for airplane mode and a locked phone. Not verified on the iPhone.

@@ -68,6 +68,16 @@ Shared frame: numbered steps, "Step n of N", Back on the left and the next actio
 
 Take inventory in the Inventory tool still works at any time, on its own.
 
+## Shift end (v0.39)
+- The end is the scheduled end of the window the shift started in (from 1 hour before start), or the corrected end. A shift started off the schedule has no end until its times are corrected.
+- A closed app can't run or alert, so the end is applied on the next open. Reopening or unlocking past the end asks: End shift at that time, Continue shift (asks again in 30 minutes) or Correct shift times. It also asks while the app stays open. Closing the app without choosing asks again.
+- End shift opens the review with that end time. "Save now" skips the checklist and note. Running downtime stops at the shift end.
+- Correct shift times: start and end, up to 24 hours, start not in the future. An end still ahead keeps the shift running and becomes its new end. Old times are kept in timeEdits. Also on every end review.
+- Overtime: pallets counted after the end are kept and flagged. In the review, one tap moves them to the next shift, which starts at the first of them. A trailer split by the end stays open in the first shift, and its pallets are marked already loaded in the next.
+- Log marks: Ended on schedule (within 15 minutes), Ended late, Times corrected, Auto-closed. A late end counts hours up to the schedule or the last pallet, whichever is later. A trailer started before the end and finished over an hour after it is left out of load times and Trends rates.
+- Home shows a banner with End shift in the last 30 minutes.
+- More than 24 hours past both the end and the last pallet, the next open closes the shift at its end. Undo on Home brings it back; the closed copy stays in the archive as Reopened.
+
 ## Materials (v0.10)
 Setup → Materials: add, edit, archive and restore. Each material has a name, unit, minimum on hand and where it is kept. A starter list (pallets, stretch wrap, film, top sheets, bottom sheets) is offered when the list is empty. Inventory counts and order suggestions are not built yet.
 
