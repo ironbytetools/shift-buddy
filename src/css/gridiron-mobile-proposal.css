@@ -119,3 +119,27 @@ body:has(.m-dock:not([hidden]) + .m-tabbar:not([hidden])) .m-toasts{bottom:calc(
 .m-app>span.on{display:flex;align-items:center;gap:var(--space-0);font-size:var(--fs-xs);color:var(--color-warning)}
 .m-pace-chip{display:inline-flex;align-items:center}
 .m-pace-chip[hidden]{display:none}
+.m-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+.m-cal-h{font-size:var(--fs-xs);color:var(--color-text-muted);text-align:center}
+.m-cal-d{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-0);min-width:0;min-height:calc(var(--hit-min) * 1.2);padding:0;background:none;border:1px solid var(--color-border-subtle);color:var(--color-text-muted);font:inherit;cursor:pointer}
+.m-cal-d b{font-family:var(--font-mono);font-size:var(--fs-md)}
+.m-cal-d small{font-size:var(--fs-xs);line-height:var(--lh-heading);text-align:center}
+.m-cal-d.day{border-color:var(--color-info);color:var(--color-info)}
+.m-cal-d.night{border-color:var(--color-accent);color:var(--color-accent)}
+.m-cal-d.otday,.m-cal-d.otnight{border-color:var(--color-warning);color:var(--color-warning)}
+.m-cal-d.past:not(.today){border-style:dashed}
+.m-cal-d.today{background:var(--color-bg-selected);border-width:2px}
+.m-cal-d.today b{color:var(--color-text)}
+.m-cal-d:active{background:var(--color-bg-selected)}
+.m-cal-d:focus-visible{outline:var(--space-0) solid var(--color-focus);outline-offset:var(--space-0)}
+.m-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.m-pick-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m-pick-w{grid-column:1/-1}
+.m-pick-b{height:calc(var(--hit-min) * 1.1);gap:var(--space-1);font-size:var(--fs-md)}
+.m-pick-b[aria-pressed=true]{background:var(--color-bg-selected);border-color:var(--color-accent)}
+.m-stepper{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-2);text-align:center;font-size:var(--fs-lg)}
+.m-pair{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.m-pair[hidden]{display:none}
+.m-linkrow{justify-content:space-between}
+.m-step{margin:0}
+#sc-check p{margin:0}

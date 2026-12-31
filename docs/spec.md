@@ -122,3 +122,10 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 - Each tool has one name, the same on its icon and its screen.
 - Count: BOL, Plan and Downtime buttons. The pace status sits beside the title and opens Pace.
 - Pace status: Down while downtime is open; otherwise On pace or Behind against the last 20 saved shifts; with no history, against the shift goal; "Pace soon" until there is enough data.
+
+## Schedule (v0.37)
+- Opens on the shift now or next, then 4 weeks from this Monday with arrows for 4 weeks back or ahead. Today is filled, past days are dashed, * marks a day changed by hand.
+- Tap a day for Day, Night, OT Day, OT Night or Off. Times, note and moving to another date are behind one button. Back to the rotation undoes a change.
+- Change my rotation: pick a shift, tap the dates, set how many weeks before it repeats (1 to 8), check the next 3 shifts. No start date or rotation day to enter.
+- Hours (week list, week and rotation totals) and Auto start and alerts each have their own page.
+- Going Back from the rotation keeps unsaved marks until Schedule is opened again from Tools. Cancel drops them.

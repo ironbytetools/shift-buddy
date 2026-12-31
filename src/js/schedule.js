@@ -39,6 +39,33 @@
     return partial(theirs);
   }
 
+  function draft(cfg, k, times) {
+    var c = norm(cfg), t = c || times || DEF, from = weekStart(k), days = [], n = c ? c.pattern.length : 28;
+    for (var i = 0; i < MAX_WEEKS * 7; i++) days.push(c && i < n ? c.pattern[rotIndex(c, add(from, i))] : "O");
+    return { from: from, len: n, days: days, dayStart: t.dayStart, nightStart: t.nightStart, hours: t.hours || DEF.hours };
+  }
+
+  function draftPattern(d) { return d.days.slice(0, d.len).join(""); }
+
+  function commit(cfg, d) {
+    var c = norm(cfg), p = draftPattern(d), v = { pattern: p, anchor: d.from, anchorDay: 0, dayStart: d.dayStart, nightStart: d.nightStart, hours: d.hours };
+    if (!validPattern(p)) return null;
+    if (c && c.pattern.length === d.len) {
+      var back = mod(-rotIndex(c, d.from), d.len);
+      v.pattern = p.slice(back) + p.slice(0, back);
+      v.anchor = c.anchor;
+      v.anchorDay = c.anchorDay;
+    }
+    return norm(v);
+  }
+
+  function after(d, count) {
+    var out = [], p = draftPattern(d);
+    if (!validPattern(p)) return out;
+    for (var i = 0; out.length < count; i++) if (p[i % d.len] !== "O") out.push({ date: add(d.from, d.len + i), type: letterType(p[i % d.len]) });
+    return out;
+  }
+
   function rotIndex(cfg, k) { return mod(cfg.anchorDay + diff(cfg.anchor, k), cfg.pattern.length); }
   function dayName(i) { return "Week " + (Math.floor(i / 7) + 1) + " " + DOW[i % 7]; }
   function letterType(c) { return c === "D" ? "day" : c === "N" ? "night" : "off"; }
@@ -139,7 +166,7 @@
 
   function alertTime(hm, before) { var m = mins(hm); return m == null ? null : hhmm(m - (before || 0)); }
 
-  var S = { AUTO: AUTO, windowAt: windowAt, auto: auto, alertTime: alertTime, MAX_WEEKS: MAX_WEEKS, validPattern: validPattern, partial: partial, adopt: adopt, letterType: letterType, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
+  var S = { draft: draft, draftPattern: draftPattern, commit: commit, after: after, AUTO: AUTO, windowAt: windowAt, auto: auto, alertTime: alertTime, MAX_WEEKS: MAX_WEEKS, validPattern: validPattern, partial: partial, adopt: adopt, letterType: letterType, TYPES: TYPES, DEF: DEF, key: key, keyOf: keyOf, parse: parse, valid: valid, add: add, diff: diff, mins: mins, hhmm: hhmm, norm: norm, rotIndex: rotIndex, dayName: dayName, rotLabel: rotLabel, base: base, overrides: overrides, plan: plan, isOT: isOT, span: span, editRec: editRec, workedOn: workedOn, summary: summary, weekStart: weekStart, periodStart: periodStart, next: next };
   root.WSHSchedule = S;
   if (typeof module !== "undefined" && module.exports) module.exports = S;
 })(typeof self !== "undefined" ? self : this);

@@ -94,3 +94,12 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Tappable status list | `.m-kvlist`, `.m-kvrow`, `.m-kvrow-l`, `.m-kvrow-v` | Key/value rows at least hit-min tall. Rows that open something are buttons with a caret. |
 | Tappable status | `.m-pace-chip`, `.m-sb-go`, `.m-gauge-btn` | Badge, strip item and gauge as buttons with an extended hit area. |
 | Icons | `icons/phosphor-proposal.svg` | 17 Phosphor regular icons (2.1.1, MIT) missing from 1.0.1: house, stack-plus, barcode, list-numbers, toolbox, gauge, pause-circle, prohibit, truck-trailer, list-checks, package, note-pencil, calendar-dots, chart-line-up, monitor, file-text, flag-checkered. |
+
+## v0.37 schedule (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Date grid | `.m-cal`, `.m-cal-h`, `.m-cal-d` | Seven columns of tappable dates, 1.2 x hit-min tall. Status is text plus border color. |
+| Choice buttons | `.m-pick`, `.m-pick-3`, `.m-pick-b`, `.m-pick-w` | Replaces a select when there are 3 to 5 choices. The chosen one gets a check icon. |
+| Stepper | `.m-stepper` | Minus, value, plus for small counts. |
+| Value and action row | `.m-pair` | Current value on the left, its Change button on the right. |
+| Link row | `.m-linkrow` | Full-width button with a caret that opens a page. |
