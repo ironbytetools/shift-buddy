@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.40 (2026-12-31): one style guide for text, icons and buttons on the phone and laptop, with a test that blocks retired terms.
 - v0.39 (2026-12-31): shifts stop at the scheduled time, with choices on reopen, overtime flags, end marks, end banner and auto-close with undo.
 - v0.38 (2026-12-30): guided start shift (4 steps) and end shift (3 steps) that resume after a reload, one Trailer done screen, lot numbers carried over from the last shift.
 - v0.37 (2026-12-30): simpler Schedule: rotation on real dates, 4-week calendar, one-tap day editor, Hours and Auto start on their own pages.

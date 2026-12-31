@@ -111,3 +111,11 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Step count | `.m-step-n` | "Step 2 of 4" under `.steps` with the labels left out, since four labels do not fit a phone. |
 | Button groups with a label | `.m-chipsets`, `.m-chipset` | Labeled rows of quick picks, such as lots from the last shift. |
 | Status choice | `.m-radioseg` | Three radio buttons in one row, each with icon and text. |
+
+## v0.40 text and buttons (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Semibold buttons | `.btn` | Stock buttons are regular weight and only the primary is semibold. On a phone the two weights side by side look like a mistake. |
+| Taller step dock | `.m-dock-flow .m-dock-btn` | Back and Next are the most tapped buttons in a flow, so they match `.m-action` at 1.5 x control height. |
+| Icons | `icons/phosphor-proposal.svg` | Four more Phosphor regular icons: qr-code, camera, wifi-high, wifi-slash. They free the play, lock and circling-arrows icons to keep one meaning each. |
+| Writing rules | docs/style-guide.md | Gridiron has no text rules. Proposed as a Writing section: sentence case, verb-first buttons, one name per thing, en dash for ranges. |

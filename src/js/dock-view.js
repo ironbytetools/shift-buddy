@@ -1,7 +1,7 @@
 (function () {
   var D = window.WSHDock, ICONS = "vendor/gridiron-1.0.1/icons.svg#";
   var KIND = {
-    load: { ic: "i-clock", t: "Loading" },
+    load: { ic: "i-clock", t: "Current" },
     up: { ic: "i-caret-right", t: "Up next" },
     next: { ic: "i-caret-right", t: "Next" },
     done: { ic: "i-check-circle", t: "Done" }

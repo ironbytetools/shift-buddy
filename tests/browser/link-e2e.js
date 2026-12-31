@@ -41,8 +41,8 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await lc.route('**/*', r => r.abort('internetdisconnected'));
   ok('from here no web requests reach any server (Wi-Fi or hotspot with no internet)', await d.evaluate(() => fetch('/sw-probe-' + Date.now()).then(() => false, () => true)));
   await go('link');
-  ok('Wallboard Link tile opens its screen', (await p.textContent('#tool-title')) === 'Wallboard Link' && await p.isVisible('#lk-go'));
-  ok('phone shows Not linked with icon and text', (await p.textContent('#lk-status')).includes('Not linked') && (await p.locator('#lk-status svg').count()) === 1);
+  ok('Wallboard link tile opens its screen', (await p.textContent('#tool-title')) === 'Wallboard link' && await p.isVisible('#lk-go'));
+  ok('phone shows Not paired with icon and text', (await p.textContent('#lk-status')).includes('Not paired') && (await p.locator('#lk-status svg').count()) === 1);
   await p.screenshot({ path: SHOTS + '/link-01-phone-start.png' });
 
   await d.click('#d-pair');
@@ -72,10 +72,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.click('#d-paste-wrap summary');
   await d.fill('#d-paste', answer);
   await d.click('#d-paste-go');
-  await p.waitForFunction(() => document.getElementById('lk-status').textContent.includes('Linked'), null, { timeout: 10000 }).catch(() => {});
-  await d.waitForFunction(() => document.getElementById('d-link').textContent.includes('Phone linked'), null, { timeout: 10000 }).catch(() => {});
-  ok('phone shows Linked to laptop', (await p.textContent('#lk-status')).includes('Linked to laptop'));
-  ok('laptop shows Phone linked', (await d.textContent('#d-link')).includes('Phone linked'));
+  await p.waitForFunction(() => document.getElementById('lk-status').textContent.includes('Paired'), null, { timeout: 10000 }).catch(() => {});
+  await d.waitForFunction(() => document.getElementById('d-link').textContent.includes('Phone paired'), null, { timeout: 10000 }).catch(() => {});
+  ok('phone shows Paired with laptop', (await p.textContent('#lk-status')).includes('Paired with laptop'));
+  ok('laptop shows Phone paired', (await d.textContent('#d-link')).includes('Phone paired'));
   await d.waitForTimeout(1200);
   ok('pair dialog closes once live', !(await d.evaluate(() => document.getElementById('d-dlg').open)));
   const stat = () => d.evaluate(() => document.querySelector('#p-shift .d-big') && document.querySelector('#p-shift .d-big').textContent);
@@ -123,11 +123,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await d.reload(); await d.waitForTimeout(900);
   ok('laptop keeps the shift after reload with no connection', (await stat()) === afterUndo && (await d.textContent('#d-main')).includes('As of'));
   await p.waitForFunction(() => document.getElementById('lk-status').textContent.includes('lost'), null, { timeout: 15000 }).catch(() => {});
-  ok('phone shows Link lost when the laptop goes away', (await p.textContent('#lk-status')).includes('Link lost'));
+  ok('phone shows Pairing lost when the laptop goes away', (await p.textContent('#lk-status')).includes('Pairing lost'));
   await go('count');
   await p.click('#add1');
   ok('counting still saves on the phone after the link drops', (await p.textContent('#cnt')) === String(Number(afterUndo) + 1));
-  ok('Wallboard Link tile flags the lost link', (await p.textContent('#tool-link-s')) === 'Link lost');
+  ok('Wallboard link tile flags the lost pairing', (await p.textContent('#tool-link-s')) === 'Pairing lost');
 
   await go('link');
   const dl = p.waitForEvent('download');
@@ -156,9 +156,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#lk-go'); await p.evaluate(() => { document.getElementById('lk-paste').value = ''; document.getElementById('lk-code').value = ''; document.getElementById('lk-paste-wrap').open = true; }); await p.fill('#lk-paste', offer2); await p.click('#lk-paste-go');
   await p.waitForFunction(() => document.getElementById('lk-code').value.startsWith('SB1~a~'), null, { timeout: 8000 });
   await d.evaluate(() => { document.getElementById('d-paste-wrap').open = true; }); await d.fill('#d-paste', await p.inputValue('#lk-code')); await d.click('#d-paste-go');
-  await d.waitForFunction(() => document.getElementById('d-link').textContent.includes('Phone linked'), null, { timeout: 10000 }).catch(() => {});
+  await d.waitForFunction(() => document.getElementById('d-link').textContent.includes('Phone paired'), null, { timeout: 10000 }).catch(() => {});
   await d.waitForTimeout(1200);
-  ok('pairing again resumes the live view', (await d.textContent('#d-link')).includes('Phone linked') && (await stat()) === String(Number(afterUndo) + 1));
+  ok('pairing again resumes the live view', (await d.textContent('#d-link')).includes('Phone paired') && (await stat()) === String(Number(afterUndo) + 1));
 
   await go('count');
   for (let i = 0; i < 20 && (await p.evaluate(() => document.getElementById('trn').textContent)) === '1'; i++) { await p.click('#add1'); await p.waitForTimeout(60); }

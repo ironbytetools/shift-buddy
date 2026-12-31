@@ -8,7 +8,7 @@
     { id: "lots", label: "Lot queue", on: true },
     { id: "pace", label: "Pace outlook", on: true },
     { id: "hours", label: "Pallets per hour, by hour", on: false },
-    { id: "vsavg", label: "This trailer vs your average", on: true },
+    { id: "vsavg", label: "Current trailer vs average", on: true },
     { id: "down", label: "Downtime", on: true },
     { id: "floor", label: "Rejects and equipment check", on: false },
     { id: "stock", label: "Low stock and orders", on: false },

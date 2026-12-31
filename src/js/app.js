@@ -109,7 +109,7 @@
 
   function tapRow(t, ref, kind, tsz, editable, withClock, lots) {
     var ed = (t.edits || []).some(function (e) { return e.kind === "edit"; }), open = openTr === ref, bd = "";
-    if (kind === "loading") bd += '<span class="badge accent">' + icon("i-clock", "sm") + "Loading</span>";
+    if (kind === "loading") bd += '<span class="badge accent">' + icon("i-clock", "sm") + "Current</span>";
     if (kind === "unfinished") bd += '<span class="badge warning">' + icon("i-warning", "sm") + "Unfinished</span>";
     if (ed) bd += '<span class="badge info">' + icon("i-info", "sm") + "Edited</span>";
     if (t.carried) bd += '<span class="badge">' + t.carried + " carried in</span>";
@@ -120,7 +120,7 @@
     var h = '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-trow-cols m-li-tap" data-tv="' + esc(ref) + '" aria-expanded="' + open + '" aria-label="Trailer ' + t.trailer + ", " + total + ' pallets"><span class="m-c-tr">' + t.trailer + '</span><span class="m-c-lots">' + lotCells(t.segs) + (bd ? '<span class="m-badges">' + bd + "</span>" : "") + '</span><span class="m-c-num">' + total + '</span><span class="m-c-time">' + time + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
     if (open) {
       h += '<div class="m-tr-dt">' + miniMap(t.segs, tsz, lots);
-      if (editable) h += '<div class="m-btnrow"><button class="btn m-action" data-tx-edit="' + esc(ref) + '">Edit</button><button class="btn btn-danger m-action" data-tx-rm="' + esc(ref) + '">' + icon("i-folder") + "Remove</button></div>";
+      if (editable) h += '<div class="m-btnrow"><button class="btn m-action" data-tx-edit="' + esc(ref) + '">Edit</button><button class="btn m-action" data-tx-rm="' + esc(ref) + '">' + icon("i-folder") + "Remove</button></div>";
       h += "</div>";
     }
     return h + "</div>";
@@ -128,7 +128,7 @@
 
   function removedRows(list, src) {
     return list.map(function (t, i) {
-      return '<div class="m-li m-li-rm m-pad"><div class="m-li-main"><b>Trailer ' + t.trailer + '</b> <span class="badge">' + icon("i-folder", "sm") + 'Removed</span><div class="m-muted">' + t.total + " pallets · " + (t.removedAt ? dayLabel(t.removedAt) + " " + clock(t.removedAt) : "") + '</div></div><button class="btn m-action" data-trs="' + esc(src + "|" + i) + '">' + icon("i-arrow-u-up-left") + "Restore</button></div>";
+      return '<div class="m-li m-li-rm m-pad"><div class="m-li-main"><b>Trailer ' + t.trailer + '</b> <span class="badge">' + icon("i-folder", "sm") + 'Removed</span><div class="m-muted">' + t.total + " pallets · " + (t.removedAt ? dayLabel(t.removedAt) + " " + clock(t.removedAt) : "") + '</div></div><button class="btn" data-trs="' + esc(src + "|" + i) + '">' + icon("i-arrow-u-up-left") + "Restore</button></div>";
     }).join("");
   }
 
@@ -161,16 +161,16 @@
     if (open) {
       h += '<div class="m-shift-dt">';
       var lp0 = (sh.lots || []).filter(function (l) { return (sh.lotUsed || {})[l] > 0; }).map(function (l) { return esc(l) + " (" + sh.lotUsed[l] + ")"; });
-      h += '<dl class="kv m-kvp"><dt>Time</dt><dd class="m-mono">' + clock(sh.startedAt || sh.endedAt) + " – " + clock(sh.endedAt) + "</dd>" + (M.workEnd(sh) < sh.endedAt ? "<dt>Hours count to</dt><dd class=\"m-mono\">" + dayClock(M.workEnd(sh)) + "</dd>" : "") + "<dt>Trailers</dt><dd class=\"m-mono\">" + sh.trailers.length + "</dd><dt>Pallets</dt><dd class=\"m-mono\">" + sh.pallets + "</dd><dt>Avg trailer</dt><dd class=\"m-mono\">" + M.fmt(sh.avgMs) + "</dd><dt>Checklist</dt><dd>pre " + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  post " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</dd>" + (lp0.length ? "<dt>Lots run</dt><dd>" + lp0.join(", ") + "</dd>" : "") + "</dl>";
+      h += '<dl class="kv m-kvp"><dt>Time</dt><dd class="m-mono">' + clock(sh.startedAt || sh.endedAt) + " – " + clock(sh.endedAt) + "</dd>" + (M.workEnd(sh) < sh.endedAt ? "<dt>Hours count to</dt><dd class=\"m-mono\">" + dayClock(M.workEnd(sh)) + "</dd>" : "") + "<dt>Trailers</dt><dd class=\"m-mono\">" + sh.trailers.length + "</dd><dt>Pallets</dt><dd class=\"m-mono\">" + sh.pallets + "</dd><dt>Avg trailer</dt><dd class=\"m-mono\">" + M.fmt(sh.avgMs) + "</dd><dt>Shift checks</dt><dd>Pre-shift " + M.checkCount(sh.checks.pre, M.PRE) + "/" + M.PRE.length + "  ·  Post-shift " + M.checkCount(sh.checks.post, M.POST) + "/" + M.POST.length + "</dd>" + (lp0.length ? "<dt>Lots run</dt><dd>" + lp0.join(", ") + "</dd>" : "") + "</dl>";
       h += '<p class="field-help m-hint">Tap a trailer to see how it was loaded or to edit it.</p><div class="m-table">' + TR_HEAD;
       var shOrd = lotOrder(sh.trailers.concat(sh.open ? [sh.open] : []), sh.lots);
       if (sh.open) h += tapRow({ trailer: sh.open.trailer, segs: sh.open.segs, total: sh.open.cnt, carried: sh.open.carried, door: sh.open.door }, sh.id + "|open", "unfinished", sh.tsz, false, false, shOrd);
       for (var ti = sh.trailers.length - 1; ti >= 0; ti--) h += tapRow(sh.trailers[ti], sh.id + "|" + ti, "done", sh.tsz, true, false, shOrd);
       h += "</div>";
       if ((sh.removed || []).length) h += '<p class="field-help m-hint">Removed trailers (not counted)</p><div class="m-table">' + removedRows(sh.removed, sh.id) + "</div>";
-      h += '<div class="m-btnrow"><button class="btn m-action" data-ex="' + esc(sh.id) + '">' + icon("i-download-simple") + "Export CSV</button>";
+      h += '<div class="m-btnrow"><button class="btn m-action" data-ex="' + esc(sh.id) + '">' + icon("i-download-simple") + "Export shift</button>";
       if (sh.archivedAt) h += (sh.status === "reopened" ? "" : '<button class="btn m-action" data-restore="' + esc(sh.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button>") + '<button class="btn btn-danger m-action" data-del="' + esc(sh.id) + '">' + icon("i-trash") + "Delete</button>";
-      else h += '<button class="btn btn-danger m-action" data-arch="' + esc(sh.id) + '">' + icon("i-folder") + "Archive</button>";
+      else h += '<button class="btn m-action" data-arch="' + esc(sh.id) + '">' + icon("i-folder") + "Archive</button>";
       h += "</div></div>";
     }
     return h + "</div>";
@@ -190,12 +190,12 @@
       $("lotn").textContent = "?";
       $("lotsub").innerHTML = icon("i-warning", "sm") + "Lot needed: " + esc(L.lotLabel) + " is full";
       $("lotsub2").textContent = "Tap to enter the next lot";
-      $("addb").textContent = "LOT?";
+      $("addb").textContent = "LOT";
       $("addsub").textContent = "ENTER NEXT LOT";
     } else {
       $("lotn").textContent = L.lotLabel;
       $("lotsub").textContent = "Pallet #" + (L.used + 1) + " next  ·  " + (L.lsz - L.used) + " left";
-      $("lotsub2").textContent = "Then: " + (nx || "you'll be asked");
+      $("lotsub2").textContent = "Next: " + (nx || "not set");
       $("addb").textContent = "+1";
       $("addsub").textContent = "PALLET #" + (L.used + 1);
     }
@@ -237,7 +237,7 @@
     if (!L.lots.length) lh = '<div class="m-empty">No lot list yet. Type your lots above and save.</div>';
     L.lots.forEach(function (l, i) {
       var cur = l === L.lotLabel && !L.needLot, u = cur ? L.used : (L.lotUsed[l] || 0), cls = "m-lot", rs = "";
-      if (cur) { cls += " now"; rs = '<span class="badge accent">' + icon("i-caret-right", "sm") + 'Now</span><span class="m-mono">#' + (L.used + 1) + " next</span>"; }
+      if (cur) { cls += " now"; rs = '<span class="badge accent">' + icon("i-caret-right", "sm") + 'Current</span><span class="m-mono">#' + (L.used + 1) + " next</span>"; }
       else if (u >= L.lsz) { cls += " done"; rs = '<span class="badge success">' + icon("i-check", "sm") + "Done</span>"; }
       else if (u > 0) rs = '<span class="m-mono">' + u + "/" + L.lsz + "</span>";
       if (!cur && l === nx) { cls += " nx"; rs = '<span class="badge info">' + icon("i-caret-right", "sm") + "Next</span>" + (u > 0 ? '<span class="m-mono">' + u + "/" + L.lsz + "</span>" : ""); }
@@ -281,9 +281,14 @@
   }
 
 
-  function shiftLabel(ms) {
+  function shortDay(ms) {
     var d = new Date(ms);
-    return d.toLocaleDateString([], { weekday: "short", month: "numeric", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric" });
+    return d.toLocaleDateString([], { weekday: "short" }) + " " + d.toLocaleDateString([], { month: "numeric", day: "numeric" });
+  }
+
+  function rowLabel(r, rows) {
+    var s = shortDay(r.startedAt), same = rows.filter(function (x) { return shortDay(x.startedAt) === s; }).length > 1;
+    return same ? s + " " + new Date(r.startedAt).toLocaleTimeString([], { hour: "numeric" }) : s;
   }
 
   function chart(key, spec) {
@@ -317,12 +322,12 @@
     else li.push(icon("i-caret-right", "sm") + "<span>Lot " + esc(sn.lot.lot) + ": pallet #" + sn.lot.next + " next</span>");
     var q = sn.queue.slice(sn.lot && sn.queue.length && sn.queue[0].lot === sn.lot.lot ? 1 : 0);
     if (q.length) li.push(icon("i-columns", "sm") + "<span>Lot queue: " + q.map(function (x) { return esc(x.lot) + (x.used ? " (" + x.used + " done)" : ""); }).join(", ") + "</span>");
-    if (sn.unchecked.pre.length) li.push(icon("i-warning", "sm") + "<span>Pre-shift not done: " + sn.unchecked.pre.map(esc).join(", ") + "</span>");
-    if (sn.unchecked.post.length) li.push(icon("i-warning", "sm") + "<span>Post-shift not done: " + sn.unchecked.post.map(esc).join(", ") + "</span>");
-    if (!sn.unchecked.pre.length && !sn.unchecked.post.length) li.push(icon("i-check-circle", "sm") + "<span>All checklist items done</span>");
+    if (sn.unchecked.pre.length) li.push(icon("i-warning", "sm") + "<span>Pre-shift check not done: " + sn.unchecked.pre.map(esc).join(", ") + "</span>");
+    if (sn.unchecked.post.length) li.push(icon("i-warning", "sm") + "<span>Post-shift check not done: " + sn.unchecked.post.map(esc).join(", ") + "</span>");
+    if (!sn.unchecked.pre.length && !sn.unchecked.post.length) li.push(icon("i-check-circle", "sm") + "<span>All shift checks done</span>");
     li.push(icon("i-info", "sm") + "<span>" + sn.pallets + " pallets on " + sn.trailers + " finished trailer" + (sn.trailers === 1 ? "" : "s") + (sn.source === "shift" ? " (last saved shift)" : " (shift in progress)") + "</span>");
     if (sn.pace) li.push(icon("i-graph", "sm") + "<span>Pace: " + sn.pace.pallets + " of " + sn.pace.goal + " goal (" + Math.round(sn.pace.pallets / sn.pace.goal * 100) + "%)" + (sn.pace.pph != null ? ", " + sn.pace.pph + " pallets/hr" : "") + (sn.pace.avgMs ? ", " + M.fmt(sn.pace.avgMs) + " avg trailer" : "") + "</span>");
-    if (sn.stock) li.push(sn.stock.low.length ? icon("i-warning", "sm") + "<span>Low stock (count " + esc(sn.stock.when) + "): " + sn.stock.low.map(function (o) { return esc(o.name) + " need " + o.short + (o.unit ? " " + esc(o.unit) : ""); }).join(", ") + "</span>" : icon("i-check", "sm") + "<span>Stock: nothing below minimum (count " + esc(sn.stock.when) + ")</span>");
+    if (sn.stock) li.push(sn.stock.low.length ? icon("i-warning", "sm") + "<span>Low stock (inventory count " + esc(sn.stock.when) + "): " + sn.stock.low.map(function (o) { return esc(o.name) + " need " + o.short + (o.unit ? " " + esc(o.unit) : ""); }).join(", ") + "</span>" : icon("i-check", "sm") + "<span>Stock: nothing below minimum (inventory count " + esc(sn.stock.when) + ")</span>");
     return '<ul class="m-snap">' + li.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
   }
 
@@ -333,7 +338,7 @@
 
   function noteCard(n, open, unread) {
     var h = '<div class="card m-note-card' + (unread ? " unread" : "") + '">';
-    h += '<button data-nt="' + esc(n.id) + '" aria-expanded="' + open + '" class="m-shift-hd m-note-hd"><div><div class="m-shift-d">' + (unread ? icon("i-info", "sm") + " " : "") + "Handoff · " + esc(shiftLabel(n.createdAt)) + '</div><div class="m-muted">' + (n.issues ? esc(n.issues.split("\n")[0]) : "No issues noted") + "</div></div>" + equipBadge(n.equip) + "</button>";
+    h += '<button data-nt="' + esc(n.id) + '" aria-expanded="' + open + '" class="m-shift-hd m-note-hd"><div><div class="m-shift-d">' + (unread ? icon("i-info", "sm") + " " : "") + "Handoff · " + esc(dayLabel(n.createdAt) + ", " + clock(n.createdAt)) + '</div><div class="m-muted">' + (n.issues ? esc(n.issues.split("\n")[0]) : "No issues noted") + "</div></div>" + equipBadge(n.equip) + "</button>";
     if (open) {
       if (n.equipText) h += '<div class="m-note-sec"><h3>Equipment</h3><p class="m-note-body">' + esc(n.equipText) + "</p></div>";
       if (n.issues) h += '<div class="m-note-sec"><h3>Issues</h3><p class="m-note-body">' + esc(n.issues) + "</p></div>";
@@ -342,7 +347,7 @@
       h += '<div class="m-btnrow">';
       if (unread) h += '<button class="btn btn-primary m-action" data-nt-read="' + esc(n.id) + '">' + icon("i-check") + "Mark as read</button>";
       if (n.archivedAt) h += '<button class="btn m-action" data-nt-restore="' + esc(n.id) + '">' + icon("i-arrow-u-up-left") + "Restore</button>";
-      else h += '<button class="btn btn-danger m-action" data-nt-arch="' + esc(n.id) + '">' + icon("i-folder") + "Archive</button>";
+      else h += '<button class="btn m-action" data-nt-arch="' + esc(n.id) + '">' + icon("i-folder") + "Archive</button>";
       h += "</div>";
     }
     return h + "</div>";
@@ -421,17 +426,17 @@
     $("tr-pph").textContent = t.pph != null ? Math.round(t.pph) : "–";
     var last = t.rows.slice(-10), goal = shiftGoal(), hit = t.rows.filter(function (r) { return r.pallets >= goal; }).length;
     $("tr-goal").innerHTML = '<h2 class="form-title">Pallets per shift vs goal</h2><p class="m-gp">' + (hit ? '<span class="badge success">' + icon("i-check-circle", "sm") : '<span class="badge">' + icon("i-info", "sm")) + hit + " of " + t.count + " shifts hit " + goal + "</span></p>" +
-      hbars(last.map(function (r) { return { label: shiftLabel(r.startedAt), value: r.pallets, cls: r.pallets >= goal ? "met" : "", text: r.pallets + (r.pallets >= goal ? " <small>" + icon("i-check", "sm") + "</small>" : "") }; }), Math.max.apply(null, last.map(function (r) { return r.pallets; })), { value: goal, label: "Goal " + goal + " pallets" + (last.length < t.rows.length ? " · latest 10 of " + t.rows.length : "") });
+      hbars(last.map(function (r) { return { label: rowLabel(r, last), value: r.pallets, cls: r.pallets >= goal ? "met" : "", text: r.pallets + (r.pallets >= goal ? " <small>" + icon("i-check", "sm") + "</small>" : "") }; }), Math.max.apply(null, last.map(function (r) { return r.pallets; })), { value: goal, label: "Goal " + goal + " pallets" + (last.length < t.rows.length ? " · latest 10 of " + t.rows.length : "") });
     var rangeTxt = trRange === "all" ? "all saved shifts" : "last " + trRange + " days";
-    chart("pph", { type: "hbar", title: "Pallets per hour by shift", desc: (last.length < t.rows.length ? "Latest 10 of " + t.rows.length + " shifts" : rangeTxt), xName: "Shift", x: last.map(function (r) { return shiftLabel(r.startedAt); }), series: [{ id: "pph", name: "Pallets per hour", values: last.map(function (r) { return r.pph == null ? null : Math.round(r.pph); }) }], format: function (v) { return v == null ? "no data" : Math.round(v) + " /hr"; } });
-    chart("time", { type: "hbar", title: "Average full-trailer time by shift", desc: "Minutes per full trailer; early closes left out", xName: "Shift", x: last.map(function (r) { return shiftLabel(r.startedAt); }), series: [{ id: "min", name: "Minutes per trailer", values: last.map(function (r) { return r.avgFullMs == null ? null : Math.round(r.avgFullMs / 6000) / 10; }) }], format: function (v) { return v == null ? "no data" : v.toFixed(1); } });
+    chart("pph", { type: "hbar", title: "Pallets per hour by shift", desc: (last.length < t.rows.length ? "Latest 10 of " + t.rows.length + " shifts" : rangeTxt), xName: "Shift", x: last.map(function (r) { return rowLabel(r, last); }), series: [{ id: "pph", name: "Pallets per hour", values: last.map(function (r) { return r.pph == null ? null : Math.round(r.pph); }) }], format: function (v) { return v == null ? "no data" : Math.round(v) + " /hr"; } });
+    chart("time", { type: "hbar", title: "Average full-trailer time by shift", desc: "Minutes per full trailer; early closes left out", xName: "Shift", x: last.map(function (r) { return rowLabel(r, last); }), series: [{ id: "min", name: "Minutes per trailer", values: last.map(function (r) { return r.avgFullMs == null ? null : Math.round(r.avgFullMs / 6000) / 10; }) }], format: function (v) { return v == null ? "no data" : v.toFixed(1); } });
     chart("dow", { type: "bar", title: "Pallets per hour by day of week", desc: "Average of shifts that started that day, " + rangeTxt, xName: "Day", x: t.weekday.map(function (d) { return d.day; }), series: [{ id: "dow", name: "Pallets per hour", values: t.weekday.map(function (d) { return d.pph == null ? null : Math.round(d.pph); }) }], format: function (v) { return v == null ? "no data" : Math.round(v) + " /hr"; } });
     var sp = t.spread;
     $("ch-spread").hidden = !sp.n;
     if (sp.n) chart("spread", { type: "bar", title: "Trailer time spread", desc: sp.n + " full trailers · median " + sp.median.toFixed(1) + " min · middle 80% " + sp.p10.toFixed(1) + "–" + sp.p90.toFixed(1) + " min", xName: "Minutes", x: sp.bins.map(function (b) { return b.from + "–" + b.to; }), series: [{ id: "n", name: "Trailers", values: sp.bins.map(function (b) { return b.n; }) }], format: function (v) { return v == null ? "no data" : v + " trailers"; } });
     var rk = t.rank, rh = "";
     function rrow(r, kind) {
-      return '<div class="m-rank"><span class="m-rank-tag ' + kind + '">' + icon(kind === "best" ? "i-arrow-up" : "i-arrow-down", "sm") + (kind === "best" ? "Best" : "Worst") + '</span><div class="m-rank-main"><div>' + esc(shiftLabel(r.startedAt)) + '</div><div class="m-muted">' + r.pallets + " pallets · " + r.trailers + ' trailers</div></div><div class="m-rank-val">' + Math.round(r.pph) + "/hr</div></div>";
+      return '<div class="m-rank"><span class="m-rank-tag ' + kind + '">' + icon(kind === "best" ? "i-arrow-up" : "i-arrow-down", "sm") + (kind === "best" ? "Best" : "Worst") + '</span><div class="m-rank-main"><div>' + esc(dayLabel(r.startedAt) + ", " + clock(r.startedAt)) + '</div><div class="m-muted">' + r.pallets + " pallets · " + r.trailers + ' trailers</div></div><div class="m-rank-val">' + Math.round(r.pph) + "/hr</div></div>";
     }
     rk.best.forEach(function (r) { rh += rrow(r, "best"); });
     rk.worst.forEach(function (r) { rh += rrow(r, "worst"); });
@@ -464,7 +469,7 @@
 
   function renderBanners() {
     var h = "", quiet = tool === "counter" && cpane === "count";
-    if (saveFailed) h += banner("danger", "i-x-circle", "Last change was not saved", "The phone refused the write. Keep the app open and back up now from settings.", "");
+    if (saveFailed) h += banner("danger", "i-x-circle", "Last change was not saved", "The phone refused the write. Keep the app open and back up now from Settings.", "");
     if (swState === "waiting" && (tool === "settings" || (tool === "home" && homePage === "main"))) h += banner("info", "i-arrows-clockwise", "Update ready" + (waitingVer ? ": v" + waitingVer : ""), "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
     var hm = tool === "home" && homePage === "main", sa = hm && shiftRunning() ? stopAt() : null, ac = hm && !shiftRunning() ? meta.autoClosed : null;
     if (sa && sa > now() && sa - now() <= SC.AUTO.warn) h += banner("warning", "i-clock", "Shift ends at " + clock(sa), fmtMin(sa - now()) + " left.", '<button class="btn btn-primary" id="end-soon">End shift</button>');
@@ -513,13 +518,13 @@
   }
 
   var PANE_TITLE = { count: "Count", check: "Checks", lots: "Lots", log: "Log", setup: "Settings" };
-  var HOME_TITLE = { main: "Shift Buddy", inv: "Take inventory", invdone: "Order suggestions", loaded: "Start shift", proj: "Projections", pre: "Start shift", slots: "Start shift", review: "End shift", post: "End shift", tdone: "Trailer done" };
+  var HOME_TITLE = { main: "Shift Buddy", inv: "Inventory count", invdone: "Order suggestions", loaded: "Start shift", proj: "Projections", pre: "Start shift", slots: "Start shift", review: "End shift", post: "End shift", tdone: "Trailer done" };
   var TABS = ["home", "count", "lots", "log", "tools"];
   var HOME_PAGES = { home: "main", inv: "inv", invdone: "invdone", proj: "proj", "s-pre": "pre", "s-inv": "inv", "s-tr": "loaded", "s-lots": "slots", "e-rev": "review", "e-post": "post", "t-done": "tdone" };
   var SC_PAGES = { rota: "My rotation", schours: "Hours", scauto: "Auto start and alerts" };
   var FLOW_NAME = { start: "Start shift", end: "End shift" };
-  var FLOW_NEXT = { "s-pre": "Next: Inventory", "s-inv": "Next: Trailer", "s-tr": "Next: Lots", "s-lots": "Start counting", "e-rev": "Next: Checklist", "e-post": "Next: Note", "e-note": "Save and end shift" };
-  var FLOW_ICON = { "s-lots": "i-play", "e-note": "i-floppy-disk", "t-done": "i-play" };
+  var FLOW_NEXT = { "s-pre": "Next: Inventory", "s-inv": "Next: Trailer", "s-tr": "Next: Lots", "s-lots": "Start counting", "e-rev": "Next: Post-shift check", "e-post": "Next: Note", "e-note": "Save and end shift" };
+  var FLOW_ICON = { "s-lots": "i-play", "t-done": "i-play" };
   var FLOW_KEY = "shift-buddy-flow";
   var trail = [{ r: "count", y: 0 }], histAt = 0, histBusy = 0;
 
@@ -690,7 +695,7 @@
     var t = g.t, b = "";
     $("td-t").textContent = "Edit trailer " + t.trailer;
     var segs = td.draft ? td.draft.segs : t.segs;
-    b += '<p>Fixes this trailer\'s record. The lot and sticker you are on now stay as they are. Set a row to 0 pallets to drop it. The old version is kept.</p>';
+    b += '<p>Fixes this trailer\'s record. The current lot and pallet # stay as they are. Set a row to 0 pallets to drop it. The old version is kept.</p>';
     b += '<div class="field-group"><label class="field-label" for="te-tr">Trailer #</label><input class="input m-input" id="te-tr" type="number" inputmode="numeric" min="1" value="' + esc(td.draft ? td.draft.trailer : t.trailer) + '"></div>';
     b += '<div class="field-group"><label class="field-label" for="te-door">Dock door (optional)</label><input class="input m-input" id="te-door" type="text" inputmode="numeric" autocomplete="off" value="' + esc(td.draft ? td.draft.door : t.door || "") + '"></div>';
     b += '<div id="te-segs">' + segFields(segs) + "</div>";
@@ -735,7 +740,7 @@
   function removeTd() {
     var g = tdGet(); if (!g || g.open) return;
     var num = g.t.trailer;
-    confirmBox("Remove trailer " + num + "?", "<p>It leaves this shift's totals, times and Trends. It is kept under Removed trailers, where you can restore it.</p>", "Remove trailer", true).then(function (ok) {
+    confirmBox("Remove trailer " + num + "?", "<p>It leaves this shift's totals, times and Trends. It is kept under Removed trailers, where you can restore it.</p>", "Remove trailer", false).then(function (ok) {
       if (!ok) return;
       var t = now();
       openTr = null;
@@ -836,8 +841,8 @@
     var on = navigator.onLine !== false, lb = meta.lastBackupAt;
     var days = lb ? Math.floor((now() - lb) / 86400000) : null;
     $("strip").innerHTML = (saveFailed ? '<span class="m-sb bad">' + icon("i-x-circle", "sm") + "Save failed</span>" : '<span class="m-sb ok">' + icon("i-check-circle", "sm") + "Saved on phone</span>") +
-      '<span class="m-sb">' + icon(on ? "i-arrows-clockwise" : "i-lock", "sm") + (on ? "Online" : "Offline") + "</span>" +
-      (remindOn() ? '<span class="grow"></span><button type="button" data-go="settings" class="m-sb m-sb-go' + (lb && days < 7 ? "" : " warn") + '">' + icon("i-floppy-disk", "sm") + (lb ? "Backup " + (days < 1 ? "today" : days + "d ago") : "No backup") + icon("i-caret-right", "sm") + "</button>" : "");
+      '<span class="m-sb">' + icon(on ? "p-wifi-high" : "p-wifi-slash", "sm") + (on ? "Online" : "Offline") + "</span>" +
+      (remindOn() ? '<span class="grow"></span><button type="button" data-go="settings" class="m-sb m-sb-go' + (lb && days < 7 ? "" : " warn") + '">' + icon("i-floppy-disk", "sm") + (lb ? "Backup " + (days < 1 ? "today" : days + (days === 1 ? " day ago" : " days ago")) : "No backup") + icon("i-caret-right", "sm") + "</button>" : "");
   }
 
   function shiftHours() { var h = parseFloat(meta.shiftHours); return h > 0 && h <= 24 ? h : 12; }
@@ -899,7 +904,7 @@
     tg = PC.timeToGoal(L, t, shiftGoal(), liveHours());
     if (tg && (tg.met || tg.byEnd)) return { k: "success", ic: "i-check-circle", t: "On pace", d: "for goal " + shiftGoal() };
     if (tg && tg.needRate) return { k: "warning", ic: "i-warning", t: "Behind", d: "need " + Math.ceil(tg.needRate) + "/hr" };
-    return { k: "", ic: "p-gauge", t: "Pace soon", d: "" };
+    return { k: "", ic: "p-gauge", t: "Not enough data yet", d: "" };
   }
   function paceBadge(g) { return '<span class="badge' + (g.k ? " " + g.k : "") + '">' + icon(g.ic, "sm") + g.t + "</span>"; }
 
@@ -917,15 +922,15 @@
   function renderPace() {
     var h = "", ps = paceStatus(), tot = M.shiftPallets(L);
     h += '<div class="m-gauge-card">' + gauge(tot, shiftGoal(), "This shift") + "</div>";
-    h += '<div class="card"><h2 class="form-title">Pace</h2><p id="pace-status">' + ps.html + '</p><dl class="kv m-kvp"><dt>This shift</dt><dd class="m-mono">' + (ps.cur != null ? Math.round(ps.cur) + " /hr" : "–") + '</dd><dt>Your average</dt><dd class="m-mono">' + (ps.avg != null ? Math.round(ps.avg) + " /hr" : "–") + "</dd></dl><p class=\"field-help\">Pallets per hour on timed trailers, against your last 20 saved shifts.</p></div>";
+    h += '<div class="card"><h2 class="form-title">Pace</h2><p id="pace-status">' + ps.html + '</p><dl class="kv m-kvp"><dt>This shift</dt><dd class="m-mono">' + (ps.cur != null ? Math.round(ps.cur) + " /hr" : "–") + '</dd><dt>Average</dt><dd class="m-mono">' + (ps.avg != null ? Math.round(ps.avg) + " /hr" : "–") + "</dd></dl><p class=\"field-help\">Pallets per hour on timed trailers, against your last 20 saved shifts.</p></div>";
     var t = now(), hrs = liveHours(), goal = shiftGoal(), pe = PC.projectEnd(L, t, hrs), tg = PC.timeToGoal(L, t, goal, hrs), tv = PC.trailerVsAvg(L, t);
     var o = '<div class="card" id="pace-outlook"><h2 class="form-title">Shift outlook</h2>';
     if (!pe) o += '<p class="m-muted">' + icon("i-info", "sm") + " Starts when the shift does.</p>";
     else {
       o += '<dl class="kv m-kvp"><dt>Shift ends</dt><dd><span>' + clock(pe.end) + " (" + fmtH(hrs) + ")</span></dd>";
-      o += "<dt>At shift end</dt><dd>" + (pe.projected == null ? '<span class="m-muted">Need a few more minutes</span>' : '<span class="' + (pe.projected >= goal ? "badge success" : "badge warning") + '">' + icon(pe.projected >= goal ? "i-check-circle" : "i-warning", "sm") + pe.projected + " pallets</span>") + "</dd>";
-      o += "<dt>Goal reached</dt><dd>" + (tg.met ? '<span class="badge success">' + icon("i-check-circle", "sm") + "Goal met</span>" : tg.unknown ? '<span class="m-muted">Need a few more minutes</span>' : tg.byEnd ? '<span class="badge success">' + icon("i-clock", "sm") + "About " + clock(tg.at) + "</span>" : '<span class="badge warning">' + icon("i-warning", "sm") + "Not by shift end: need " + Math.ceil(tg.needRate) + "/hr</span>") + "</dd>";
-      o += "<dt>This trailer</dt><dd>" + (tv ? '<span class="badge ' + (tv.diff <= 0 ? "success" : "warning") + '">' + icon(tv.diff <= 0 ? "i-check-circle" : "i-warning", "sm") + (Math.abs(tv.diff) < 30000 ? "On your average" : (tv.diff <= 0 ? "Ahead by " : "Behind by ") + M.fmt(Math.abs(tv.diff))) + "</span>" : '<span class="m-muted">After your first full trailer</span>') + "</dd>";
+      o += "<dt>At shift end</dt><dd>" + (pe.projected == null ? '<span class="m-muted">Not enough data yet</span>' : '<span class="' + (pe.projected >= goal ? "badge success" : "badge warning") + '">' + icon(pe.projected >= goal ? "i-check-circle" : "i-warning", "sm") + pe.projected + " pallets</span>") + "</dd>";
+      o += "<dt>Goal reached</dt><dd>" + (tg.met ? '<span class="badge success">' + icon("i-check-circle", "sm") + "Goal met</span>" : tg.unknown ? '<span class="m-muted">Not enough data yet</span>' : tg.byEnd ? '<span class="badge success">' + icon("i-clock", "sm") + "About " + clock(tg.at) + "</span>" : '<span class="badge warning">' + icon("i-warning", "sm") + "Not by shift end: need " + Math.ceil(tg.needRate) + "/hr</span>") + "</dd>";
+      o += "<dt>This trailer</dt><dd>" + (tv ? '<span class="badge ' + (tv.diff <= 0 ? "success" : "warning") + '">' + icon(tv.diff <= 0 ? "i-check-circle" : "i-warning", "sm") + (Math.abs(tv.diff) < 30000 ? "On average" : (tv.diff <= 0 ? "Ahead by " : "Behind by ") + M.fmt(Math.abs(tv.diff))) + "</span>" : '<span class="m-muted">After your first full trailer</span>') + "</dd>";
       o += "<dt>Pallets/hr</dt><dd class=\"m-mono\">" + (pe.perHour == null ? "–" : Math.round(pe.perHour) + " overall") + "</dd></dl>";
       var dsh = downShift(t), wk = PC.start(L) ? t - PC.start(L) - dsh.total : 0;
       if (dsh.total > 0) o += '<dl class="kv m-kvp"><dt>Downtime</dt><dd><span>' + fmtMin(dsh.total) + (dsh.byReason[0] ? " · most " + esc(dsh.byReason[0].reason) : "") + "</span></dd><dt>Working rate</dt><dd class=\"m-mono\">" + (wk >= 300000 ? Math.round(M.shiftPallets(L) / (wk / 3600000)) + " /hr" : "–") + "</dd></dl>";
@@ -943,7 +948,7 @@
     var fc = PJ.forecast(L, PJ.AHEAD, now()), fOrd = liveOrder(fc);
     h += '<div class="card" id="pace-next"><h2 class="form-title">Next ' + fc.length + " trailers</h2>";
     fc.forEach(function (f) {
-      h += '<div class="m-pace-tr"><h3 class="m-pace-trh">Trailer ' + f.trailer + (f.current ? ' <span class="badge accent">' + icon("i-clock", "sm") + "Loading " + f.loaded + "/" + L.tsz + "</span>" : "") + "</h3>" + miniMap(f.segs, L.tsz, fOrd) + "</div>";
+      h += '<div class="m-pace-tr"><h3 class="m-pace-trh">Trailer ' + f.trailer + (f.current ? ' <span class="badge accent">' + icon("i-clock", "sm") + "Current: " + f.loaded + "/" + L.tsz + "</span>" : "") + "</h3>" + miniMap(f.segs, L.tsz, fOrd) + "</div>";
     });
     h += "</div>";
     $("pace-body").innerHTML = h;
@@ -988,11 +993,11 @@
       if (s.order.length) h += '<div class="banner warning" role="status">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Order ' + s.order.length + '</div><div class="b-msg">' + s.order.map(function (o) { return esc(o.name) + ": " + o.short + (o.unit ? " " + esc(o.unit) : ""); }).join(", ") + "</div></div></div>";
       else h += '<div class="banner success" role="status">' + icon("i-check-circle") + '<div class="b-body"><div class="b-title">Nothing below minimum</div></div></div>';
       h += "</div>";
-    } else h += '<div class="card"><p class="m-muted">' + icon("i-info", "sm") + " No counts yet. Take inventory to see stock against minimums.</p></div>";
+    } else h += '<div class="card"><p class="m-muted">' + icon("i-info", "sm") + " No inventory counts yet. Start one to compare stock with minimums.</p></div>";
     $("stock-body").innerHTML = h;
     var list = inventories.slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 15), hh = "";
     if (list.length) {
-      hh = '<div class="card"><h2 class="form-title">Count history</h2><div class="m-table">';
+      hh = '<div class="card"><h2 class="form-title">Inventory count history</h2><div class="m-table">';
       list.forEach(function (iv) {
         var s2 = MAT.suggest(iv.counts), open = stockOpen === iv.id;
         hh += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-ih-cols m-li-tap" data-ih="' + esc(iv.id) + '" aria-expanded="' + open + '"><span>' + dayLabel(iv.at) + " " + clock(iv.at) + '</span><span>' + (iv.kind === "start" ? "Start of shift" : "Count") + "</span><span>" + (s2.order.length ? '<span class="badge warning">' + icon("i-warning", "sm") + s2.order.length + " low</span>" : '<span class="badge success">' + icon("i-check", "sm") + "OK</span>") + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
@@ -1024,7 +1029,7 @@
     $("home-date").textContent = d.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" });
     var st = M.stats(L.log), tot = M.shiftPallets(L), last = sortedShifts(false)[0], pg = paceGlance(), h;
     if (shiftRunning()) {
-      h = homeRow("Status", '<span class="badge success">' + icon("i-clock", "sm") + "Shift in progress</span>") + (L.shiftStart ? homeRow("Started", '<span class="m-mono">' + clock(L.shiftStart) + "</span>") : "") + homeRow("Pace", "<span>" + paceBadge(pg) + (pg.d ? ' <span class="m-muted">' + esc(pg.d) + "</span>" : "") + "</span>", "pace") + homeRow("Trailers done", '<span class="m-mono">' + L.log.length + "</span>", "log") + homeRow("Loading", "<span>Trailer " + L.trailer + " · " + L.cnt + "/" + L.tsz + " · lot " + esc(L.needLot ? "needed" : L.lotLabel) + "</span>", "count");
+      h = homeRow("Status", '<span class="badge success">' + icon("i-clock", "sm") + "Shift in progress</span>") + (L.shiftStart ? homeRow("Started", '<span class="m-mono">' + clock(L.shiftStart) + "</span>") : "") + homeRow("Pace", "<span>" + paceBadge(pg) + (pg.d ? ' <span class="m-muted">' + esc(pg.d) + "</span>" : "") + "</span>", "pace") + homeRow("Trailers done", '<span class="m-mono">' + L.log.length + "</span>", "log") + homeRow("Current trailer", "<span>" + L.trailer + " · " + L.cnt + "/" + L.tsz + " · lot " + esc(L.needLot ? "needed" : L.lotLabel) + "</span>", "count");
       $("home-start-t").textContent = "Continue shift";
       $("home-end").hidden = false;
     } else {
@@ -1052,7 +1057,7 @@
   function weightChart() { return PJ.normChart(meta.weightChart); }
 
   function chartHint() {
-    return weightChart() ? "" : '<div class="banner info m-chart-hint" role="note">' + icon("i-info") + '<div class="b-body"><div class="b-title">No weight chart on this phone</div><div class="b-msg">Bags and weight show once you enter bags and pounds per pallet.</div></div><div class="b-act"><button class="btn" type="button" data-chart-go>Enter weights</button></div></div>';
+    return weightChart() ? "" : '<div class="banner info m-chart-hint" role="note">' + icon("i-info") + '<div class="b-body"><div class="b-title">No weight chart on this phone</div><div class="b-msg">Bags and weight show once you enter bags and lbs per pallet.</div></div><div class="b-act"><button class="btn" type="button" data-chart-go>Enter weights</button></div></div>';
   }
 
   function goChart() {
@@ -1122,7 +1127,7 @@
     if (chartEdit || !c) {
       ch += '<p class="field-help">Used for bags and weight on bills of lading. Kept on this phone and in backups.</p><div class="m-form-grid">' +
         '<div class="field-group"><label class="field-label" for="pj-bags">Bags per pallet</label><input class="input m-input" id="pj-bags" type="number" inputmode="numeric" min="1" value="' + (c ? c.bags : "") + '"></div>' +
-        '<div class="field-group"><label class="field-label" for="pj-lbs">Pounds per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + (c ? c.lbs : "") + '"></div></div>' +
+        '<div class="field-group"><label class="field-label" for="pj-lbs">Lbs per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + (c ? c.lbs : "") + '"></div></div>' +
         '<div class="form-actions">' + (c ? '<button class="btn m-action" id="pj-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action" id="pj-save">Save chart</button></div>';
     } else {
       ch += '<dl class="kv m-kvp"><dt>Bags per pallet</dt><dd class="m-mono">' + c.bags + '</dd><dt>Lbs per pallet</dt><dd class="m-mono">' + c.lbs + '</dd><dt>20 pallets</dt><dd class="m-mono">' + PJ.fmtLbs(PJ.weight(20, c)) + '</dd></dl><div class="m-btnrow"><button class="btn m-action" id="pj-edit">Change</button><button class="btn m-action" id="pj-check" aria-expanded="' + chartCheck + '">' + icon(chartCheck ? "i-caret-up" : "i-caret-down") + "Check 1 to " + L.tsz + "</button></div>";
@@ -1137,12 +1142,12 @@
     var b = "", today = M.ymd(now());
     var fc = PJ.forecast(L, PJ.AHEAD, now()), anyUnk = false;
     b += '<h3 class="form-title m-pj-h">Next ' + fc.length + " trailers</h3>";
-    b += chartHint() + '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Setup)" + (c ? "; " + c.bags + " bags and " + c.lbs.toLocaleString("en-US") + " lbs per pallet from your weight chart" : "") + ". Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
+    b += chartHint() + '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Settings)" + (c ? "; " + c.bags + " bags and " + c.lbs.toLocaleString("en-US") + " lbs per pallet from your weight chart" : "") + ". Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
     b += '<div class="m-table" id="pj-fc">';
     fc.forEach(function (f, k) {
       var ls = PJ.bols(f.segs, f.trailer, today, c), open = pjOpen === "f" + k;
       if (ls.some(function (x) { return x.unknown; })) anyUnk = true;
-      b += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-pjt-cols m-li-tap" data-pj="f' + k + '" aria-expanded="' + open + '" aria-label="Trailer ' + f.trailer + (f.current ? ", loading now" : "") + '"><span class="m-c-tr">' + f.trailer + '</span><span class="m-c-lots">' + ls.map(function (x) { return "<span" + (x.unknown ? ' class="m-muted"' : "") + ">" + esc(PJ.lotName(x)) + ' <span class="m-mono">' + x.pallets + "</span></span>"; }).join("") + (f.current ? '<span class="badge accent">' + icon("i-clock", "sm") + "Loading " + f.loaded + "/" + L.tsz + "</span>" : "") + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(L.tsz, c)) : L.tsz) + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
+      b += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-pjt-cols m-li-tap" data-pj="f' + k + '" aria-expanded="' + open + '" aria-label="Trailer ' + f.trailer + (f.current ? ", current trailer" : "") + '"><span class="m-c-tr">' + f.trailer + '</span><span class="m-c-lots">' + ls.map(function (x) { return "<span" + (x.unknown ? ' class="m-muted"' : "") + ">" + esc(PJ.lotName(x)) + ' <span class="m-mono">' + x.pallets + "</span></span>"; }).join("") + (f.current ? '<span class="badge accent">' + icon("i-clock", "sm") + "Current: " + f.loaded + "/" + L.tsz + "</span>" : "") + '</span><span class="m-c-num">' + (c ? PJ.fmtLbs(PJ.weight(L.tsz, c)) : L.tsz) + '</span><span class="m-li-go">' + icon(open ? "i-caret-up" : "i-caret-down") + "</span></button>";
       if (open) b += '<div class="m-tr-dt">' + bolSet(ls, "f" + k + "-") + "</div>";
       b += "</div>";
     });
@@ -1289,7 +1294,7 @@
     if (old && JSON.stringify(old.counts) === JSON.stringify(counts)) return Promise.resolve(true);
     var rec = old ? Object.assign({}, old, { counts: counts, updatedAt: t }) : { id: M.newId("i", t), at: t, kind: ff ? "start" : "check", counts: counts, updatedAt: t };
     return enqueue(function () { return db.put("inventories", rec); }).then(function () {
-      if (saveFailed) { toast("Could not save the count", "danger"); return false; }
+      if (saveFailed) { toast("Could not save the inventory count. Try again.", "danger"); return false; }
       inventories = inventories.filter(function (x) { return x.id !== rec.id; }).concat([rec]); lastInv = rec;
       if (ff && flow) { flow.invId = rec.id; saveFlow(); }
       if (!ff) showInvDone(rec);
@@ -1334,7 +1339,7 @@
     if (typed.length) groups.unshift({ label: "On this trailer", lots: typed });
     $("ld-lots").innerHTML = chipGroups(groups, "data-ldl", function (l, a) { return '<button type="button" class="btn m-ld-lot' + (cmap[l] != null ? " m-lc-" + cmap[l] : "") + '" ' + a + ' aria-pressed="' + (l === cur) + '">' + (cmap[l] != null ? '<i aria-hidden="true"></i>' : "") + esc(l) + "</button>"; });
     document.querySelectorAll("[data-ldm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ldm === ldMode)); });
-    $("ld-help").textContent = ldMode === "fill" ? "Tap the last loaded pallet. Everything from the nose to it fills with the lot above." : "Tap a spot to add or remove one pallet. Pick another lot first to change a pallet's lot.";
+    $("ld-help").textContent = ldMode === "fill" ? "Tap the last loaded pallet. Everything from the front to it fills with the lot above." : "Tap a spot to add or remove one pallet. Pick another lot first to change a pallet's lot.";
     var n = LM.count(ldCells), gp = LM.gaps(ldCells), sum;
     if (!n) sum = '<span class="m-status">' + icon("i-info", "sm") + "Nothing marked yet</span>";
     else sum = '<span class="m-status ok">' + icon("i-check-circle", "sm") + n + " on the trailer: " + segs.map(function (x) { return esc(lotText(x.lot)) + " " + x.n; }).join(", ") + "</span>";
@@ -1375,14 +1380,14 @@
     var h = "", first = flow.lots[0], cells = trailerCells();
     flow.lots.forEach(function (l, i) {
       var held = l === flow.trLot;
-      h += '<div class="m-trow m-sl-cols"><span class="m-lot-ix">' + (i + 1) + '</span><span class="m-c-name"><span>' + esc(l) + "</span><small>" + (held ? "On the trailer now" : i ? "After " + esc(flow.lots[i - 1]) : "Counting starts here") + "</small></span>" + (held ? "" : '<button type="button" class="btn btn-icon m-lot-x" data-slx="' + i + '" aria-label="Remove lot ' + esc(l) + '">' + icon("i-x") + "</button>") + "</div>";
+      h += '<div class="m-trow m-sl-cols"><span class="m-lot-ix">' + (i + 1) + '</span><span class="m-c-name"><span>' + esc(l) + "</span><small>" + (held ? "On the current trailer" : i ? "After " + esc(flow.lots[i - 1]) : "Counting starts here") + "</small></span>" + (held ? "" : '<button type="button" class="btn btn-icon m-lot-x" data-slx="' + i + '" aria-label="Remove lot ' + esc(l) + '">' + icon("i-x") + "</button>") + "</div>";
     });
     $("sl-list").innerHTML = h || '<div class="m-empty">No lots yet. Add the first one below.</div>';
     $("sl-next-w").hidden = !first;
     if (first) {
       var dflt = first === flow.trLot ? LM.defaultNext(cells) : (L.lotUsed[first] || 0) < L.lsz ? (L.lotUsed[first] || 0) + 1 : 1, key = first + "|" + dflt;
       if (flow.nextKey !== key) { flow.nextKey = key; delete flow.v["ld-next"]; }
-      $("ld-next-l").textContent = "Next pallet sticker for lot " + first;
+      $("ld-next-l").textContent = "Next pallet # for lot " + first;
       if (document.activeElement !== $("ld-next")) $("ld-next").value = fval("ld-next", dflt);
     }
     var gs = lotChoices().map(function (g) { return { label: g.label, lots: g.lots.filter(function (l) { return flow.lots.indexOf(l) < 0; }) }; }).filter(function (g) { return g.lots.length; });
@@ -1420,8 +1425,8 @@
     src.log.concat([{ segs: src.segs }]).forEach(function (x) { x.segs.forEach(function (s) { if (lots.indexOf(s.lot) < 0) lots.push(s.lot); }); });
     var otBox = !ot ? "" : '<div class="banner ' + (flow.move ? "info" : "warning") + '" id="rev-ot">' + icon(flow.move ? "i-info" : "i-clock") + '<div class="b-body"><div class="b-title">' + ot + " pallet" + (ot === 1 ? "" : "s") + " after " + esc(dayClock(base)) + '</div><div class="b-msg">' + (flow.move ? "Moving to the next shift, which starts when you save." : "Kept in this shift and flagged as overtime.") + '</div></div></div><button class="btn m-wide" id="rev-move">' + icon(flow.move ? "i-arrow-u-up-left" : "i-caret-right") + (flow.move ? "Keep in this shift as overtime" : "Move to the next shift") + "</button>";
     $("rev-step").innerHTML = stepText();
-    $("rev-body").innerHTML = '<div class="m-kvlist">' + homeRow("Pallets", M.shiftPallets(src) + " of " + shiftGoal() + " goal") + homeRow("Trailers done", src.log.length) + (src.cnt ? homeRow("Still open", "Trailer " + src.trailer + ", " + src.cnt + " of " + L.tsz) : "") + homeRow("Lots", esc(lots.join(", "))) + homeRow("Downtime", dn.total ? fmtMin(dn.total) : "None") + homeRow("Shift", dayClock(from) + " to " + clock(flow.move ? base : t)) + "</div>" + otBox +
-      '<button class="btn m-wide" id="rev-times">' + icon("i-clock") + "Correct shift times</button>" + (flow.stop ? '<button class="btn m-wide" id="rev-save">' + "Save now, skip checklist and note</button>" : "") +
+    $("rev-body").innerHTML = '<div class="m-kvlist">' + homeRow("Pallets", M.shiftPallets(src) + " of " + shiftGoal() + " goal") + homeRow("Trailers done", src.log.length) + (src.cnt ? homeRow("Still open", "Trailer " + src.trailer + ", " + src.cnt + " of " + L.tsz) : "") + homeRow("Lots", esc(lots.join(", "))) + homeRow("Downtime", dn.total ? fmtMin(dn.total) : "None") + homeRow("Shift", dayClock(from) + " – " + clock(flow.move ? base : t)) + "</div>" + otBox +
+      '<button class="btn m-wide" id="rev-times">' + icon("i-clock") + "Correct shift times</button>" + (flow.stop ? '<button class="btn m-wide" id="rev-save">' + "Save now, skip check and note</button>" : "") +
       (od ? '<div class="banner warning">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Downtime is still running: ' + esc(od.reason) + '</div><div class="b-msg">Started ' + clock(od.start) + "." + (flow.stop ? " It ends with the shift at " + clock(t) + "." : "") + "</div></div></div>" : "");
   }
 
@@ -1440,7 +1445,7 @@
   function finishDone() {
     var no = flow.no, nt = parseInt($("dn-tr").value, 10), nd = M.normDoor($("dn-door").value), lot = L.needLot ? $("dn-lot").value.trim() : "", st = parseInt($("dn-st").value, 10);
     if (isNaN(nt) || nt < 1) nt = L.trailer;
-    if (lot && !isNaN(st) && (st < 1 || st > L.lsz)) { toast("The first sticker must be 1 to " + L.lsz, "warning"); $("dn-st").focus(); return; }
+    if (lot && !isNaN(st) && (st < 1 || st > L.lsz)) { toast("The first pallet # must be 1 to " + L.lsz, "warning"); $("dn-st").focus(); return; }
     var miss = [].filter.call(document.querySelectorAll("[data-dep]"), function (c) { return !c.checked; }).map(function (c) { return c.nextElementSibling.textContent.toLowerCase(); });
     if (nt !== L.trailer || nd !== L.door || lot) {
       push(); L.trailer = nt; L.door = nd;
@@ -1452,7 +1457,7 @@
   }
 
   function askLot() {
-    openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: 1, ok: "Start lot" });
+    openEdit("needlot", { title: "Which lot is next?", sub: "Lot " + L.lotLabel + " is full and your list has no more lots. Enter the next lot number to keep counting.", l1: "Next lot number", v1: "", ph: M.nextLabel(L.lotLabel), l2: "First pallet #", v2: 1, ok: "Start lot" });
   }
 
   function afterFinish(t) {
@@ -1686,7 +1691,7 @@
       }
       $("tm-i").innerHTML = h;
       $("tm-ok").disabled = !!r.error;
-      $("tm-ok").textContent = r.over || r.error ? "Save and end" : "Save";
+      $("tm-ok").textContent = r.over || r.error ? "Save and end shift" : "Save times";
     }
     $("tm-s").value = inputTime(was.s);
     $("tm-e").value = inputTime(was.e);
@@ -1757,7 +1762,7 @@
         meta.lastBackupAt = t;
         return db.setMeta("lastBackupAt", t).then(function () { render(); toast("Backup saved: " + b.shifts.length + " shifts", "success"); });
       });
-    }).catch(function (e) { toast("Backup failed: " + e.message, "danger"); });
+    }).catch(function (e) { console.error(e); toast("Could not make the backup. Close the app, open it and try again.", "danger"); });
   }
 
   function exportCsv(list, name) {
@@ -1767,7 +1772,7 @@
 
   function importText(text, sourceName) {
     var parsed, inc;
-    try { parsed = JSON.parse(text); } catch (e) { toast("That file is not JSON.", "danger"); return Promise.resolve(); }
+    try { parsed = JSON.parse(text); } catch (e) { toast("That is not a backup file. Choose a Shift Buddy backup.", "danger"); return Promise.resolve(); }
     try { inc = X.readIncoming(parsed); } catch (e) { toast(e.message, "danger"); return Promise.resolve(); }
     var t = now();
     var adopt = null, liveRec = null, liveKey = inc.live ? X.hash(X.canon(inc.live)) : null;
@@ -1911,28 +1916,28 @@
 
   var eqDraft = { answers: {}, note: "" }, eqOpen = null;
   function renderEquip() {
-    var h = '<div class="card m-form"><h2 class="form-title">Pre-use check</h2>';
+    var h = '<div class="card m-form"><h2 class="form-title">Equipment check</h2>';
     h += '<div class="field-group"><label class="field-label" for="eq-unit">Unit</label><input class="input" id="eq-unit" autocomplete="off" value="' + esc(eqDraft.unit != null ? eqDraft.unit : meta.lastUnit || "") + '"></div>';
     h += '<button class="btn m-wide m-action" id="eq-all">' + icon("i-check-circle") + "Mark all OK</button>";
     h += '<div class="m-eq-list">';
     LG.EQUIP_ITEMS.forEach(function (it) {
       var v = eqDraft.answers[it[0]];
       h += '<div class="m-eq-row"><span class="m-eq-l">' + esc(it[1]) + '</span><div class="m-seg" role="group" aria-label="' + esc(it[1]) + '">' +
-        '<button class="btn' + (v === true ? " btn-primary" : "") + '" data-eq="' + it[0] + '" data-v="1" aria-pressed="' + (v === true) + '">' + icon("i-check", "sm") + "OK</button>" +
-        '<button class="btn' + (v === false ? " btn-danger-solid" : "") + '" data-eq="' + it[0] + '" data-v="0" aria-pressed="' + (v === false) + '">' + icon("i-x", "sm") + "Problem</button></div></div>";
+        '<button class="btn' + "" + '" data-eq="' + it[0] + '" data-v="1" aria-pressed="' + (v === true) + '">' + icon("i-check", "sm") + "OK</button>" +
+        '<button class="btn' + "" + '" data-eq="' + it[0] + '" data-v="0" aria-pressed="' + (v === false) + '">' + icon("i-x", "sm") + "Problem</button></div></div>";
     });
     h += "</div>";
     h += '<div class="field-group"><label class="field-label" for="eq-note">Note</label><textarea class="textarea" id="eq-note" rows="2">' + esc(eqDraft.note || "") + "</textarea></div>";
     var n = Object.keys(eqDraft.answers).length;
-    h += '<button class="btn btn-primary m-wide m-action" id="eq-save">' + icon("i-floppy-disk") + "Save check (" + n + " of " + LG.EQUIP_ITEMS.length + ")</button></div>";
+    h += '<button class="btn btn-primary m-wide m-action" id="eq-save">' + "Save check (" + n + " of " + LG.EQUIP_ITEMS.length + ")</button></div>";
     var hist = logs.filter(function (r) { return r.kind === "equip"; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 30);
     h += '<div class="card" id="eq-hist"><h2 class="form-title">History</h2>';
-    if (!hist.length) h += '<p class="m-muted">' + icon("i-info", "sm") + " No checks saved yet.</p>";
+    if (!hist.length) h += '<p class="m-muted">' + icon("i-info", "sm") + " No equipment checks saved yet.</p>";
     else {
       h += '<div class="m-table">';
       hist.forEach(function (r) {
         var res = LG.equipResult(r), open = eqOpen === r.id;
-        var bd = res.problems.length ? '<span class="badge warning">' + icon("i-warning", "sm") + res.problems.length + " problem" + (res.problems.length === 1 ? "" : "s") + "</span>" : res.skipped.length ? '<span class="badge">' + icon("i-info", "sm") + res.skipped.length + " not checked</span>" : '<span class="badge success">' + icon("i-check-circle", "sm") + "Pass</span>";
+        var bd = res.problems.length ? '<span class="badge warning">' + icon("i-warning", "sm") + res.problems.length + " problem" + (res.problems.length === 1 ? "" : "s") + "</span>" : res.skipped.length ? '<span class="badge">' + icon("i-info", "sm") + res.skipped.length + " not checked</span>" : '<span class="badge success">' + icon("i-check-circle", "sm") + "OK</span>";
         h += '<div class="m-tr' + (open ? " open" : "") + '"><button class="m-trow m-eqh-cols m-li-tap" data-eqh="' + esc(r.id) + '" aria-expanded="' + open + '"><span>' + dayLabel(r.at) + " " + clock(r.at) + '</span><span>' + esc(r.unit || "–") + "</span>" + bd + "</button>";
         if (open) h += '<div class="m-tr-dt"><dl class="kv m-kvp">' + r.items.map(function (i) { return "<dt>" + esc(i.label) + "</dt><dd>" + (i.ok === true ? '<span class="badge success">' + icon("i-check", "sm") + "OK</span>" : i.ok === false ? '<span class="badge warning">' + icon("i-warning", "sm") + "Problem</span>" : '<span class="badge">Not checked</span>') + "</dd>"; }).join("") + (r.note ? "<dt>Note</dt><dd><span>" + esc(r.note) + "</span></dd>" : "") + "</dl></div>";
         h += "</div>";
@@ -1948,11 +1953,11 @@
     var d = rjDraft || { lot: L.lotLabel || "", sticker: "", reason: LG.REJECT_REASONS[0], held: meta.lastHeld || "", note: "" };
     var h = '<div class="card m-form"><h2 class="form-title">Log a reject pallet</h2><p class="field-help">For the record only. Trailer, lot and shift counts do not change: the sticker goes on a good pallet.</p>';
     h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="rj-lot">Lot</label><input class="input m-input" id="rj-lot" inputmode="numeric" autocomplete="off" value="' + esc(d.lot) + '"></div>';
-    h += '<div class="field-group"><label class="field-label" for="rj-st">Sticker #</label><input class="input m-input" id="rj-st" inputmode="numeric" autocomplete="off" value="' + esc(d.sticker) + '"></div></div>';
+    h += '<div class="field-group"><label class="field-label" for="rj-st">Pallet #</label><input class="input m-input" id="rj-st" inputmode="numeric" autocomplete="off" value="' + esc(d.sticker) + '"></div></div>';
     h += '<div class="field-group"><label class="field-label" for="rj-rs">Reason</label><select class="select" id="rj-rs">' + LG.REJECT_REASONS.map(function (r) { return "<option" + (r === d.reason ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("") + "</select></div>";
     h += '<div class="field-group"><label class="field-label" for="rj-held">Held where</label><input class="input" id="rj-held" autocomplete="off" value="' + esc(d.held) + '"></div>';
     h += '<div class="field-group"><label class="field-label" for="rj-note">Note</label><textarea class="textarea" id="rj-note" rows="2">' + esc(d.note) + "</textarea></div>";
-    h += '<button class="btn btn-primary m-wide m-action" id="rj-save">' + icon("i-plus") + "Log reject</button></div>";
+    h += '<button class="btn btn-primary m-wide m-action" id="rj-save">' + icon("p-prohibit") + "Log reject</button></div>";
     var all = logs.filter(function (r) { return r.kind === "reject"; }).sort(function (a, b) { return b.at - a.at; });
     var op = all.filter(function (r) { return r.status === "open"; }), dn = all.filter(function (r) { return r.status !== "open"; });
     function row(r) {
@@ -1998,7 +2003,7 @@
     $("reject-body").addEventListener("click", function (e) {
       if (e.target.closest("#rj-save")) {
         var v = rjRead();
-        if (!v.lot.trim() && !v.sticker.trim()) { toast("Enter the lot or sticker number", "warning"); return; }
+        if (!v.lot.trim() && !v.sticker.trim()) { toast("Enter the lot or pallet number", "warning"); return; }
         var held = v.held.trim();
         if (held && held !== meta.lastHeld) { meta.lastHeld = held; enqueue(function () { return db.setMeta("lastHeld", held); }); }
         rjDraft = null;
@@ -2054,8 +2059,8 @@
     var nx = SC.after(d, 3);
     h += '<p class="m-step"><b>3.</b> Check the next shifts after that</p><div id="sc-check">' + (nx.length ? nx.map(function (x) { return "<p><b>" + mdy(x.date, { weekday: "short", month: "short", day: "numeric" }) + "</b> · " + SC.TYPES[x.type] + "</p>"; }).join("") : '<p class="m-muted">Shows here once you mark a shift.</p>') + "</div>";
     if (d.times) h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="sc-ds">Day shift starts</label><input class="input" type="time" id="sc-ds" value="' + esc(d.dayStart) + '"></div><div class="field-group"><label class="field-label" for="sc-ns">Night shift starts</label><input class="input" type="time" id="sc-ns" value="' + esc(d.nightStart) + '"></div></div>';
-    else h += '<div class="m-pair"><span id="sc-times-now">Day ' + hrs(d.dayStart, d.hours) + "<br>Night " + hrs(d.nightStart, d.hours) + '</span><button class="btn m-action" type="button" id="sc-times-t">Change times</button></div>';
-    h += '<div class="m-btnrow">' + (cfg ? '<button class="btn m-action" id="sc-setup-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action grow" id="sc-setup-save">' + icon("i-floppy-disk") + "Save rotation</button></div>";
+    else h += '<div class="m-pair"><span id="sc-times-now">Day ' + hrs(d.dayStart, d.hours) + "<br>Night " + hrs(d.nightStart, d.hours) + '</span><button class="btn" type="button" id="sc-times-t">Change times</button></div>';
+    h += '<div class="m-btnrow">' + (cfg ? '<button class="btn m-action" id="sc-setup-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action grow" id="sc-setup-save">' + "Save rotation</button></div>";
     return h + (cfg ? '<p class="field-help">Single days you changed on the calendar stay changed.</p>' : "") + "</div>";
   }
 
@@ -2068,7 +2073,7 @@
     h += calGrid(from, 28, function (k) { var p = SC.plan(cfg, ovr, k); return { type: p.type, edited: p.src === "edit", attr: 'data-scd="' + k + '"' }; });
     h += '<p class="field-help">Tap a day to change it. * marks a day you changed.</p></div>';
     var wk = SC.summary(cfg, ovr, workedList(), SC.weekStart(today), 7).total;
-    h += '<button class="btn m-wide" id="sc-settings">' + icon("i-arrows-clockwise") + "Change my rotation</button>";
+    h += '<button class="btn m-wide" id="sc-settings">' + icon("p-calendar-dots") + "Change my rotation</button>";
     h += '<button class="btn m-wide m-linkrow" id="sc-hours"><span>Hours: ' + fmtH(wk.sched + wk.schedOT) + " this week</span>" + icon("i-caret-right") + "</button>";
     return h + '<button class="btn m-wide m-linkrow" id="sc-auto-go"><span>Auto start and alerts: ' + (autoOn() ? "On" : "Off") + "</span>" + icon("i-caret-right") + "</button>";
   }
@@ -2179,7 +2184,7 @@
     h += "<dt>Most trailers</dt><dd><span><b>" + r.most.value + "</b> · " + dayLabel(r.most.at) + "</span></dd></dl>";
     if (shiftRunning()) h += "<p>" + (tot > r.best.value ? '<span class="badge success">' + icon("i-trophy", "sm") + "New best this shift: " + tot + " pallets</span>" : '<span class="badge">' + icon("i-trophy", "sm") + (r.best.value - tot + 1) + " more pallets to beat your best</span>") + "</p>";
     h += "</div>";
-    h += '<div class="card" id="rec-streak"><h2 class="form-title">Goal streak</h2><dl class="kv m-kvp"><dt>Current</dt><dd><span><b>' + r.streak + "</b> shift" + (r.streak === 1 ? "" : "s") + " at " + g + "+ pallets</span></dd><dt>Best</dt><dd><span><b>" + r.bestStreak + "</b> shift" + (r.bestStreak === 1 ? "" : "s") + (r.bestStreakEnd ? " · ended " + dayLabel(r.bestStreakEnd) : "") + "</span></dd></dl><p class=\"field-help\">Counts saved shifts that reached your shift goal (" + g + ", set in Setup).</p></div>";
+    h += '<div class="card" id="rec-streak"><h2 class="form-title">Goal streak</h2><dl class="kv m-kvp"><dt>Current</dt><dd><span><b>' + r.streak + "</b> shift" + (r.streak === 1 ? "" : "s") + " at " + g + "+ pallets</span></dd><dt>Best</dt><dd><span><b>" + r.bestStreak + "</b> shift" + (r.bestStreak === 1 ? "" : "s") + (r.bestStreakEnd ? " · ended " + dayLabel(r.bestStreakEnd) : "") + "</span></dd></dl><p class=\"field-help\">Counts saved shifts that reached your shift goal (" + g + ", set in Settings).</p></div>";
     h += '<div class="card" id="rec-tot"><h2 class="form-title">All time</h2><dl class="kv m-kvp"><dt>Shifts</dt><dd class="m-mono">' + r.shifts + '</dd><dt>Pallets</dt><dd class="m-mono">' + r.pallets.toLocaleString("en-US") + '</dd><dt>Trailers</dt><dd class="m-mono">' + r.trailers + "</dd></dl></div>";
     $("rec-body").innerHTML = h;
   }
@@ -2298,15 +2303,15 @@
       save(); render(); buzz([40, 60, 40]);
       afterFinish(t);
     };
-    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the trailer you are loading now and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "", ld1: "Current door", d1: L.door || "", ld2: "Next door", d2: L.nextDoor || "" }); };
+    $("trbtn").onclick = function () { openEdit("trailer", { title: "Trailers", sub: "Set the current trailer and, if you know it, the next one.", l1: "Current trailer #", v1: L.trailer, num1: true, l2: "Next trailer # (optional)", v2: L.nextTrailer || "", ld1: "Current door", d1: L.door || "", ld2: "Next door", d2: L.nextDoor || "" }); };
     $("lotbtn").onclick = function () {
       if (L.needLot) { askLot(); return; }
-      openEdit("lot", { title: "Lot and pallet", sub: "Fix the lot number or the next sticker number.", l1: "Lot number", v1: L.lotLabel, l2: "Next pallet sticker (1-" + L.lsz + ")", v2: L.used + 1 });
+      openEdit("lot", { title: "Lot and pallet", sub: "Fix the lot number or the next pallet number.", l1: "Lot number", v1: L.lotLabel, l2: "Next pallet # (1–" + L.lsz + ")", v2: L.used + 1 });
     };
     $("newlot").onclick = function () {
       if (L.needLot) { askLot(); return; }
       var nx = M.peekNext(L, L.lotLabel);
-      openEdit("newlot", { title: "Next lot", sub: "Ends this lot and starts the one below.", l1: "Lot number", v1: nx || "", ph: M.nextLabel(L.lotLabel), l2: "First pallet sticker", v2: nx ? (L.lotUsed[nx] || 0) + 1 : 1, ok: "Start lot" });
+      openEdit("newlot", { title: "Next lot", sub: "Ends this lot and starts the one below.", l1: "Lot number", v1: nx || "", ph: M.nextLabel(L.lotLabel), l2: "First pallet #", v2: nx ? (L.lotUsed[nx] || 0) + 1 : 1, ok: "Start lot" });
     };
     $("ov-i").addEventListener("input", function () {
       if (ovMode === "newlot" || ovMode === "needlot") {
@@ -2388,7 +2393,7 @@
       if (!(hr > 0 && hr <= 24)) { toast("Enter a shift length from 1 to 24 hours", "warning"); return; }
       document.activeElement.blur();
       enqueue(function () { return db.setMeta("shiftGoal", g).then(function () { return db.setMeta("shiftHours", hr); }); }).then(function () {
-        if (saveFailed) { toast("Could not save", "danger"); return; }
+        if (saveFailed) { toast("Could not save the goal. Try again.", "danger"); return; }
         meta.shiftGoal = g; meta.shiftHours = hr; render(); toast("Goal " + g + " pallets in " + hr + " hours", "success");
       });
     };
@@ -2397,7 +2402,7 @@
       push();
       M.applySetup(L, { tsz: n("s-tsz", 1), lsz: n("s-lsz", 1), trailer: n("s-tr", 1), lot: $("s-lot").value.trim(), used: n("s-used", 0), cnt: n("s-cnt", 0) }, now());
       document.activeElement.blur();
-      save(); render(); toast("Saved", "success"); go("count");
+      save(); render(); toast("Position saved", "success"); go("count");
     };
     document.addEventListener("change", function (e) {
       var t = e.target;
@@ -2405,14 +2410,14 @@
     });
     document.querySelectorAll("[data-reset]").forEach(function (b) {
       b.onclick = function () {
-        confirmBox("Reset " + b.dataset.reset + "-shift checklist?", "<p>Unchecks every item in this list for the current shift.</p>", "Reset checklist", false).then(function (ok) {
+        confirmBox("Reset " + b.dataset.reset + "-shift check?", "<p>Unchecks every item in this list for the current shift.</p>", "Reset check", false).then(function (ok) {
           if (!ok) return; push(); L.checks[b.dataset.reset] = {}; save(); render();
         });
       };
     });
     function endShift() {
       if (M.isEmpty(L)) {
-        confirmBox("Start a new shift?", "<p>Nothing was counted this shift, so there is nothing to save. Your lot list and checklist start fresh.</p>", "Start new shift", false).then(function (ok) { if (ok) closeShift("saved").then(function () { toast("New shift started", "info"); }); });
+        confirmBox("Start a new shift?", "<p>Nothing was counted this shift, so there is nothing to save. Your lot list and shift checks start fresh.</p>", "Start new shift", false).then(function (ok) { if (ok) closeShift("saved").then(function () { toast("New shift started", "info"); }); });
         return;
       }
       startEnd();
@@ -2445,7 +2450,7 @@
       var c = null;
       if (t.closest("#pj-save")) {
         c = PJ.normChart({ bags: $("pj-bags").value, lbs: $("pj-lbs").value });
-        if (!c) { toast("Enter bags per pallet and pounds per pallet", "warning"); return; }
+        if (!c) { toast("Enter bags per pallet and lbs per pallet", "warning"); return; }
       } else return;
       enqueue(function () { return db.setMeta("weightChart", c); }).then(function () {
         if (saveFailed) { toast("Could not save the chart", "danger"); return; }
@@ -2550,7 +2555,7 @@
       }
       var a = e.target.closest("[data-arch]");
       if (a) {
-        confirmBox("Archive this shift?", "<p>It leaves your history and stats. It stays on this phone and in backups, and you can restore it from the archive.</p>", "Archive shift", true).then(function (ok) {
+        confirmBox("Archive this shift?", "<p>It leaves your history and stats. It stays on this phone and in backups, and you can restore it from the archive.</p>", "Archive shift", false).then(function (ok) {
           if (!ok) return;
           var t = now();
           enqueue(function () { return db.updateShift(a.dataset.arch, { archivedAt: t, updatedAt: t }); }).then(function () {
@@ -2596,7 +2601,7 @@
       if (r) { updateNote(r.dataset.ntRead, { readAt: now() }, "Marked as read"); return; }
       var a = e.target.closest("[data-nt-arch]");
       if (a) {
-        confirmBox("Archive this note?", "<p>It leaves the list but stays on this phone and in backups. You can restore it.</p>", "Archive note", true).then(function (ok) {
+        confirmBox("Archive this note?", "<p>It leaves the list but stays on this phone and in backups. You can restore it.</p>", "Archive note", false).then(function (ok) {
           if (ok) updateNote(a.dataset.ntArch, { archivedAt: now(), readAt: now() }, "Note archived");
         });
         return;
@@ -2746,7 +2751,7 @@
       }
       initSW();
     }).catch(function (e) {
-      $("banners").innerHTML = banner("danger", "i-x-circle", "Could not open the database", e.message + " Data already on this phone is untouched.", "");
+      $("banners").innerHTML = banner("danger", "i-x-circle", "Could not open the database", (/^Database upgrade/.test(e.message) ? e.message : "Close the app and open it again.") + " Data already on this phone is untouched.", "");
     });
   }
 

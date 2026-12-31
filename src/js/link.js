@@ -32,12 +32,12 @@
 
   function decode(code) {
     var p = String(code || "").trim().split("~");
-    if (p[0] !== TAG || p.length < 6) return { error: "That is not a Shift Buddy link code." };
-    if (p[1] !== "o" && p[1] !== "a") return { error: "That link code is damaged." };
+    if (p[0] !== TAG || p.length < 6) return { error: "That is not a Shift Buddy code." };
+    if (p[1] !== "o" && p[1] !== "a") return { error: "That code is damaged. Scan it again." };
     var cands = p[5] ? p[5].split(",") : [];
     if (!cands.length) return { error: "That code has no network address. Join the same Wi-Fi or hotspot and try again." };
     var fp;
-    try { fp = b64ToHex(p[4]); } catch (e) { return { error: "That link code is damaged." }; }
+    try { fp = b64ToHex(p[4]); } catch (e) { return { error: "That code is damaged. Scan it again." }; }
     var lines = [
       "v=0", "o=- " + Math.floor(Math.random() * 1e15) + " 2 IN IP4 127.0.0.1", "s=-", "t=0 0",
       "a=group:BUNDLE 0", "a=msid-semantic: WMS",

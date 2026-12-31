@@ -75,7 +75,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.locator('#ld-map').scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOTS + '/s3-loaded.png' });
   await p.locator('#ld-form').screenshot({ path: SHOTS + '/s3-loaded-full.png' });
   await p.click('#flow-next'); await p.waitForTimeout(150);
-  ok('lots step starts with the lot on the trailer, sticker prefilled', (await p.textContent('#sl-list')).includes('0302') && (await p.textContent('#sl-list')).includes('On the trailer now') && (await p.inputValue('#ld-next')) === '5');
+  ok('lots step starts with the lot on the trailer, sticker prefilled', (await p.textContent('#sl-list')).includes('0302') && (await p.textContent('#sl-list')).includes('On the current trailer') && (await p.inputValue('#ld-next')) === '5');
   await p.fill('#sl-add', '0303'); await p.click('#sl-add-btn');
   await p.screenshot({ path: SHOTS + '/s4-lots.png' });
   await p.click('#flow-next'); await p.waitForTimeout(300);

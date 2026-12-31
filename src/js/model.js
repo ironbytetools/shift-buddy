@@ -15,7 +15,7 @@
     ["post-sheets", "Fill top / bottom sheets"],
     ["post-stretch-wrap", "Replace stretch wrap"],
     ["post-sweep", "Sweep / clean"],
-    ["post-brief", "Brief on-coming shift"]
+    ["post-brief", "Brief oncoming shift"]
   ];
 
   function fresh(prev) {
@@ -223,7 +223,7 @@
     var last = segs[segs.length - 1];
     var next = Math.floor(Number(v.next));
     if (!isFinite(next) || next < 1) next = last.from != null ? last.from + last.n : 1;
-    if (next > L.lsz) return { error: "The next sticker can't be above " + L.lsz + ", the pallets per lot." };
+    if (next > L.lsz) return { error: "The next pallet # can't be above " + L.lsz + ", the pallets per lot." };
     var tr = Math.floor(Number(v.trailer));
     if (isFinite(tr) && tr >= 1) L.trailer = tr;
     L.segs = segs;

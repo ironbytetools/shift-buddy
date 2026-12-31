@@ -1,7 +1,7 @@
 (function (root) {
   var MAX_WEEKS = 8;
   var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  var TYPES = { day: "Day", night: "Night", otday: "OT Day", otnight: "OT Night", off: "Off" };
+  var TYPES = { day: "Day", night: "Night", otday: "OT day", otnight: "OT night", off: "Off" };
   var DEF = { dayStart: "06:00", nightStart: "18:00", hours: 12 };
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }

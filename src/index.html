@@ -21,7 +21,7 @@
 <body>
 <div class="m-shell" id="app">
   <header class="m-appbar">
-    <div class="m-appbar-title"><span id="tool-title">Trailer Counter</span><button type="button" class="m-pace-chip" id="pace-chip" data-go="pace" hidden></button><button class="btn btn-primary m-update" id="upd-btn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg><span id="upd-txt">Update</span></button></div>
+    <div class="m-appbar-title"><span id="tool-title">Shift Buddy</span><button type="button" class="m-pace-chip" id="pace-chip" data-go="pace" hidden></button><button class="btn btn-primary m-update" id="upd-btn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-arrows-clockwise"/></svg><span id="upd-txt">Update</span></button></div>
     <div class="m-appbar-meta"><strong id="tp">0</strong> pallets this shift</div>
   </header>
   <div class="m-banners" id="banners"></div>
@@ -38,11 +38,11 @@
       </div>
       <div class="m-home" id="home-inv" hidden>
         <div class="m-step" id="inv-step"></div>
-        <h2 class="form-title">Take inventory</h2>
+        <h2 class="form-title">Inventory count</h2>
         <p class="m-note">Count what's on hand. Leave a box blank to skip that item.</p>
         <div id="inv-list"></div>
         <button class="btn m-wide" id="inv-list-copy" hidden><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-copy"/></svg><span id="inv-list-copy-t"></span></button>
-        <button class="btn btn-primary m-wide m-action" id="inv-save"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-check"/></svg>Save count</button>
+        <button class="btn btn-primary m-wide m-action" id="inv-save">Save inventory count</button>
         <button class="btn m-wide" id="inv-skip">Cancel</button>
       </div>
       <div class="m-home" id="home-invdone" hidden>
@@ -74,9 +74,9 @@
             <button class="btn" type="button" data-ldm="one" aria-pressed="false">One pallet</button>
           </div>
           <p class="field-help m-hint" id="ld-help"></p>
-          <div class="m-ld-end"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-up"/></svg>Nose</div>
-          <div class="m-ld-map" id="ld-map" role="group" aria-label="Trailer positions, nose first"></div>
-          <div class="m-ld-end"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-down"/></svg>Doors</div>
+          <div class="m-ld-end"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-up"/></svg>Front</div>
+          <div class="m-ld-map" id="ld-map" role="group" aria-label="Trailer positions, front first"></div>
+          <div class="m-ld-end"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-caret-down"/></svg>Back</div>
           <p class="m-ld-sum" id="ld-sum" aria-live="polite"></p>
           <button class="btn m-wide" type="button" id="ld-clear"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Clear the map</button>
         </div>
@@ -85,7 +85,7 @@
         <div class="m-step" id="pre-step"></div>
         <h2 class="form-title">Pre-shift check</h2>
         <div class="card m-checks" id="fl-pre"></div>
-        <button class="btn m-wide" id="pre-skip">Skip setup, go to first lot</button>
+        <button class="btn m-wide" id="pre-skip">Skip to lots</button>
       </div>
       <div class="m-home" id="home-slots" hidden>
         <div class="m-step" id="sl-step"></div>
@@ -123,7 +123,7 @@
           <p class="m-status warn" id="dn-lot-t"></p>
           <div class="m-form-grid">
             <div class="field-group"><label class="field-label" for="dn-lot">Lot number</label><input class="input m-input" id="dn-lot" type="text" inputmode="numeric" autocomplete="off"></div>
-            <div class="field-group"><label class="field-label" for="dn-st">First sticker</label><input class="input m-input" id="dn-st" type="number" inputmode="numeric" min="1"></div>
+            <div class="field-group"><label class="field-label" for="dn-st">First pallet #</label><input class="input m-input" id="dn-st" type="number" inputmode="numeric" min="1"></div>
           </div>
         </div>
         <div class="card">
@@ -148,19 +148,19 @@
         <div class="m-apps">
           <button class="m-app" data-app="check"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-list-checks"/></svg></i><b class="m-app-n">Checks</b></button>
           <button class="m-app" data-app="stock"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-package"/></svg></i><b class="m-app-n">Inventory</b><span id="tool-inv-s"></span></button>
-          <button class="m-app" data-app="notes"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-note-pencil"/></svg></i><b class="m-app-n">Handoff Notes</b></button>
+          <button class="m-app" data-app="notes"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-note-pencil"/></svg></i><b class="m-app-n">Handoff notes</b></button>
           <button class="m-app" data-app="sched"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-calendar-dots"/></svg></i><b class="m-app-n">Schedule</b><span id="tool-sched-s"></span></button>
         </div>
         <h2 class="m-group">History and app</h2>
         <div class="m-apps">
           <button class="m-app" data-app="trends"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-chart-line-up"/></svg></i><b class="m-app-n">Trends</b></button>
           <button class="m-app" data-app="rec"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-trophy"/></svg></i><b class="m-app-n">Records</b></button>
-          <button class="m-app" data-app="link"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-monitor"/></svg></i><b class="m-app-n">Wallboard Link</b><span id="tool-link-s"></span></button>
+          <button class="m-app" data-app="link"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-monitor"/></svg></i><b class="m-app-n">Wallboard link</b><span id="tool-link-s"></span></button>
           <button class="m-app" data-app="settings"><i class="m-app-ic"><svg class="icon icon-lg" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg></i><b class="m-app-n">Settings</b></button>
         </div>
     </section>
 
-    <section class="m-view" id="tool-counter" data-title="Trailer Counter">
+    <section class="m-view" id="tool-counter" data-title="Count">
 
       <div class="m-panel cp-count" id="cp-count">
         <div class="m-quick" role="group" aria-label="Trailer details">
@@ -169,14 +169,14 @@
           <button class="btn m-quick-btn" data-go="down"><svg class="icon icon-md" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-pause-circle"/></svg>Downtime</button>
         </div>
         <div class="m-stats">
-          <div class="m-stat live"><b id="el">0:00</b><span>This trailer</span></div>
+          <div class="m-stat live"><b id="el">0:00</b><span>Current</span></div>
           <div class="m-stat"><b id="last">–</b><span>Last</span></div>
           <div class="m-stat"><b id="avg">–</b><span>Average</span></div>
           <div class="m-stat"><b id="pph">–</b><span>Pallets/hr</span></div>
         </div>
         <div class="m-chips">
-          <button class="m-chip" id="trbtn"><small><span>Current Trailer</span></small><b id="trn">1</b><em id="trsub"></em><em id="trnext" class="m-chip-hint"></em></button>
-          <button class="m-chip" id="lotbtn"><small><span>Current Lot</span><span class="m-chip-hint">Tap to edit</span></small><b id="lotn">1</b><em id="lotsub"></em><em id="lotsub2"></em></button>
+          <button class="m-chip" id="trbtn"><small><span>Current trailer</span></small><b id="trn">1</b><em id="trsub"></em><em id="trnext" class="m-chip-hint"></em></button>
+          <button class="m-chip" id="lotbtn"><small><span>Current lot</span><span class="m-chip-hint">Tap to edit</span></small><b id="lotn">1</b><em id="lotsub"></em><em id="lotsub2"></em></button>
         </div>
         <div class="m-prog">
           <div class="m-prog-head"><div class="m-prog-n"><span id="cnt">0</span><small> / <span id="tsz">20</span></small></div><div class="m-prog-togo" id="togo"></div></div>
@@ -187,14 +187,14 @@
           <button class="btn m-action" id="add5">+5</button>
           <button class="btn m-action" id="undo">Undo</button>
           <button class="btn m-action" id="newlot">Next lot</button>
-          <button class="btn m-action m-action-ok" id="close">Done trailer</button>
+          <button class="btn m-action" id="close">Trailer done</button>
         </div>
       </div>
 
       <div class="m-panel m-scroll" id="cp-check" hidden>
-        <div class="btn-group m-seg" role="group" aria-label="Checks"><button class="btn" data-swap="check" aria-pressed="true">Shift checklists</button><button class="btn" data-swap="equip" aria-pressed="false">Equipment</button></div>
-        <div class="card m-checks"><div class="m-card-head"><h2>Pre-shift <span class="m-muted" id="p-pre"></span></h2><button class="btn" data-reset="pre">Reset</button></div><div id="l-pre"></div></div>
-        <div class="card m-checks"><div class="m-card-head"><h2>Post-shift <span class="m-muted" id="p-post"></span></h2><button class="btn" data-reset="post">Reset</button></div><p class="field-help" id="post-idle" hidden>No shift is running. Items ticked now go with the next shift.</p><div id="l-post"></div></div>
+        <div class="btn-group m-seg" role="group" aria-label="Checks"><button class="btn" data-swap="check" aria-pressed="true">Shift checks</button><button class="btn" data-swap="equip" aria-pressed="false">Equipment</button></div>
+        <div class="card m-checks"><div class="m-card-head"><h2>Pre-shift check <span class="m-muted" id="p-pre"></span></h2><button class="btn" data-reset="pre">Reset</button></div><div id="l-pre"></div></div>
+        <div class="card m-checks"><div class="m-card-head"><h2>Post-shift check <span class="m-muted" id="p-post"></span></h2><button class="btn" data-reset="post">Reset</button></div><p class="field-help" id="post-idle" hidden>No shift is running. Items ticked now go with the next shift.</p><div id="l-post"></div></div>
       </div>
 
       <div class="m-panel m-scroll" id="cp-lots" hidden>
@@ -226,7 +226,7 @@
           <div class="m-table" id="rmlist" hidden></div>
         </div>
         <div id="lm-past" hidden>
-          <div class="m-row-end"><button class="btn" id="exall"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Export shifts (CSV)</button></div>
+          <div class="m-row-end"><button class="btn" id="exall"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Export shifts</button></div>
           <div id="pastlist"></div>
           <button class="btn m-wide" id="toggle-arch" hidden></button>
           <div id="archlist" hidden></div>
@@ -236,17 +236,17 @@
       <div class="m-panel m-scroll" id="cp-setup" hidden>
         <div class="btn-group m-seg" role="group" aria-label="Settings"><button class="btn" data-swap="settings" aria-pressed="false">Backup and app</button><button class="btn" data-swap="setup" aria-pressed="true">Trailer and goal</button></div>
         <div class="card m-form">
-          <h2 class="form-title">Current position</h2>
-          <p class="field-help">Fix where you are mid-shift. You can also tap the Trailer or Lot panel on the Count screen.</p>
+          <h2 class="form-title">Current trailer and lot</h2>
+          <p class="field-help">Fix where you are mid-shift. You can also tap the Current trailer or Current lot panel on Count.</p>
           <div class="m-form-grid">
             <div class="field-group"><label class="field-label" for="s-tsz">Pallets per trailer</label><input class="input m-input" type="number" id="s-tsz" min="1" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-lsz">Pallets per lot</label><input class="input m-input" type="number" id="s-lsz" min="1" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-tr">Current trailer #</label><input class="input m-input" type="number" id="s-tr" min="1" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-lot">Current lot</label><input class="input m-input" type="text" inputmode="numeric" id="s-lot" autocomplete="off"></div>
-            <div class="field-group"><label class="field-label" for="s-cnt">On this trailer now</label><input class="input m-input" type="number" id="s-cnt" min="0" inputmode="numeric"></div>
+            <div class="field-group"><label class="field-label" for="s-cnt">On current trailer</label><input class="input m-input" type="number" id="s-cnt" min="0" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-used">Pallets done in this lot</label><input class="input m-input" type="number" id="s-used" min="0" inputmode="numeric"></div>
           </div>
-          <div class="form-actions"><button class="btn btn-primary m-action" id="apply">Apply</button></div>
+          <div class="form-actions"><button class="btn btn-primary m-action" id="apply">Save position</button></div>
         </div>
         <div class="card m-form">
           <h2 class="form-title">Shift goal and length</h2>
@@ -255,7 +255,7 @@
             <div class="field-group"><label class="field-label" for="s-goal">Pallets per shift</label><input class="input m-input" type="number" id="s-goal" min="1" inputmode="numeric"></div>
             <div class="field-group"><label class="field-label" for="s-hours">Shift length (hours)</label><input class="input m-input" type="number" id="s-hours" min="1" max="24" inputmode="numeric"></div>
           </div>
-          <div class="form-actions"><button class="btn btn-primary m-action" id="goal-save">Save</button></div>
+          <div class="form-actions"><button class="btn btn-primary m-action" id="goal-save">Save goal</button></div>
         </div>
       </div>
     </section>
@@ -269,7 +269,7 @@
     </section>
 
     <section class="m-view m-scroll" id="tool-equip" data-title="Checks" hidden>
-        <div class="btn-group m-seg" role="group" aria-label="Checks"><button class="btn" data-swap="check" aria-pressed="false">Shift checklists</button><button class="btn" data-swap="equip" aria-pressed="true">Equipment</button></div>
+        <div class="btn-group m-seg" role="group" aria-label="Checks"><button class="btn" data-swap="check" aria-pressed="false">Shift checks</button><button class="btn" data-swap="equip" aria-pressed="true">Equipment</button></div>
       <div class="m-home" id="equip-body"></div>
     </section>
 
@@ -287,7 +287,7 @@
 
     <section class="m-view m-scroll" id="tool-stock" data-title="Inventory" hidden>
       <div class="m-home">
-        <button class="btn btn-primary m-wide m-action" id="stock-count"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Take inventory</button>
+        <button class="btn btn-primary m-wide m-action" id="stock-count"><svg class="icon icon-md" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-package"/></svg>Start inventory count</button>
         <div id="stock-body"></div>
         <div class="card m-form" id="mat-card">
           <div class="m-card-head"><h2 class="form-title">Materials</h2><button class="btn" id="mat-add"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-plus"/></svg>Add</button></div>
@@ -321,12 +321,12 @@
         <div id="ch-dow"></div>
         <div id="ch-spread"></div>
         <div class="card"><h2 class="form-title">Best and worst shifts</h2><p class="m-muted">Ranked by pallets per hour.</p><div id="tr-rank"></div></div>
-        <div class="card"><h2 class="form-title">Checklists</h2><div id="tr-checks"></div></div>
+        <div class="card"><h2 class="form-title">Shift checks</h2><div id="tr-checks"></div></div>
         <div class="card"><h2 class="form-title">Lots</h2><div id="tr-lots"></div></div>
       </div>
     </section>
 
-    <section class="m-view m-scroll" id="tool-notes" data-title="Handoff Notes" hidden>
+    <section class="m-view m-scroll" id="tool-notes" data-title="Handoff notes" hidden>
       <div id="nt-list">
         <div class="m-trends">
           <div id="nt-unread"></div>
@@ -343,7 +343,7 @@
           <h2 class="form-title">Equipment</h2>
           <div class="m-radioseg" role="radiogroup" aria-label="Equipment status">
             <label><input type="radio" name="equip" value="ok"><span class="m-eq ok"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-check-circle"/></svg>OK</span></label>
-            <label><input type="radio" name="equip" value="issue"><span class="m-eq issue"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-warning"/></svg>Issue</span></label>
+            <label><input type="radio" name="equip" value="issue"><span class="m-eq issue"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-warning"/></svg>Problem</span></label>
             <label><input type="radio" name="equip" value="down"><span class="m-eq down"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x-circle"/></svg>Down</span></label>
           </div>
           <div class="field-group" id="nt-equip-w"><label class="field-label" for="nt-equip">What's wrong</label><textarea class="textarea m-note-text" id="nt-equip" placeholder="Wrapper, jack, dock plate..."></textarea></div>
@@ -353,14 +353,14 @@
           <div class="field-group"><label class="field-label" for="nt-left">What's left</label><textarea class="textarea m-note-text" id="nt-left" placeholder="Work not finished this shift"></textarea></div>
         </div>
         <div class="card"><h2 class="form-title">Added automatically</h2><div id="nt-snap"></div></div>
-        <button class="btn btn-primary m-wide" type="submit" id="nt-save"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-floppy-disk"/></svg>Save handoff note</button>
+        <button class="btn btn-primary m-wide" type="submit" id="nt-save">Save handoff note</button>
         <button class="btn m-wide" type="button" id="nt-none" hidden>End shift without a note</button>
       </form>
     </section>
 
-    <section class="m-view m-scroll" id="tool-link" data-title="Wallboard Link" hidden>
+    <section class="m-view m-scroll" id="tool-link" data-title="Wallboard link" hidden>
       <div class="card" id="lk-auto" hidden>
-        <h2 class="form-title">Laptop sync</h2>
+        <h2 class="form-title">Automatic sync</h2>
         <div id="lk-auto-st"></div>
         <p class="m-muted" id="lk-auto-t"></p>
         <p class="field-help">Laptop: <span class="m-mono" id="lk-auto-host"></span></p>
@@ -368,7 +368,7 @@
         <button class="btn m-wide m-action" id="lk-auto-off"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Stop syncing with this laptop</button>
       </div>
       <div class="card">
-        <h2 class="form-title" id="lk-live-t">Live dashboard</h2>
+        <h2 class="form-title" id="lk-live-t">QR pairing</h2>
         <div id="lk-status"></div>
         <p class="m-muted" id="lk-sent"></p>
         <div id="lk-err" hidden></div>
@@ -378,8 +378,8 @@
             <li>On the laptop, open <b class="m-mono" id="lk-url"></b> and choose Pair phone.</li>
             <li>Scan the laptop's code, then hold this phone up to the laptop camera.</li>
           </ol>
-          <p class="field-help">Using the laptop server with its certificate installed? On the laptop choose Phone sync and scan that code once. After that it syncs by itself.</p>
-          <button class="btn btn-primary m-wide m-action" id="lk-go"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Scan laptop code</button>
+          <p class="field-help">Using the laptop server with its certificate installed? On the laptop choose Automatic sync and scan that code once. After that it syncs by itself.</p>
+          <button class="btn btn-primary m-wide m-action" id="lk-go"><svg class="icon icon-md" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-qr-code"/></svg>Scan laptop code</button>
         </div>
         <div id="lk-scan" hidden>
           <div class="m-video"><video id="lk-video" playsinline muted aria-label="Camera view"></video></div>
@@ -402,8 +402,8 @@
           <button class="btn m-wide m-action" id="lk-cancel2"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Cancel</button>
         </div>
         <div id="lk-live" hidden>
-          <p class="field-help">Locking the phone or leaving the app for a while drops the link. Counts keep saving here, and the laptop catches up when you pair again.</p>
-          <button class="btn m-wide m-action" id="lk-stop"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>Unlink</button>
+          <p class="field-help">Locking the phone or leaving the app for a while ends the pairing. Counts keep saving here, and the laptop catches up when you pair again.</p>
+          <button class="btn m-wide m-action" id="lk-stop"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-x"/></svg>End pairing</button>
         </div>
       </div>
       <div class="card">
@@ -413,7 +413,7 @@
       </div>
       <div class="card">
         <h2 class="form-title">Snapshot file</h2>
-        <p class="m-muted">No link? Save the current shift as a file and open it on the laptop dashboard. AirDrop works with no signal.</p>
+        <p class="m-muted">Not paired? Save the current shift as a file and open it on the laptop dashboard. AirDrop works with no signal.</p>
         <button class="btn m-wide m-action" id="lk-file"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Save snapshot file</button>
       </div>
     </section>
@@ -425,8 +425,8 @@
         <p class="m-muted" id="backup-status"></p>
         <div class="switch-row m-switch" id="bk-remind-row"><button class="switch" role="switch" aria-checked="true" id="bk-remind" aria-labelledby="bk-remind-l"></button><span id="bk-remind-l">Backup reminders</span><span class="switch-state" id="bk-remind-s">On</span></div>
         <p class="field-help">Off hides the "Back up your shifts" banner and the backup status at the bottom of the screen. Backups still work from here.</p>
-        <button class="btn btn-primary m-wide" id="backup-now"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Back up everything (JSON)</button>
-        <button class="btn m-wide" id="export-csv"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Export shifts (CSV)</button>
+        <button class="btn btn-primary m-wide" id="backup-now"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Back up everything</button>
+        <button class="btn m-wide" id="export-csv"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-download-simple"/></svg>Export shifts</button>
         <label class="btn m-wide m-file"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-upload-simple"/></svg>Import a backup or prototype file<input type="file" id="import-file" accept=".json,application/json,text/plain"></label>
         <p class="m-muted">Import adds what is missing and never replaces anything already on this phone.</p>
       </div>
@@ -434,7 +434,7 @@
       <div class="card">
         <h2 class="form-title">Storage</h2>
         <div id="storage-status"></div>
-        <button class="btn m-wide" id="persist-btn">Ask the phone to keep data</button>
+        <button class="btn m-wide" id="persist-btn">Protect saved data</button>
       </div>
       <div class="card">
         <h2 class="form-title">About</h2>
@@ -489,7 +489,7 @@
   <form method="dialog">
     <div class="dialog-head"><h2 id="tq-t"></h2></div>
     <div class="dialog-body" id="tq-b"></div>
-    <div class="dialog-foot"><button class="btn m-action" type="button" id="tq-all">All trailers</button><button class="btn btn-primary m-action grow" value="cancel" id="tq-x">Close</button></div>
+    <div class="dialog-foot"><button class="btn m-action" type="button" id="tq-all">All trailers</button><button class="btn m-action grow" value="cancel" id="tq-x">Close</button></div>
   </form>
 </dialog>
 
@@ -509,7 +509,7 @@
           <label class="check m-check"><input type="radio" name="mt-place" value="both"><span>Warehouse and machine</span></label>
         </div>
       </div>
-      <button class="btn btn-danger m-wide" type="button" id="mt-arch"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-folder"/></svg>Archive this material</button>
+      <button class="btn m-wide" type="button" id="mt-arch"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-folder"/></svg>Archive this material</button>
     </div>
     <div class="dialog-foot"><button class="btn m-action" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary m-action grow" type="button" id="mt-save">Save</button></div>
   </form>
@@ -523,11 +523,11 @@
       <div class="m-pick" role="group" aria-label="Shift for this day">
         <button class="btn m-pick-b" type="button" data-sct="day">Day</button>
         <button class="btn m-pick-b" type="button" data-sct="night">Night</button>
-        <button class="btn m-pick-b" type="button" data-sct="otday">OT Day</button>
-        <button class="btn m-pick-b" type="button" data-sct="otnight">OT Night</button>
+        <button class="btn m-pick-b" type="button" data-sct="otday">OT day</button>
+        <button class="btn m-pick-b" type="button" data-sct="otnight">OT night</button>
         <button class="btn m-pick-b m-pick-w" type="button" data-sct="off">Off</button>
       </div>
-      <div class="m-pair" id="sc-sum"><span id="sc-sum-t"></span><button class="btn m-action" type="button" id="sc-more-t">Times, note, move</button></div>
+      <div class="m-pair" id="sc-sum"><span id="sc-sum-t"></span><button class="btn" type="button" id="sc-more-t">Times, note, move</button></div>
       <div class="m-form" id="sc-more" hidden>
         <div class="m-form-2" id="sc-times"><div class="field-group"><label class="field-label" for="sc-start">Start</label><input class="input" type="time" id="sc-start"></div><div class="field-group"><label class="field-label" for="sc-end">End</label><input class="input" type="time" id="sc-end"></div></div>
         <div class="field-group"><label class="field-label" for="sc-note">Note</label><input class="input" id="sc-note" autocomplete="off"></div>

@@ -25,7 +25,7 @@
     <button class="btn btn-primary" id="d-upd" hidden>Update</button>
     <button class="btn" id="d-wset"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-gear"/></svg>Wallboard setup</button>
     <button class="btn" id="d-wall"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-columns"/></svg><span id="d-wall-t">Wallboard</span></button>
-    <button class="btn btn-primary" id="d-pair"><svg class="icon icon-md" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg><span id="d-pair-t">Pair phone</span></button>
+    <button class="btn btn-primary" id="d-pair"><svg class="icon icon-md" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-qr-code"/></svg><span id="d-pair-t">Pair phone</span></button>
   </header>
   <div id="d-banners"></div>
   <main class="d-main" id="d-main"></main>
@@ -49,7 +49,7 @@
     <div id="d-err"></div>
     <div class="d-pair">
       <div class="d-pair-col">
-        <p><b>On the phone:</b> Shift Buddy, Tools, Wallboard Link, Scan laptop code.</p>
+        <p><b>On the phone:</b> Shift Buddy, Tools, Wallboard link, Scan laptop code.</p>
         <div class="d-qr" data-theme="light"><canvas id="d-qr" role="img"></canvas></div>
         <details class="d-details"><summary>Phone camera not working?</summary>
           <p class="field-help">Copy this code to the phone and use Paste the code instead.</p>
@@ -60,7 +60,7 @@
       <div class="d-pair-col">
         <p><b>Then:</b> hold the phone's code up to this camera.</p>
         <div class="d-video"><video id="d-video" playsinline muted aria-label="Laptop camera view"></video></div>
-        <button class="btn" id="d-cam"><svg class="icon icon-sm" aria-hidden="true"><use href="vendor/gridiron-1.0.1/icons.svg#i-play"/></svg>Start camera</button>
+        <button class="btn" id="d-cam"><svg class="icon icon-sm" aria-hidden="true"><use href="icons/phosphor-proposal.svg#p-camera"/></svg>Start camera</button>
         <details class="d-details" id="d-paste-wrap"><summary>Paste the phone's code instead</summary>
           <textarea class="textarea input-mono" id="d-paste" rows="3" autocomplete="off" spellcheck="false" aria-label="Phone code"></textarea>
           <button class="btn" id="d-paste-go">Use this code</button>
@@ -73,7 +73,7 @@
 </dialog>
 
 <dialog class="dlg d-dlg dlg-dismiss" id="d-sdlg" aria-labelledby="d-sdlg-t">
-  <div class="dialog-head"><h2 id="d-sdlg-t">Phone sync</h2></div>
+  <div class="dialog-head"><h2 id="d-sdlg-t">Automatic sync</h2></div>
   <div class="dialog-body">
     <div class="d-row"><span id="d-sync-st"></span><span class="d-muted">This Mac: <span class="d-mono" id="d-sync-host"></span></span></div>
     <div class="d-pair">
@@ -88,7 +88,7 @@
         <p class="field-help">The certificate only works for this Mac's name. It cannot vouch for any website.</p>
       </div>
       <div class="d-pair-col">
-        <p><b>2. Scan this code.</b> On the phone: Shift Buddy, Tools, Wallboard Link, Scan laptop code.</p>
+        <p><b>2. Scan this code.</b> On the phone: Shift Buddy, Tools, Wallboard link, Scan laptop code.</p>
         <div class="d-qr" data-theme="light"><canvas id="d-sync-qr" role="img"></canvas></div>
         <details class="d-details"><summary>Phone camera not working?</summary>
           <p class="field-help">Copy this code to the phone and use Paste the code instead. Treat it like a password.</p>
@@ -98,7 +98,7 @@
     </div>
     <p class="field-help">After this the phone syncs by itself whenever both are on the same Wi-Fi and Shift Buddy is open on the phone. No internet is needed.</p>
   </div>
-  <div class="dialog-foot"><button class="btn" id="d-sync-qrlink">Use a one-time QR link instead</button><button class="btn" id="d-sclose">Close</button></div>
+  <div class="dialog-foot"><button class="btn" id="d-sync-qrlink">Use QR pairing instead</button><button class="btn" id="d-sclose">Close</button></div>
 </dialog>
 
 <dialog class="dlg d-dlg dlg-dismiss" id="d-wdlg" aria-labelledby="d-wdlg-t">

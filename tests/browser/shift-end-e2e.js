@@ -45,10 +45,10 @@ const SCHED = { pattern: 'DDDOOOOOOONNNO', anchor: '2026-12-07', anchorDay: 0, d
   await h.open('2026-12-07T21:06:00');
   ok('closing the app without choosing asks again', await h.vis('#dlg-end[open]'));
   await p.click('#se-end'); await p.waitForTimeout(200);
-  ok('review runs to the scheduled end', (await h.text('#rev-body')).includes('6:45 AM to 7:00 PM') && await h.vis('#rev-save'), await h.text('#rev-body'));
+  ok('review runs to the scheduled end', (await h.text('#rev-body')).includes('6:45 AM – 7:00 PM') && await h.vis('#rev-save'), await h.text('#rev-body'));
   await h.shot('se3-review');
   await h.open('2026-12-07T21:20:00');
-  ok('review survives a reload with the same end', await h.vis('#home-review') && (await h.text('#rev-body')).includes('to 7:00 PM') && !(await h.vis('#dlg-end[open]')));
+  ok('review survives a reload with the same end', await h.vis('#home-review') && (await h.text('#rev-body')).includes('– 7:00 PM') && !(await h.vis('#dlg-end[open]')));
   await p.click('#rev-save'); await p.waitForTimeout(400);
   let s = (await h.shifts())[0];
   ok('saved at 7:00 PM, marked on schedule', s && s.pallets === 5 && (await h.time(s.endedAt)) === '12/7, 7:00 PM' && s.ended === 'schedule', s && s.ended);

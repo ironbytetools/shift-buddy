@@ -25,7 +25,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.screenshot({ path: SHOTS + '/h2-tools.png' });
   await go(p, 'count');
   ok('Count tab opens Count with the tab bar and no Back row', (await p.textContent('#tool-title')) === 'Count' && await p.isVisible('#cp-count') && await p.isHidden('#dock') && (await p.getAttribute('#tab-count', 'aria-current')) === 'page');
-  ok('lot panel reads Current Lot with a tap-to-edit hint', (await p.textContent('#lotbtn small')).includes('Current Lot') && (await p.textContent('#lotbtn small')).includes('Tap to edit') && (await p.textContent('#trbtn small')) === 'Current Trailer' && (await p.textContent('#trbtn')).includes('Tap to edit'));
+  ok('lot panel reads Current lot with a tap-to-edit hint', (await p.textContent('#lotbtn small')).includes('Current lot') && (await p.textContent('#lotbtn small')).includes('Tap to edit') && (await p.textContent('#trbtn small')) === 'Current trailer' && (await p.textContent('#trbtn')).includes('Tap to edit'));
   const hintFits = await p.evaluate(() => [...document.querySelectorAll('.m-chip small')].every(s => s.scrollWidth <= s.clientWidth + 1));
   ok('chip labels fit without clipping on iPhone SE width', hintFits);
   const fit = await p.evaluate(() => { const e = document.getElementById('cp-count'); return e.scrollHeight <= e.clientHeight + 1; });
@@ -75,7 +75,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#loglist [data-tv="live|open"]');
   ok('open trailer shows its map, no edit or remove', (await p.locator('#loglist .m-tr.open .m-mini').count()) === 1 && (await p.locator('#loglist .m-tr.open [data-tx-edit]').count()) === 0);
   await go(p, 'count'); await p.click('#trbtn'); await p.fill('#ov-j', '77'); await p.click('#ov-s'); await p.waitForTimeout(200);
-  ok('Current Trailer panel shows the next trailer', (await p.textContent('#trnext')) === 'Next: 77');
+  ok('Current trailer panel shows the next trailer', (await p.textContent('#trnext')) === 'Next: 77');
   await p.screenshot({ path: SHOTS + '/p0-count-next.png' });
   await go(p, 'proj');
   ok('mid-shift, tools keep the Count tab in reach', (await p.textContent('#tool-title')) === 'Projections' && await p.isVisible('#tab-count'));
@@ -89,7 +89,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('projections use the entered chart', !(await p.textContent('#pj-body')).includes('No weight chart') && (await p.textContent('#pj-body')).includes('40 bags and 2,000 lbs per pallet'));
   const pj = await p.textContent('#pj-body');
   const rows = await p.$$eval('#pj-fc > .m-tr > .m-trow', b => b.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok('six trailers projected, starting with the one loading now', rows.length === 6 && rows[0].startsWith('3') && rows[0].includes('Loading 5/20'), JSON.stringify(rows));
+  ok('six trailers projected, starting with the one loading now', rows.length === 6 && rows[0].startsWith('3') && rows[0].includes('Current: 5/20'), JSON.stringify(rows));
   ok('next trailer number is used and lot 0202 spills into it, then the next lot', rows[1].startsWith('77') && rows[1].includes('0202 4') && rows[1].includes('Next lot 16') && rows[2].startsWith('78') && rows[2].includes('Next lot +1 4'), rows[1] + ' | ' + rows[2]);
   const open0 = await p.textContent('#pj-fc .m-tr.open');
   ok('trailer loading now opens with one bill of lading: lot 0202, 800 bags, 40,000 lbs', (await p.locator('#pj-fc .m-tr.open .m-bol').count()) === 1 && open0.includes('Bill of lading · Lot 0202') && open0.includes('800') && open0.includes('40,000 lbs'), open0.slice(0, 300));

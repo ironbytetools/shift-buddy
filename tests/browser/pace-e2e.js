@@ -37,7 +37,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('load time bars: one per finished trailer with time and difference from average', bars.length === 2 && bars[0].includes('Trailer 1') && bars[0].includes('+') && bars[1].includes('Trailer 2') && bars[1].includes('−'), JSON.stringify(bars));
   ok('average line and label', (await p.locator('#pace-load .m-hbar-t u').count()) === 2 && (await p.textContent('#pace-load .m-hbar-ref')).includes('Average'));
   ok('slower trailer marked by bar class and text', (await p.locator('#pace-load i.slow').count()) === 1);
-  ok('six projected trailers drawn as pallet graphics', (await p.locator('#pace-next .m-pace-tr').count()) === 6 && (await p.locator('#pace-next .m-pace-tr .m-mini').count()) === 6 && /Loading \d+\/20/.test(await p.textContent('#pace-next .m-pace-tr')));
+  ok('six projected trailers drawn as pallet graphics', (await p.locator('#pace-next .m-pace-tr').count()) === 6 && (await p.locator('#pace-next .m-pace-tr .m-mini').count()) === 6 && /Current: \d+\/20/.test(await p.textContent('#pace-next .m-pace-tr')));
   ok('unknown lots read Next lot in the legend', (await p.textContent('#pace-next')).includes('Next lot'));
   const outl = await p.textContent('#pace-outlook');
   ok('outlook: shift end 12 h after start, projection, goal time and this trailer', outl.includes('(12 h)') && /\d+ pallets/.test(outl) && /About|Not by shift end|Goal met/.test(outl) && /Ahead by|Behind by|On your average/.test(outl) && (await p.locator('#pace-outlook .badge svg').count()) >= 3, outl.replace(/\s+/g, ' ').slice(0, 300));
@@ -52,7 +52,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#mat-starter'); await p.waitForTimeout(300);
   await p.click('#matlist [data-mat]:has-text("Stretch wrap")'); await p.fill('#mt-min', '6'); await p.click('#mt-save'); await p.waitForTimeout(300);
   await p.click('#stock-count'); await p.waitForTimeout(200);
-  ok('Take inventory opens the count', await p.isVisible('#home-inv') && (await p.textContent('#tool-title')) === 'Take inventory');
+  ok('Inventory count opens the count', await p.isVisible('#home-inv') && (await p.textContent('#tool-title')) === 'Inventory count');
   const ins = await p.$$('#inv-list input');
   for (let i = 0; i < ins.length; i++) await ins[i].fill('40');
   for (const el of await p.$$('#inv-list .m-inv:has-text("Stretch wrap") input')) await el.fill('1');

@@ -5,7 +5,7 @@
   function $(id) { return document.getElementById(id); }
   function item() { return lay.items.filter(function (i) { return i.id === sel; })[0] || null; }
   function keep() { undo.push(D.clone(lay)); if (undo.length > 100) undo.shift(); }
-  function draft(v) { writes = writes.then(function () { return V.set("draft", v); }).catch(function (e) { cb.toast("Draft not saved: " + e.message, "danger"); }); return writes; }
+  function draft(v) { writes = writes.then(function () { return V.set("draft", v); }).catch(function (e) { console.error(e); cb.toast("Could not save the draft. Save the layout before you close.", "danger"); }); return writes; }
   function changed(focus) { draft(D.clone(lay)); paint(focus); }
 
   function field(id, label, val, num) { return '<div class="field-group"><label class="field-label" for="' + id + '">' + label + '</label><input class="input' + (num ? " input-mono" : "") + '" id="' + id + '" ' + (num ? 'type="number" inputmode="numeric" min="0"' : 'type="text" maxlength="40"') + ' autocomplete="off" value="' + esc(val) + '"></div>'; }
@@ -71,7 +71,7 @@
       edit(function () { D.addDoors(lay, o); });
     }
     if (a === "close") close(false);
-    if (a === "save") V.saveLayout(lay).then(function (rec) { return draft(null).then(function () { close(true, rec); }); }).catch(function (er) { cb.toast("Layout not saved: " + er.message, "danger"); });
+    if (a === "save") V.saveLayout(lay).then(function (rec) { return draft(null).then(function () { close(true, rec); }); }).catch(function (er) { console.error(er); cb.toast("Could not save the layout. Try again.", "danger"); });
   }
 
   function onChange(e) {

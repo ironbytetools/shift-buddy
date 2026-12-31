@@ -33,7 +33,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   for (const l of ['0101', '0102']) { await p.fill('#lot-add', l); await p.click('#lot-add-btn'); }
   await p.click('#tab-count'); for (let i = 0; i < 5; i++) await p.tap('#add5');
   await w(4500); await shot('count');
-  const pace = [await p.isVisible('#pace-chip'), (await p.locator('#pace-chip svg').count()) === 1, /On pace|Behind|Pace soon/.test(await p.textContent('#pace-chip'))];
+  const pace = [await p.isVisible('#pace-chip'), (await p.locator('#pace-chip svg').count()) === 1, /On pace|Behind|Not enough data yet/.test(await p.textContent('#pace-chip'))];
   const stats = await p.evaluate(() => { const c = document.getElementById('pace-chip').getBoundingClientRect(), m = document.querySelector('.m-appbar-meta').getBoundingClientRect(); return c.right <= m.left && m.right <= innerWidth; });
   pace.push(stats);
   const chip = async h => { await p.evaluate(x => { WSHApp.state().shiftStart = Date.now() - x * 3600000; }, h); await p.click('#tab-home'); const row = await p.textContent('#home-status [data-go=pace]'); await p.click('#tab-count'); await w(); return [(await p.textContent('#pace-chip')).trim(), row]; };
@@ -73,11 +73,11 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#dock-back'); await p.click('[data-app=settings]'); await p.click('[data-swap=setup]:visible'); await w();
   ok('Settings holds trailer and goal setup', await T() === 'Settings' && await p.isVisible('#s-goal')); await shot('settings');
   await p.click('#tab-tools'); await p.click('[data-app=stock]'); await p.click('#stock-count'); await w();
-  ok('Take inventory offers Back to Inventory', (await p.textContent('#dock-back')).trim() === 'Back to Inventory' && await p.isVisible('#tabs'));
+  ok('Inventory count offers Back to Inventory', (await p.textContent('#dock-back')).trim() === 'Back to Inventory' && await p.isVisible('#tabs'));
   await swipe(); ok('swipe one level', await T() === 'Inventory'); await swipe(); ok('swipe second level', await T() === 'Tools');
 
   await p.click('[data-app=notes]'); await p.click('#nt-new'); await p.fill('#nt-issues', 'Dock 4 light out'); await shot('note'); await p.click('#dock-back'); await w();
-  ok('Back from a note keeps the draft', await T() === 'Handoff Notes' && await p.isVisible('#nt-new') && (await p.textContent('#nt-new')).includes('Continue draft'));
+  ok('Back from a note keeps the draft', await T() === 'Handoff notes' && await p.isVisible('#nt-new') && (await p.textContent('#nt-new')).includes('Continue draft'));
   await p.click('#nt-new'); await p.click('#tab-count'); await w(); await p.click('#tab-tools'); await p.click('[data-app=notes]'); await p.click('#nt-new');
   ok('leaving by tab keeps the draft too', (await p.inputValue('#nt-issues')) === 'Dock 4 light out');
 
@@ -87,7 +87,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   pace.push(await p.locator('#home-status [data-go=pace] .badge svg').count() === 1);
   await p.click('#home-gauge'); await w(); ok('gauge opens Pace', await T() === 'Pace' && (await p.textContent('#dock-back')).trim() === 'Back to Home');
   await p.click('#dock-back'); await w(); await p.click('#home-status [data-go=log]'); await w(); ok('Trailers done opens Log', await T() === 'Log' && await tab() === 'log');
-  await p.click('#tab-home'); await p.click('#home-status [data-go=count]'); await w(); ok('Loading opens Count', await T() === 'Count');
+  await p.click('#tab-home'); await p.click('#home-status [data-go=count]'); await w(); ok('Current trailer opens Count', await T() === 'Count');
   await p.click('#tab-lots'); await p.click('#strip [data-go=settings]'); await w(); ok('backup status opens Settings with Back to Lots', await T() === 'Settings' && await p.isVisible('#backup-status') && (await p.textContent('#dock-back')).trim() === 'Back to Lots');
   await p.reload(); await w(900);
   ok('reload inside a tool mid-shift opens Count with clean history', await T() === 'Count' && await p.isHidden('#dock') && await depth() === 0, String(await depth()));

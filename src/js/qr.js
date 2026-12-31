@@ -16,7 +16,7 @@
     c.fillRect(0, 0, canvas.width, canvas.height);
     c.fillStyle = ink.fg;
     for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) c.fillRect((k + quiet) * px, (r + quiet) * px, px, px);
-    canvas.setAttribute("aria-label", "Link code, " + text.length + " characters");
+    canvas.setAttribute("aria-label", "Pairing code, " + text.length + " characters");
     return n;
   }
 

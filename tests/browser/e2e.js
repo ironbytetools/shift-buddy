@@ -85,7 +85,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('.m-shift-hd');
   await p.screenshot({ path: SHOTS + '/04-past-shift.png', fullPage: false });
   const pastTxt = await p.textContent('#pastlist');
-  ok('offline: past shift shows 40 pallets, checklist pre 1/8', pastTxt.includes('40') && pastTxt.includes('pre 1/8'), pastTxt.slice(0, 200));
+  ok('offline: past shift shows 40 pallets, checklist pre 1/8', pastTxt.includes('40') && pastTxt.includes('Pre-shift 1/8'), pastTxt.slice(0, 200));
   await p.click('[data-arch]'); await p.click('#cf-ok'); await p.waitForTimeout(300);
   ok('archive hides shift, archive toggle offers it', (await p.textContent('#pastlist')).includes('No saved shifts') && (await p.textContent('#toggle-arch')).includes('(1)'));
   await p.click('#toggle-arch'); await p.click('#archlist .m-shift-hd'); await p.click('[data-restore]'); await p.waitForTimeout(300);

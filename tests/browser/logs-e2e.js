@@ -62,7 +62,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('saved check shows in history with 1 problem', (await p.textContent('#eq-hist')).includes('1 problem') && (await p.textContent('#eq-hist')).includes('FL-3'));
   ok('unit is remembered for the next check', (await p.inputValue('#eq-unit')) === 'FL-3');
   await p.click('#eq-all'); await p.click('#eq-save'); await p.waitForTimeout(300);
-  ok('a clean check shows Pass', (await p.textContent('#eq-hist')).includes('Pass'));
+  ok('a clean check shows OK', (await p.textContent('#eq-hist')).includes('OK'));
   await p.click('#eq-hist [data-eqh] >> nth=1'); await p.waitForTimeout(150);
   ok('history row opens to the items and note', (await p.textContent('#eq-hist')).includes('Left front low') && (await p.textContent('#eq-hist')).includes('Tires'));
   await p.screenshot({ path: SHOTS + '/l3-equip.png' });

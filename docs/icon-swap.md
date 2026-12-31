@@ -11,4 +11,4 @@ iOS keeps the icon an app was installed with. An update changes the app, not the
 5. Settings, Backup and app, **Import a backup**, and pick the file from step 2.
 6. Compare old and new: number of shifts in the Log, notes, weight chart, schedule. Turn on airplane mode and open the new copy once.
 7. Delete the old copy. Keep the backup file.
-8. Pair the laptop again in Wallboard Link, and point the shift-start Shortcut at the new copy.
+8. Pair the laptop again in Wallboard link, and point the shift-start Shortcut at the new copy.
