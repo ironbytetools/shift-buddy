@@ -95,3 +95,44 @@ test('import fills a missing rotation and never replaces a saved one', () => {
   assert.equal(S.adopt(undefined, { pattern: PATTERN }), null);
   assert.equal(S.adopt(old, null), null);
 });
+
+test('setup shows real dates from this Monday and saves them as marked, whatever today is', () => {
+  for (const today of ['2026-12-28', '2026-12-31', '2027-01-03']) {
+    const d = S.draft(null, today, null);
+    assert.equal(d.from, '2026-12-28');
+    assert.equal(d.len, 28);
+    d.len = 14;
+    [0, 1, 2].forEach(i => { d.days[i] = 'D'; });
+    [10, 11, 12].forEach(i => { d.days[i] = 'N'; });
+    const c = S.commit(null, d);
+    assert.equal(S.plan(c, {}, '2026-12-28').type, 'day');
+    assert.equal(S.plan(c, {}, '2026-12-31').type, 'off');
+    assert.equal(S.plan(c, {}, '2027-01-07').type, 'night');
+    assert.equal(S.plan(c, {}, '2027-01-11').type, 'day');
+    assert.deepEqual(S.after(d, 2), [{ date: '2027-01-11', type: 'day' }, { date: '2027-01-12', type: 'day' }]);
+  }
+});
+
+test('opening and saving an existing rotation changes no date, whichever day it was anchored on', () => {
+  for (const anchor of ['2026-12-07', '2026-12-10', '2027-03-02']) for (const anchorDay of [0, 5, 13]) {
+    const c = S.norm({ pattern: PATTERN, anchor, anchorDay, dayStart: '05:30', nightStart: '17:30', hours: 10 });
+    const d = S.draft(c, '2026-12-31', null);
+    assert.deepEqual(S.commit(c, d), c);
+    d.days[3] = 'N';
+    const e = S.commit(c, d);
+    assert.equal(S.plan(e, {}, '2026-12-31').type, 'night');
+    assert.equal(S.periodStart(e, '2026-12-31'), S.periodStart(c, '2026-12-31'));
+  }
+});
+
+test('changing the number of weeks restarts the rotation at this Monday; no shifts is refused', () => {
+  const d = S.draft(cfg, '2026-12-31', null);
+  d.len = 7;
+  const c = S.commit(cfg, d);
+  assert.equal(c.anchor, '2026-12-28');
+  assert.equal(c.anchorDay, 0);
+  assert.equal(c.pattern.length, 7);
+  assert.equal(S.commit(null, S.draft(null, '2026-12-31', null)), null);
+  assert.deepEqual(S.after(S.draft(null, '2026-12-31', null), 3), []);
+  assert.equal(S.draft(null, '2026-12-31', { dayStart: '05:30', nightStart: '17:30', hours: 12 }).dayStart, '05:30');
+});

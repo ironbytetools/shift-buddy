@@ -4,7 +4,8 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
-const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i of [0, 1, 2, 10, 11, 12]) for (let n = 0; n < (i < 7 ? 1 : 2); n++) await pg.click('[data-pat="' + i + '"]'); };
+const MARK_D = ['December 7,', 'December 8,', 'December 9,'], MARK_N = ['December 17,', 'December 18,', 'December 19,'];
+const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-less'); const mark = async ks => { for (const k of ks) await pg.click('[data-pat][aria-label*="' + k + '"]'); }; await mark(MARK_D); await pg.click('[data-brush=N]'); await mark(MARK_N); };
 const T = s => new Date(s + '-06:00');
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
@@ -24,7 +25,7 @@ const T = s => new Date(s + '-06:00');
 
   ok('no schedule: app opens on Home as before', await vis('#home-main') && !(await vis('#auto-go')));
   await go(p, 'sched');
-  await rot(p); await p.fill('#sc-ds', '07:00'); await p.fill('#sc-ns', '19:00'); await p.fill('#sc-anchor', '2026-12-07'); await p.selectOption('#sc-aday', '0'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
+  await rot(p); await p.click('#sc-times-t'); await p.fill('#sc-ds', '07:00'); await p.fill('#sc-ns', '19:00'); await p.click('#sc-setup-save'); await p.waitForTimeout(300); await p.click('#sc-auto-go'); await p.waitForTimeout(150);
   ok('Schedule shows the auto start and end switch, on by default', await vis('#sc-auto') && (await p.getAttribute('#sc-auto-sw', 'aria-checked')) === 'true');
   await p.click('#sc-guide-t'); await p.waitForTimeout(150);
   const g = await p.textContent('#sc-guide');
@@ -95,11 +96,11 @@ const T = s => new Date(s + '-06:00');
   await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(600);
   await p.click('#dock-back').catch(() => {});
 
-  await go(p, 'sched'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
+  await go(p, 'sched'); await p.click('#sc-auto-go'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
   ok('switch turns auto off', (await p.getAttribute('#sc-auto-sw', 'aria-checked')) === 'false');
   await reopen('2026-12-09T06:50:00');
   ok('auto off: scheduled window opens Home with no banner', !(await vis('#home-inv')) && !(await vis('#auto-go')));
-  await go(p, 'sched'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
+  await go(p, 'sched'); await p.click('#sc-auto-go'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
 
   await reopen('2026-12-17T18:30:00');
   ok('night shift window: setup opens 30 min before 7 PM', await vis('#home-inv') || await vis('#auto-go'));

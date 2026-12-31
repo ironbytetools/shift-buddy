@@ -492,6 +492,7 @@
   var HOME_TITLE = { main: "Shift Buddy", inv: "Take inventory", invdone: "Order suggestions", loaded: "Start shift", proj: "Projections" };
   var TABS = ["home", "count", "lots", "log", "tools"];
   var HOME_PAGES = { home: "main", inv: "inv", invdone: "invdone", loaded: "loaded", proj: "proj" };
+  var SC_PAGES = { rota: "My rotation", schours: "Hours", scauto: "Auto start and alerts" };
   var SETUP_PAGES = ["inv", "invdone", "loaded"];
   var trail = [{ r: "count", y: 0 }], histAt = 0, histBusy = 0;
 
@@ -499,7 +500,7 @@
   function scroller() { var v = $("tool-" + tool); return v.classList.contains("m-scroll") ? v : $("cp-" + cpane); }
   function routeName(r) {
     if (r === "home") return "Home";
-    if (r === "rota") return "Rotation settings";
+    if (SC_PAGES[r]) return SC_PAGES[r];
     if (r === "compose") return "Handoff note";
     if (HOME_PAGES[r]) return HOME_TITLE[HOME_PAGES[r]];
     if (PANE_TITLE[r]) return PANE_TITLE[r];
@@ -509,10 +510,10 @@
   function show(r) {
     if (startFlow && SETUP_PAGES.indexOf(r) < 0) startFlow = false;
     if (noteMode === "compose" && r !== "compose") { saveDraftSoon(); noteMode = "list"; }
-    scSetup = r === "rota";
+    scPage = SC_PAGES[r] ? r : "main";
     if (HOME_PAGES[r]) { homePage = HOME_PAGES[r]; setTool("home"); }
     else if (PANE_TITLE[r]) { setPane(r); setTool("counter"); }
-    else if (r === "rota") setTool("sched");
+    else if (SC_PAGES[r]) setTool("sched");
     else if (r === "compose") { setTool("notes"); openCompose(); }
     else setTool(r);
   }
@@ -560,7 +561,7 @@
   }
 
   function renderChrome() {
-    var t = tool === "counter" ? PANE_TITLE[cpane] : tool === "home" ? HOME_TITLE[homePage] : $("tool-" + tool).dataset.title;
+    var t = tool === "counter" ? PANE_TITLE[cpane] : tool === "home" ? HOME_TITLE[homePage] : tool === "sched" && SC_PAGES[scPage] ? SC_PAGES[scPage] : $("tool-" + tool).dataset.title;
     $("tool-title").textContent = t;
     var launcher = tool === "home" && homePage === "main";
     $("dock").hidden = trail.length < 2;
@@ -573,7 +574,7 @@
   }
 
   function openApp(a) {
-    if (a === "sched") { scWeek = null; scPat = null; }
+    if (a === "sched") { scWeek = null; scFrom = null; scDraft = null; }
     if (a === "proj") pjOpen = "f0";
     if (a === "log") { logMode = "this"; openShift = null; }
     go(a);
@@ -1680,7 +1681,7 @@
     });
   }
 
-  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scSetup = false, scPat = null, scEdit = null, scGuide = false;
+  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scFrom = null, scPage = "main", scDraft = null, scEdit = null, scGuide = false;
   function fmtH(x) { return (Math.round(x * 10) / 10) + " h"; }
   function schedCfg() { return SC.norm(meta.schedule); }
   function workedList() {
@@ -1698,58 +1699,59 @@
     return (n.now ? "" : dayLabel(n.start) + " · ") + SC.TYPES[n.plan.type] + " " + clock(n.start) + " – " + clock(n.end);
   }
 
-  function patGrid() {
-    var h = "";
-    for (var w = 0; w * 7 < scPat.length; w++) {
-      h += '<div class="m-pat" role="group" aria-label="Week ' + (w + 1) + '"><b>Week ' + (w + 1) + "</b>";
-      for (var d = 0; d < 7; d++) {
-        var i = w * 7 + d, t = SC.letterType(scPat[i]);
-        h += '<button class="btn m-pat-d ' + t + '" type="button" data-pat="' + i + '" aria-label="' + SC.rotLabel(i, scPat) + '"><small>' + SC.dayName(i).slice(-3) + "</small>" + SC.TYPES[t] + "</button>";
-      }
-      h += "</div>";
+  function mdy(k, o) { return SC.parse(k).toLocaleDateString([], o || { month: "short", day: "numeric" }); }
+  function longDay(k) { return mdy(k, { weekday: "long", month: "long", day: "numeric" }); }
+  function hrs(st, hours) { return t12(st) + " – " + t12(SC.hhmm(SC.mins(st) + hours * 60)); }
+  function calGrid(from, n, cell) {
+    var h = '<div class="m-cal">', today = SC.keyOf(now());
+    for (var d = 0; d < 7; d++) h += '<span class="m-cal-h" aria-hidden="true">' + mdy(SC.add(from, d), { weekday: "short" }) + "</span>";
+    for (var i = 0; i < n; i++) {
+      var k = SC.add(from, i), c = cell(k, i);
+      h += '<button type="button" class="m-cal-d ' + c.type + (k === today ? " today" : "") + (k < today ? " past" : "") + '" ' + c.attr + ' aria-label="' + esc(longDay(k) + (k === today ? ", today" : "") + ", " + SC.TYPES[c.type] + (c.edited ? ", changed" : "")) + '"><b>' + SC.parse(k).getDate() + (c.edited ? "*" : "") + "</b><small>" + SC.TYPES[c.type] + "</small></button>";
     }
-    return h;
-  }
-  function adayOptions(sel) {
-    var h = "";
-    for (var i = 0; i < scPat.length; i++) h += '<option value="' + i + '"' + (i === sel ? " selected" : "") + ">" + (i + 1) + ". " + SC.rotLabel(i, scPat) + "</option>";
-    return h;
-  }
-  function setPat(p) {
-    var sel = +$("sc-aday").value;
-    scPat = p;
-    $("sc-pat").innerHTML = patGrid();
-    $("sc-aday").innerHTML = adayOptions(sel < p.length ? sel : 0);
+    return h + "</div>";
   }
 
-  function renderSched() {
-    var cfg = schedCfg(), h = "", t = now(), today = SC.keyOf(t);
-    if (!cfg || scSetup) {
-      var c = cfg || SC.partial(meta.schedule) || { anchor: today, anchorDay: 0, dayStart: SC.DEF.dayStart, nightStart: SC.DEF.nightStart };
-      if (!scPat) scPat = cfg ? cfg.pattern : new Array(29).join("O");
-      h += '<div class="card m-form" id="sc-setup"><h2 class="form-title">' + (cfg ? "Rotation settings" : "Set up your rotation") + '</h2><p class="field-help">Tap each day to switch it between Off, Day and Night. The rotation repeats after the last week. Kept on this phone and in backups.</p>';
-      h += '<div class="field-group"><label class="field-label" for="sc-weeks">Weeks in the rotation</label><select class="select" id="sc-weeks">';
-      for (var w = 1; w <= SC.MAX_WEEKS; w++) h += '<option value="' + w + '"' + (w * 7 === scPat.length ? " selected" : "") + ">" + w + "</option>";
-      h += '</select></div><div id="sc-pat">' + patGrid() + "</div>";
-      h += '<div class="field-group"><label class="field-label" for="sc-anchor">Rotation start date</label><input class="input" type="date" id="sc-anchor" value="' + esc(c.anchor) + '"></div>';
-      h += '<div class="field-group"><label class="field-label" for="sc-aday">That date is rotation day</label><select class="select" id="sc-aday">' + adayOptions(c.anchorDay);
-      h += "</select></div>";
-      h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="sc-ds">Day shift starts</label><input class="input" type="time" id="sc-ds" value="' + esc(c.dayStart) + '"></div><div class="field-group"><label class="field-label" for="sc-ns">Night shift starts</label><input class="input" type="time" id="sc-ns" value="' + esc(c.nightStart) + '"></div></div>';
-      h += '<div class="m-btnrow">' + (cfg ? '<button class="btn m-action" id="sc-setup-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action grow" id="sc-setup-save">' + icon("i-floppy-disk") + "Save rotation</button></div>";
-      if (cfg) h += '<p class="field-help">Days you edited keep your edits.</p>';
-      h += "</div>";
-      if (!cfg) { $("sched-body").innerHTML = h; return; }
-    }
-    var ovr = SC.overrides(logs), n = SC.next(cfg, ovr, t);
-    h += '<div class="card" id="sc-next"><h2 class="form-title">' + (n && n.now ? "On shift now" : "Next shift") + "</h2><p><b>" + esc(nextText(n)) + "</b></p>" + (n && !n.now ? '<p class="m-muted">' + icon("i-clock", "sm") + " Starts in " + fmtMin(n.start - t) + "</p>" : "") + "</div>";
-    h += autoCard(cfg);
+  function rotaForm(cfg) {
+    var d = scDraft || (scDraft = Object.assign(SC.draft(cfg, SC.keyOf(now()), SC.partial(meta.schedule)), { brush: "D", times: false })), w = d.len / 7;
+    var h = '<div class="card m-form" id="sc-setup"><h2 class="form-title">' + (cfg ? "Change your rotation" : "Set your rotation") + "</h2>";
+    h += '<p class="m-step"><b>1.</b> Pick a shift, then tap the dates you work it.</p><div class="m-pick m-pick-3" role="group" aria-label="Shift to mark">';
+    [["D", "i-clock"], ["N", "i-clock"], ["O", "i-minus"]].forEach(function (b) {
+      h += '<button class="btn m-pick-b" type="button" data-brush="' + b[0] + '" aria-pressed="' + (d.brush === b[0]) + '">' + icon(d.brush === b[0] ? "i-check" : b[1], "sm") + SC.TYPES[SC.letterType(b[0])] + "</button>";
+    });
+    h += '</div><div id="sc-pat">' + calGrid(d.from, d.len, function (k, i) { return { type: SC.letterType(d.days[i]), attr: 'data-pat="' + i + '"' }; }) + "</div>";
+    h += '<p class="m-step"><b>2.</b> Then it repeats every</p><div class="m-stepper"><button class="btn m-appbar-btn" type="button" id="sc-wk-less" aria-label="One week less"' + (w <= 1 ? " disabled" : "") + ">" + icon("i-minus") + '</button><b id="sc-wk" aria-live="polite">' + w + (w === 1 ? " week" : " weeks") + '</b><button class="btn m-appbar-btn" type="button" id="sc-wk-more" aria-label="One week more"' + (w >= SC.MAX_WEEKS ? " disabled" : "") + ">" + icon("i-plus") + "</button></div>";
+    var nx = SC.after(d, 3);
+    h += '<p class="m-step"><b>3.</b> Check the next shifts after that</p><div id="sc-check">' + (nx.length ? nx.map(function (x) { return "<p><b>" + mdy(x.date, { weekday: "short", month: "short", day: "numeric" }) + "</b> · " + SC.TYPES[x.type] + "</p>"; }).join("") : '<p class="m-muted">Shows here once you mark a shift.</p>') + "</div>";
+    if (d.times) h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="sc-ds">Day shift starts</label><input class="input" type="time" id="sc-ds" value="' + esc(d.dayStart) + '"></div><div class="field-group"><label class="field-label" for="sc-ns">Night shift starts</label><input class="input" type="time" id="sc-ns" value="' + esc(d.nightStart) + '"></div></div>';
+    else h += '<div class="m-pair"><span id="sc-times-now">Day ' + hrs(d.dayStart, d.hours) + "<br>Night " + hrs(d.nightStart, d.hours) + '</span><button class="btn m-action" type="button" id="sc-times-t">Change times</button></div>';
+    h += '<div class="m-btnrow">' + (cfg ? '<button class="btn m-action" id="sc-setup-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action grow" id="sc-setup-save">' + icon("i-floppy-disk") + "Save rotation</button></div>";
+    return h + (cfg ? '<p class="field-help">Single days you changed on the calendar stay changed.</p>' : "") + "</div>";
+  }
+
+  function schedMain(cfg) {
+    var t = now(), today = SC.keyOf(t), ovr = SC.overrides(logs), n = SC.next(cfg, ovr, t), from = scFrom || SC.weekStart(today), to = SC.add(from, 27);
+    var h = '<div class="card" id="sc-next"><h2 class="form-title">' + (n && n.now ? "On shift now" : "Next shift") + "</h2><p><b>" + esc(nextText(n)) + "</b></p>";
+    if (n && !n.now) h += '<p class="m-muted">' + icon("i-clock", "sm") + " Starts in " + fmtMin(n.start - t) + "</p>";
+    if (n && n.now) { var n2 = SC.next(cfg, ovr, n.end); if (n2) h += '<p class="m-muted">Next: ' + esc(dayLabel(n2.start) + " · " + SC.TYPES[n2.plan.type] + " " + clock(n2.start)) + "</p>"; }
+    h += '</div><div class="card" id="sc-cal"><div class="m-card-head"><button class="btn m-appbar-btn" id="sc-cal-prev" aria-label="Previous 4 weeks">' + icon("i-caret-left") + '</button><h2 class="form-title">' + mdy(from) + " – " + mdy(to) + '</h2><button class="btn m-appbar-btn" id="sc-cal-next" aria-label="Next 4 weeks">' + icon("i-caret-right") + "</button></div>";
+    h += calGrid(from, 28, function (k) { var p = SC.plan(cfg, ovr, k); return { type: p.type, edited: p.src === "edit", attr: 'data-scd="' + k + '"' }; });
+    h += '<p class="field-help">Tap a day to change it. * marks a day you changed.</p></div>';
+    var wk = SC.summary(cfg, ovr, workedList(), SC.weekStart(today), 7).total;
+    h += '<button class="btn m-wide" id="sc-settings">' + icon("i-arrows-clockwise") + "Change my rotation</button>";
+    h += '<button class="btn m-wide m-linkrow" id="sc-hours"><span>Hours: ' + fmtH(wk.sched + wk.schedOT) + " this week</span>" + icon("i-caret-right") + "</button>";
+    return h + '<button class="btn m-wide m-linkrow" id="sc-auto-go"><span>Auto start and alerts: ' + (autoOn() ? "On" : "Off") + "</span>" + icon("i-caret-right") + "</button>";
+  }
+
+  function schedHours(cfg) {
+    var h = "", today = SC.keyOf(now()), ovr = SC.overrides(logs);
     var ws = scWeek || SC.weekStart(today), wk = SC.summary(cfg, ovr, workedList(), ws, 7);
     h += '<div class="card" id="sc-week"><div class="m-card-head"><button class="btn m-appbar-btn" id="sc-prev" aria-label="Previous week">' + icon("i-caret-left") + '</button><h2 class="form-title">Week of ' + new Date(SC.parse(ws)).toLocaleDateString([], { month: "short", day: "numeric" }) + '</h2><button class="btn m-appbar-btn" id="sc-next-w" aria-label="Next week">' + icon("i-caret-right") + "</button></div><div class=\"m-table\">";
     wk.rows.forEach(function (r) {
       var p = r.plan, d = SC.parse(r.date), isT = r.date === today;
       h += '<button class="m-trow m-sc-cols m-li-tap' + (isT ? " m-sc-today" : "") + '" data-scd="' + r.date + '" aria-label="' + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + ", " + SC.TYPES[p.type]) + '"><span class="m-sc-d"><b>' + d.toLocaleDateString([], { weekday: "short" }) + "</b><small>" + d.toLocaleDateString([], { month: "short", day: "numeric" }) + "</small></span><span>" + typeBadge(p.type) + (p.src === "edit" ? '<small class="m-muted"> edited</small>' : "") + (isT ? '<small class="m-muted"> today</small>' : "") + '</span><span class="m-mono">' + (p.type === "off" ? "" : t12(p.start) + " – " + t12(p.end)) + '</span><span class="m-c-num">' + (r.worked ? fmtH(r.worked) : "") + "</span></button>";
     });
-    h += '</div><p class="field-help">Tap a day to change its date, times or shift. The right column is hours you worked.</p><button class="btn m-wide m-action" id="sc-add">' + icon("i-plus") + "Add a day</button></div>";
+    h += '</div><p class="field-help">The right column is hours you worked. Tap a day to change it.</p></div>';
     function hoursCard(id, title, s) {
       var tt = s.total;
       return '<div class="card" id="' + id + '"><h2 class="form-title">' + title + '</h2><div class="m-table"><div class="m-table-head m-hr-cols"><span></span><span class="r">Scheduled</span><span class="r">Worked</span></div>' +
@@ -1761,8 +1763,12 @@
     var ps = SC.periodStart(cfg, ws);
     h += hoursCard("sc-hours-p", "Hours this rotation (" + new Date(SC.parse(ps)).toLocaleDateString([], { month: "short", day: "numeric" }) + " – " + new Date(SC.parse(SC.add(ps, cfg.pattern.length - 1))).toLocaleDateString([], { month: "short", day: "numeric" }) + ")", SC.summary(cfg, ovr, workedList(), ps, cfg.pattern.length));
     h += '<p class="field-help">Worked hours come from your shift start and end. Hours on an OT or off day count as OT.</p>';
-    if (!scSetup) h += '<button class="btn m-wide" id="sc-settings">' + icon("i-gear") + "Rotation settings</button>";
-    $("sched-body").innerHTML = h;
+    return h;
+  }
+
+  function renderSched() {
+    var cfg = schedCfg();
+    $("sched-body").innerHTML = !cfg || scPage === "rota" ? rotaForm(cfg) : scPage === "schours" ? schedHours(cfg) : scPage === "scauto" ? autoCard(cfg) : schedMain(cfg);
   }
 
   function autoCard(cfg) {
@@ -1786,35 +1792,50 @@
   }
 
   function openSchedDay(date) {
-    var cfg = schedCfg(), p = SC.plan(cfg, SC.overrides(logs), date), add = !date;
-    if (add) { date = SC.add(SC.keyOf(now()), 1); p = { date: date, type: "otday", start: cfg.dayStart, end: SC.hhmm(SC.mins(cfg.dayStart) + cfg.hours * 60), note: "", src: "new" }; }
-    scEdit = { orig: add ? null : date, src: p.src };
-    $("sc-t").textContent = add ? "Add a day" : new Date(SC.parse(date)).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-    $("sc-date").value = date; $("sc-type").value = p.type;
-    $("sc-start").value = p.start || (p.type === "night" || p.type === "otnight" ? cfg.nightStart : cfg.dayStart);
-    $("sc-end").value = p.end || SC.hhmm(SC.mins($("sc-start").value) + cfg.hours * 60);
+    var cfg = schedCfg(), p = SC.plan(cfg, SC.overrides(logs), date), rot = SC.base(cfg, date), w = SC.workedOn(workedList(), date);
+    scEdit = { orig: date, src: p.src, type: p.type, more: false };
+    $("sc-t").textContent = longDay(date);
+    $("sc-rot").textContent = "Rotation: " + SC.TYPES[rot.type] + (w ? " · Worked " + fmtH(w) : "");
+    $("sc-date").value = date;
+    $("sc-start").value = p.start || cfg.dayStart;
+    $("sc-end").value = p.end || SC.hhmm(SC.mins(cfg.dayStart) + cfg.hours * 60);
     $("sc-note").value = p.note || "";
     $("sc-reset").hidden = p.src !== "edit";
-    scTypeChange(false);
+    scDayShow();
     $("dlg-sched").returnValue = "";
     window.DSPanel.open($("dlg-sched"), { opener: document.activeElement });
   }
 
-  function scTypeChange(setTimes) {
-    var cfg = schedCfg(), t = $("sc-type").value;
-    $("sc-times").hidden = t === "off";
-    if (setTimes && t !== "off") { var st = t === "night" || t === "otnight" ? cfg.nightStart : cfg.dayStart; $("sc-start").value = st; $("sc-end").value = SC.hhmm(SC.mins(st) + cfg.hours * 60); }
-    $("sc-help").textContent = scEdit && scEdit.orig ? "Change the date to move this shift; the old date becomes Off." : "";
+  function scDayShow() {
+    var off = scEdit.type === "off", note = $("sc-note").value.trim();
+    document.querySelectorAll("[data-sct]").forEach(function (b) {
+      var on = b.dataset.sct === scEdit.type;
+      b.setAttribute("aria-pressed", String(on));
+      b.innerHTML = (on ? icon("i-check", "sm") : "") + SC.TYPES[b.dataset.sct];
+    });
+    $("sc-sum").hidden = scEdit.more;
+    $("sc-more").hidden = !scEdit.more;
+    $("sc-times").hidden = off;
+    $("sc-sum-t").textContent = (off ? "No shift" : t12($("sc-start").value) + " – " + t12($("sc-end").value)) + (note ? " · " + note : "");
+  }
+
+  function scPick(t) {
+    var cfg = schedCfg();
+    scEdit.type = t;
+    if (t !== "off") { var st = t === "night" || t === "otnight" ? cfg.nightStart : cfg.dayStart; $("sc-start").value = st; $("sc-end").value = SC.hhmm(SC.mins(st) + cfg.hours * 60); }
+    scDayShow();
   }
 
   function saveSchedDay() {
-    var d = $("sc-date").value, t = $("sc-type").value, recs = [], tm = now();
+    var e = scEdit, d = $("sc-date").value, t = e.type, st = $("sc-start").value, en = $("sc-end").value, note = $("sc-note").value.trim(), recs = [], tm = now(), cfg = schedCfg(), ovr = SC.overrides(logs);
     if (!SC.valid(d)) { toast("Pick a date", "warning"); return; }
-    if (t !== "off" && (SC.mins($("sc-start").value) == null || SC.mins($("sc-end").value) == null)) { toast("Enter start and end times", "warning"); return; }
-    var prev = function (k) { var o = SC.overrides(logs)[k]; return o ? { revs: o.revs } : {}; };
-    recs.push(SC.editRec(d, Object.assign(prev(d), { type: t, start: $("sc-start").value, end: $("sc-end").value, note: $("sc-note").value }), tm));
-    if (scEdit && scEdit.orig && scEdit.orig !== d) recs.push(SC.editRec(scEdit.orig, Object.assign(prev(scEdit.orig), { type: "off", note: "Moved to " + d }), tm));
-    recs.reduce(function (pr, r) { return pr.then(function () { return putLog(r); }); }, Promise.resolve()).then(function () { toast(scEdit && scEdit.orig && scEdit.orig !== d ? "Shift moved" : "Day saved", "success"); scEdit = null; });
+    if (t !== "off" && (SC.mins(st) == null || SC.mins(en) == null)) { toast("Enter start and end times", "warning"); return; }
+    var prev = function (k) { return ovr[k] ? { revs: ovr[k].revs } : {}; }, b = SC.base(cfg, d);
+    var same = !note && t === b.type && (t === "off" || st === b.start && en === b.end), was = SC.plan(cfg, ovr, d).src === "edit";
+    if (!same || was) recs.push(SC.editRec(d, Object.assign(prev(d), same ? { type: "rot" } : { type: t, start: st, end: en, note: note }), tm));
+    if (e.orig !== d) recs.push(SC.editRec(e.orig, Object.assign(prev(e.orig), { type: "off", note: "Moved to " + d }), tm));
+    if (!recs.length) return;
+    recs.reduce(function (pr, r) { return pr.then(function () { return putLog(r); }); }, Promise.resolve()).then(function () { toast(e.orig !== d ? "Shift moved" : "Day saved", "success"); });
   }
 
   function renderRecords() {
@@ -1834,33 +1855,40 @@
   }
 
   function bindSched() {
-    $("sched-body").addEventListener("change", function (e) {
-      if (e.target.id !== "sc-weeks") return;
-      var n = +e.target.value * 7;
-      setPat((scPat + new Array(n + 1).join("O")).slice(0, n));
+    $("sched-body").addEventListener("input", function (e) {
+      if (!scDraft) return;
+      if (e.target.id === "sc-ds") scDraft.dayStart = e.target.value;
+      if (e.target.id === "sc-ns") scDraft.nightStart = e.target.value;
     });
+    function redraw(sel) { renderSched(); var f = document.querySelector(sel); if (f && !f.disabled) f.focus({ preventScroll: true }); }
     $("sched-body").addEventListener("click", function (e) {
       if (e.target.closest("#sc-setup-save")) {
-        var a = $("sc-anchor").value;
-        if (!SC.valid(a)) { toast("Pick the rotation start date", "warning"); return; }
-        if (!SC.validPattern(scPat)) { toast("Mark at least one day or night shift", "warning"); return; }
-        var c = { pattern: scPat, anchor: a, anchorDay: +$("sc-aday").value, dayStart: $("sc-ds").value || SC.DEF.dayStart, nightStart: $("sc-ns").value || SC.DEF.nightStart, hours: 12 };
-        meta.schedule = c; scPat = null; if (top().r === "rota") back();
+        if (!SC.validPattern(SC.draftPattern(scDraft))) { toast("Mark at least one day or night shift", "warning"); return; }
+        var c = SC.commit(meta.schedule, scDraft);
+        meta.schedule = c; scDraft = null; scFrom = null; if (top().r === "rota") back();
         enqueue(function () { return db.setMeta("schedule", c); }).then(function () { if (!saveFailed) toast("Rotation saved", "success"); render(); });
         return;
       }
+      var br = e.target.closest("[data-brush]");
+      if (br) { scDraft.brush = br.dataset.brush; redraw('[data-brush="' + scDraft.brush + '"]'); return; }
       var pd = e.target.closest("[data-pat]");
       if (pd) {
         var pi = +pd.dataset.pat;
-        setPat(scPat.slice(0, pi) + { O: "D", D: "N", N: "O" }[scPat[pi]] + scPat.slice(pi + 1));
-        document.querySelector('[data-pat="' + pi + '"]').focus();
+        scDraft.days[pi] = scDraft.days[pi] === scDraft.brush ? "O" : scDraft.brush;
+        redraw('[data-pat="' + pi + '"]');
         return;
       }
-      if (e.target.closest("#sc-setup-cancel")) { scPat = null; back(); return; }
-      if (e.target.closest("#sc-settings")) { scPat = null; go("rota"); return; }
+      var less = e.target.closest("#sc-wk-less"), more = e.target.closest("#sc-wk-more");
+      if (less || more) { scDraft.len = Math.max(7, Math.min(SC.MAX_WEEKS * 7, scDraft.len + (more ? 7 : -7))); redraw(more ? "#sc-wk-more" : "#sc-wk-less"); return; }
+      if (e.target.closest("#sc-times-t")) { scDraft.times = true; redraw("#sc-ds"); return; }
+      if (e.target.closest("#sc-setup-cancel")) { scDraft = null; back(); return; }
+      if (e.target.closest("#sc-settings")) { go("rota"); return; }
+      if (e.target.closest("#sc-hours")) { scWeek = null; go("schours"); return; }
+      if (e.target.closest("#sc-auto-go")) { go("scauto"); return; }
+      var cp = e.target.closest("#sc-cal-prev"), cn = e.target.closest("#sc-cal-next");
+      if (cp || cn) { scFrom = SC.add(scFrom || SC.weekStart(SC.keyOf(now())), cn ? 28 : -28); redraw(cn ? "#sc-cal-next" : "#sc-cal-prev"); return; }
       if (e.target.closest("#sc-prev")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), -7); renderSched(); return; }
       if (e.target.closest("#sc-next-w")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), 7); renderSched(); return; }
-      if (e.target.closest("#sc-add")) { openSchedDay(null); return; }
       if (e.target.closest("#sc-guide-t")) { scGuide = !scGuide; renderSched(); return; }
       if (e.target.closest("#sc-auto-row")) {
         var v = !autoOn();
@@ -1873,7 +1901,8 @@
       var d = e.target.closest("[data-scd]");
       if (d) openSchedDay(d.dataset.scd);
     });
-    $("sc-type").addEventListener("change", function () { scTypeChange(true); });
+    $("dlg-sched").addEventListener("click", function (e) { var b = e.target.closest("[data-sct]"); if (b) scPick(b.dataset.sct); });
+    $("sc-more-t").onclick = function () { scEdit.more = true; scDayShow(); };
     $("sc-reset").onclick = function () {
       var k = scEdit && scEdit.orig; if (!k) return;
       var o = SC.overrides(logs)[k];

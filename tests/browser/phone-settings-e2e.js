@@ -46,7 +46,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('Home asks for the rotation when the old settings have none', await p.isVisible('#rot-go') && (await p.textContent('#banners')).includes('Auto start and end are off'));
   await p.screenshot({ path: SHOTS + '/ps1-banner.png' });
   await p.click('#rot-go'); await p.waitForTimeout(200);
-  ok('start date and times carried over', (await p.inputValue('#sc-anchor')) === '2026-12-07' && (await p.inputValue('#sc-ds')) === '05:30' && (await p.inputValue('#sc-ns')) === '17:30');
+  ok('shift times carried over', (await p.textContent('#sc-times-now')).includes('5:30 AM') && (await p.textContent('#sc-times-now')).includes('Night 5:30 PM'));
   const file = JSON.stringify({ format: 'warehouse-shift-hub-backup', schemaVersion: 6, meta: { weightChart: { bags: 40, lbs: 2000 }, schedule: { pattern: 'DDDOOOOOOONNNO' } }, shifts: [] });
   const imp = async () => { p.evaluate(f => { WSHApp.importText(f, 'setup.json'); }, file); await p.waitForTimeout(400); };
   await imp();
@@ -56,7 +56,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go('home');
   ok('after import the rotation banner is gone', !(await p.isVisible('#rot-go')));
   await go('sched');
-  ok('rotation works with the old start date and times', (await p.textContent('[data-scd="2026-12-08"]')).includes('Day') && (await p.textContent('[data-scd="2026-12-08"]')).includes('5:30 AM'));
+  ok('rotation works with the old start date and times', (await p.textContent('[data-scd="2026-12-08"]')).includes('Day'));
+  await p.click('[data-scd="2026-12-08"]'); await p.waitForTimeout(200);
+  ok('day editor shows the old times', (await p.textContent('#sc-sum-t')).includes('5:30 AM'));
+  await p.click('#sc-cancel'); await p.waitForTimeout(200);
   ok('edited days from before are kept', (await p.textContent('[data-scd="2026-12-11"]')).includes('OT Day'));
   await go('settings');
   ok('weight chart came from the file', (await p.textContent('#set-chart')).includes('40,000'));

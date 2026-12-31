@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.36
+**Current version:** v0.37
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -142,15 +142,17 @@ Rules:
 | v0.34 | 2026-12-30 | Weight chart and rotation are phone settings, no longer in the code |
 | v0.35 | 2026-12-30 | Bottom tab bar, Back inside tools, tools merged from 18 to 15, matching icons, Downtime and pace status on Count |
 | v0.36 | 2026-12-30 | New app icon: Shift S |
+| v0.37 | 2026-12-30 | Simpler Schedule: rotation marked on real dates, 4-week calendar, one-tap day editor |
 
 ## Open items
 
 - [ ] After updating to v0.34, enter the weight chart (Settings) and rotation (Schedule) once on the iPhone
 - [ ] On the iPhone: check that an edge swipe goes back one screen in the installed app (v0.35)
+- [ ] On the iPhone: compare the next 4 weeks in Schedule with your real shifts (v0.37)
 - [ ] Swap the iPhone icon with docs/icon-swap.md (v0.36)
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
 - [ ] Run one shift in airplane mode on the iPhone
-- [ ] Set up the Shortcuts shift-start alert (Schedule, Shift-start alert on iPhone) and confirm Shift Buddy shows in Open App
+- [ ] Set up the Shortcuts shift-start alert (Schedule, Auto start and alerts) and confirm Shift Buddy shows in Open App
 - [ ] Set up the laptop server at home first (docs/laptop-server-setup.md), then run a shift on the mini router
 - [ ] Open the dock layout file on the laptop (Wallboard setup, Open layout file)
 - [ ] Check that the MacBook screen stays on with the wallboard showing (v0.32)

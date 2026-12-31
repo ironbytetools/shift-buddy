@@ -473,11 +473,20 @@
   <form method="dialog">
     <div class="dialog-head"><h2 id="sc-t">Edit day</h2></div>
     <div class="dialog-body m-form">
-      <div class="field-group"><label class="field-label" for="sc-date">Date</label><input class="input" type="date" id="sc-date"></div>
-      <div class="field-group"><label class="field-label" for="sc-type">Shift</label><select class="select" id="sc-type"><option value="day">Day</option><option value="night">Night</option><option value="otday">OT Day</option><option value="otnight">OT Night</option><option value="off">Off</option></select></div>
-      <div class="m-form-2" id="sc-times"><div class="field-group"><label class="field-label" for="sc-start">Start</label><input class="input" type="time" id="sc-start"></div><div class="field-group"><label class="field-label" for="sc-end">End</label><input class="input" type="time" id="sc-end"></div></div>
-      <div class="field-group"><label class="field-label" for="sc-note">Note</label><input class="input" id="sc-note" autocomplete="off"></div>
-      <p class="field-help" id="sc-help"></p>
+      <p class="m-muted" id="sc-rot"></p>
+      <div class="m-pick" role="group" aria-label="Shift for this day">
+        <button class="btn m-pick-b" type="button" data-sct="day">Day</button>
+        <button class="btn m-pick-b" type="button" data-sct="night">Night</button>
+        <button class="btn m-pick-b" type="button" data-sct="otday">OT Day</button>
+        <button class="btn m-pick-b" type="button" data-sct="otnight">OT Night</button>
+        <button class="btn m-pick-b m-pick-w" type="button" data-sct="off">Off</button>
+      </div>
+      <div class="m-pair" id="sc-sum"><span id="sc-sum-t"></span><button class="btn m-action" type="button" id="sc-more-t">Times, note, move</button></div>
+      <div class="m-form" id="sc-more" hidden>
+        <div class="m-form-2" id="sc-times"><div class="field-group"><label class="field-label" for="sc-start">Start</label><input class="input" type="time" id="sc-start"></div><div class="field-group"><label class="field-label" for="sc-end">End</label><input class="input" type="time" id="sc-end"></div></div>
+        <div class="field-group"><label class="field-label" for="sc-note">Note</label><input class="input" id="sc-note" autocomplete="off"></div>
+        <div class="field-group"><label class="field-label" for="sc-date">Move to another date</label><input class="input" type="date" id="sc-date"><p class="field-help">The old date becomes Off.</p></div>
+      </div>
       <button class="btn m-wide" type="button" id="sc-reset" hidden>Back to the rotation</button>
     </div>
     <div class="dialog-foot"><button class="btn m-action" value="cancel" id="sc-cancel">Cancel</button><button class="btn btn-primary m-action grow" value="ok" id="sc-save">Save day</button></div>
