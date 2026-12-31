@@ -47,3 +47,7 @@ Findings:
 - Two browser tests failed on v0.27 as well, both test faults: the Trends 7-day check depended on today's date (now runs at a fixed date), and the laptop scroll check put its tall block where the 1 s re-render wipes it (now outside).
 - The +1 size check on the smallest phone (375 x 667) dropped from 120 to 70 px to make room for the button row.
 - Chrome offline mode stood in for airplane mode. Not verified on the iPhone.
+
+## 2026-12-30, v0.35
+- Chrome runs of history.back() stood in for the iPhone edge swipe. Not verified on the iPhone.
+- The laptop server test and the materials step in trailers-e2e can fail when many browser suites run at once; both pass alone, and the materials step did the same on v0.34. The materials step now waits for the dialog's focus.

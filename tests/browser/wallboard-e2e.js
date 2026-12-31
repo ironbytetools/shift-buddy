@@ -13,7 +13,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   const lc = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const p = await pc.newPage(), d = await lc.newPage(), errs = [];
   for (const [pg, n] of [[p, 'phone'], [d, 'laptop']]) pg.on('pageerror', e => errs.push(n + ': ' + e.message));
-  const go = async a => { if (await p.isVisible('#dock-home')) await p.evaluate(() => document.getElementById('dock-home').click()); await p.click('[data-app=' + a + ']'); await p.waitForTimeout(150); };
+  const go = async a => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await p.evaluate(t => document.getElementById('tab-' + t).click(), tab); await p.waitForTimeout(120); if (tab === 'tools') await p.click('[data-app=' + (sub || a) + ']'); if (sub) await p.click('[data-swap=' + a + ']:visible'); await p.waitForTimeout(150); };
   await p.goto(BASE); await d.goto(BASE + 'dash.html');
   for (const pg of [p, d]) await pg.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
   await pc.setOffline(true); await lc.setOffline(true);

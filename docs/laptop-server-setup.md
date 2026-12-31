@@ -19,7 +19,7 @@ The Mac stays awake while the server runs. Keep the lid open and the charger in:
 
 ## 3. Link the phone (once)
 1. Put the iPhone and Mac on the same Wi-Fi.
-2. iPhone: Shift Buddy, **Laptop link**, **Scan laptop code**. Scan the code in the Phone sync window.
+2. iPhone: Shift Buddy, **Tools**, **Wallboard Link**, **Scan laptop code**. Scan the code in the Phone sync window.
 3. The card shows **Synced**. Count a pallet: the dashboard moves within a second or two.
 4. Lock the phone, wait a minute, unlock and count again. It should catch up with nothing to scan.
 
@@ -60,4 +60,4 @@ The dashboard warns 30 days before the certificate runs out (820 days). In Termi
 ## Where things are
 `~/Library/Application Support/Shift Buddy`: certificate, code and one file per shift. Do not share or commit the `tls` folder or `token`.
 
-To remove it all from the iPhone: Laptop link, Stop syncing, then Settings, General, VPN & Device Management, and remove the Shift Buddy profile.
+To remove it all from the iPhone: Tools, Wallboard Link, Stop syncing, then Settings, General, VPN & Device Management, and remove the Shift Buddy profile.

@@ -8,7 +8,7 @@ const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i 
 const T = s => new Date(s + '-06:00');
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: 'America/Chicago' });
   const p = await ctx.newPage(); await skipNext(p);
@@ -44,7 +44,7 @@ const T = s => new Date(s + '-06:00');
   ok('20 min before a scheduled day shift (offline): goes straight to shift setup', await vis('#home-inv') && (await p.textContent('#inv-step')).includes('Inventory'));
   ok('toast names the shift', (await p.textContent('#toasts')).includes('Day shift 7:00 AM – 7:00 PM'), await p.textContent('#toasts'));
   await p.screenshot({ path: SHOTS + '/auto2-setup.png' });
-  await p.click('#home-inv [data-home=back]'); await p.waitForTimeout(200);
+  await p.click('#dock-back'); await p.waitForTimeout(200);
   ok('Back from auto setup goes to Home with a Start shift setup banner', await vis('#home-main') && await vis('#auto-go') && (await p.textContent('#banners')).includes('Starts in 20 min'), await p.textContent('#banners'));
   await p.screenshot({ path: SHOTS + '/auto3-banner.png' });
   await reopen('2026-12-07T06:45:00');
@@ -81,7 +81,7 @@ const T = s => new Date(s + '-06:00');
   await p.screenshot({ path: SHOTS + '/auto5-note.png' });
   await p.click('#auto-go'); await p.waitForTimeout(200);
   ok('Start shift setup from the note banner', await vis('#home-inv'));
-  await p.click('#home-inv [data-home=back]'); await p.waitForTimeout(200);
+  await p.click('#dock-back'); await p.waitForTimeout(200);
 
   await reopen('2026-12-12T10:00:00', BASE + '?start=1');
   ok('start link opens shift setup on an off day', await vis('#home-inv'));
@@ -93,7 +93,7 @@ const T = s => new Date(s + '-06:00');
   await reopen('2026-12-13T09:05:00', BASE + '?start=1');
   ok('start link with a shift running goes to Count', await vis('#add1') && !(await vis('#home-inv')));
   await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(600);
-  await p.click('#nt-cancel').catch(() => {});
+  await p.click('#dock-back').catch(() => {});
 
   await go(p, 'sched'); await p.click('#sc-auto-row'); await p.waitForTimeout(300);
   ok('switch turns auto off', (await p.getAttribute('#sc-auto-sw', 'aria-checked')) === 'false');

@@ -37,7 +37,7 @@ Changes from the prototype: trailer lists are oldest first; checklists keyed by 
 ## Trailer edits and pallet map (v0.9)
 Log → tap any trailer (this shift or a saved shift) to expand it inline (v0.10): a compact 2 x 10 strip of lot blocks, front on the left, with a lot legend, plus Edit and Remove. No per-pallet text and no popup; the edit form is the only dialog. Load order assumed: pallets 1 and 2 side by side at the nose, then pairs toward the doors. Finished trailers can be edited (trailer number, lot rows with first sticker and count, note) or removed. Removed trailers leave totals, times, Trends and CSV, stay listed under Removed trailers, and can be restored. Edits to the shift in progress don't move the counter's current lot or sticker. The open trailer's map is view only.
 
-## Launcher and mini apps (v0.15)
+## Launcher and mini apps (v0.15, replaced in v0.35)
 Home is a launcher: date, shift status, Start or Continue shift, and tile groups Shift (Count, Lots, Checks, Log), Tools (Inventory, Projections, Notes), Records (Trends, Previous shift), Admin (Setup, Settings). Every tile opens a full-screen mini app titled with its name. A bottom dock shows Home on every mini app and Count while a shift is running (not on Count itself). The launcher has no dock. Start shift still runs inventory then the loaded-trailer check, with Back between steps; outside that flow the dock is the only way back. Tests navigate with a go(page, app) helper: Home in the dock, then [data-app].
 
 ## Home and Shift Tools (v0.11, replaced by the launcher in v0.15)
@@ -112,3 +112,13 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 - No weight chart: bills and projections still work, bags and weight show a dash, and a banner links to the form in Settings.
 - No pattern: Schedule asks for it. Settings saved before v0.34 keep their start date, times and edited days; Home shows a banner because auto start and end wait for the pattern.
 - Both are in backups. Import fills in what is missing and never replaces a saved chart or rotation. A setup file is a backup file with only `meta` in it; its schedule may hold just `pattern`.
+
+## Navigation (v0.35)
+- Tab bar on every screen: Home, Count, Lots, Log, Tools. It hides only during start-of-shift setup, so a stray tap can't drop the setup.
+- Home is shift status only. Gauge and Pace open Pace, Trailers done opens Log, Loading opens Count, Last shift opens that shift in Log.
+- Tools holds 12 icons in three groups: During the shift (Pace, Downtime, Rejects, Projections), Start and end (Checks, Inventory, Handoff Notes, Schedule), History and app (Trends, Records, Wallboard Link, Settings).
+- Checks has two tabs: Shift checklists and Equipment. Settings has two: Backup and app, Trailer and goal. Previous shift is in Log, Past shifts.
+- Every screen inside a tool has a Back button above the tab bar that names where it goes. An edge swipe does the same. A swipe under an open popup does nothing.
+- Each tool has one name, the same on its icon and its screen.
+- Count: BOL, Plan and Downtime buttons. The pace status sits beside the title and opens Pace.
+- Pace status: Down while downtime is open; otherwise On pace or Behind against the last 20 saved shifts; with no history, against the shift goal; "Pace soon" until there is enough data.

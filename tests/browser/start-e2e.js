@@ -7,7 +7,7 @@ const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
@@ -88,7 +88,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p, 'stock'); await p.click('#stock-count');
   ok('ad hoc inventory has Cancel and no step label', (await p.textContent('#inv-skip')) === 'Cancel' && (await p.textContent('#inv-step')) === '');
   await p.click('#inv-skip');
-  ok('Cancel returns to Inventory Management', await p.isVisible('#tool-stock') && (await p.textContent('#tool-title')) === 'Inventory Management');
+  ok('Cancel returns to Inventory', await p.isVisible('#tool-stock') && (await p.textContent('#tool-title')) === 'Inventory');
   const n = await p.evaluate(async () => { const r = indexedDB.open('warehouse-shift-hub'); const d = await new Promise(res => { r.onsuccess = () => res(r.result); }); return new Promise(res => { const q = d.transaction('inventories').objectStore('inventories').getAll(); q.onsuccess = () => res(q.result); }); });
   ok('inventory stored once with kind start', n.length === 1 && n[0].kind === 'start' && n[0].counts.length === 5);
   await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(500);

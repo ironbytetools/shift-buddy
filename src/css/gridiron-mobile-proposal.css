@@ -57,7 +57,24 @@ button{touch-action:manipulation}
 .m-dock[hidden]{display:none}
 .m-dock-btn{flex:1;min-height:var(--hit-min);gap:var(--space-2);font-size:var(--fs-lg)}
 .m-dock-btn[hidden]{display:none}
-.m-shell:has(.m-dock[hidden]) .m-strip{padding-bottom:env(safe-area-inset-bottom)}
+.m-dock:has(+ .m-tabbar:not([hidden])){padding-bottom:var(--space-2)}
+.m-tabbar[hidden]{display:none}
+.m-tabbar-item{min-width:0}
+.m-kvlist{background:var(--color-bg-raised);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)}
+.m-kvrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) var(--icon-sm);align-items:center;gap:var(--space-2);width:100%;min-height:var(--hit-min);padding:var(--space-1) var(--space-3);background:none;border:0;border-bottom:1px solid var(--color-border-subtle);color:var(--color-text);font:inherit;text-align:left}
+.m-kvrow:last-child{border-bottom:0}
+button.m-kvrow{cursor:pointer}
+button.m-kvrow:active{background:var(--color-bg-selected)}
+.m-kvrow-l{color:var(--color-text-muted)}
+.m-kvrow-v{font-weight:var(--fw-semibold)}
+.m-kvrow .icon,.m-sb-go .icon:last-child{color:var(--color-accent)}
+.m-kvrow .badge .icon{color:inherit}
+.m-gauge-btn{width:100%;color:var(--color-text);font:inherit;text-align:left;cursor:pointer}
+.m-gauge-btn:active{background:var(--color-bg-selected)}
+.m-pace-chip,.m-sb-go{position:relative;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.m-pace-chip::after,.m-sb-go::after{content:"";position:absolute;inset:calc(var(--space-2) * -1) calc(var(--space-3) * -1)}
+.m-kvrow:focus-visible,.m-gauge-btn:focus-visible,.m-pace-chip:focus-visible,.m-sb-go:focus-visible,.m-tabbar-item:focus-visible{outline:var(--space-0) solid var(--color-focus);outline-offset:calc(var(--space-0) * -1)}
+body:has(.m-dock:not([hidden]) + .m-tabbar:not([hidden])) .m-toasts{bottom:calc(env(safe-area-inset-bottom) + var(--hit-min) * 3.5)}
 .m-group{margin:var(--space-2) 0 0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.06em}
 .m-gauge-card{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-3);align-items:center;background:var(--color-bg-raised);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md);padding:var(--space-3)}
 .m-gauge-card[hidden]{display:none}
@@ -100,3 +117,5 @@ button{touch-action:manipulation}
 .m-app-n{font-size:var(--fs-sm);font-weight:var(--fw-semibold);line-height:var(--lh-heading)}
 .m-app>span{display:none}
 .m-app>span.on{display:flex;align-items:center;gap:var(--space-0);font-size:var(--fs-xs);color:var(--color-warning)}
+.m-pace-chip{display:inline-flex;align-items:center}
+.m-pace-chip[hidden]{display:none}

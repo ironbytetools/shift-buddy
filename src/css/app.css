@@ -143,7 +143,6 @@
 .m-tile b{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--color-text)}
 .m-tile span{font-size:var(--fs-sm);color:var(--color-text-muted);font-weight:var(--fw-regular)}
 .m-tile[disabled] b{color:var(--color-text-disabled)}
-.m-back{align-self:flex-start;height:var(--hit-min)}
 .m-tile-wide{grid-column:1 / -1;min-height:calc(var(--control-h) * 2)}
 .m-step{display:block}
 .m-step:empty{display:none}
