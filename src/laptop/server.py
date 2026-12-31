@@ -476,7 +476,7 @@ def main():
         if a.new_certificate:
             home.mkdir(parents=True, exist_ok=True)
             Certs(home).make(local_host())
-            print("New certificate made. Install it on the iPhone again: Phone sync on the dashboard shows the steps.")
+            print("New certificate made. Install it on the iPhone again: Automatic sync on the dashboard shows the steps.")
         origins = tuple(o for o in os.environ.get("SHIFT_BUDDY_ORIGINS", PHONE_ORIGIN).split(",") if o)
         st = State(home, a.port, a.phone_port, origins)
     except (RuntimeError, OSError) as e:
@@ -491,7 +491,7 @@ def main():
         print(st.phone_error)
     print("Shift Buddy v" + st.version + " laptop server")
     print("Dashboard:   " + url)
-    print("Phone sync:  https://" + st.cert["host"] + ":" + str(a.phone_port))
+    print("Automatic sync:  https://" + st.cert["host"] + ":" + str(a.phone_port))
     print("Saved in:    " + str(home))
     print("Keep this window open during the shift. Close it to stop.", flush=True)
     if a.open:

@@ -74,7 +74,7 @@
     var lots = o.lots || [], first = lots[0];
     if (!first) return { error: "Add the first lot you will run." };
     var next = o.next === "" || o.next == null ? 1 : Math.floor(Number(o.next));
-    if (!isFinite(next) || next < 1 || next > L.lsz) return { error: "The next sticker must be 1 to " + L.lsz + "." };
+    if (!isFinite(next) || next < 1 || next > L.lsz) return { error: "The next pallet # must be 1 to " + L.lsz + "." };
     var tr = Math.floor(Number(o.trailer)), pallets = 0;
     if (LM.count(o.cells || [])) {
       var r = M.startLoaded(L, { trailer: o.trailer, segs: LM.toSegs(o.cells, next), next: next }, now);

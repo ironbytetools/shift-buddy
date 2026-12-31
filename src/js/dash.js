@@ -6,7 +6,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function icon(n, sz) { return '<svg class="icon icon-' + (sz || "md") + '" aria-hidden="true"><use href="' + ICONS + n + '"/></svg>'; }
+  function icon(n, sz) { return '<svg class="icon icon-' + (sz || "md") + '" aria-hidden="true"><use href="' + (n.indexOf("p-") === 0 ? "icons/phosphor-proposal.svg#" : ICONS) + n + '"/></svg>'; }
   function badge(kind, ic, t) { return '<span class="badge ' + kind + '">' + icon(ic, "sm") + esc(t) + "</span>"; }
   function clock(ms) { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function day(ms) { return new Date(ms).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); }
@@ -133,14 +133,14 @@
     }).reverse().join("");
     var gaps = list.slice(1).map(function (q, i) { return list[i].end && q.start ? q.start - list[i].end : null; }).filter(function (g) { return g != null && g >= 0; });
     var foot = '<tr class="d-tot"><td>Total</td><td>' + list.length + ' trailers</td><td class="r">' + tp + '</td><td class="r">' + bags(tp, ch) + '</td><td class="r">' + lbs(tp, ch) + '</td><td></td><td><span class="d-mono">' + fmt(avg) + '</span> <span class="d-muted">avg</span></td><td class="r d-muted">' + (gaps.length ? fmt(gaps.reduce(function (a, g) { return a + g; }, 0) / gaps.length) + " avg" : "–") + "</td></tr>";
-    return '<table class="d-table d-trs"><thead><tr><th>Trailer</th><th>Lots loaded</th><th class="r">Pallets</th><th class="r">Bags</th><th class="r">Lbs</th><th class="r">Start / done</th><th>Load time vs average</th><th class="r">Gap before</th></tr></thead><tbody>' + rows + foot + '</tbody></table><p class="d-muted d-small">Green bar: faster than your average this shift. The tick marks the average. Gap before is the time between trailers.</p>';
+    return '<table class="d-table d-trs"><thead><tr><th>Trailer</th><th>Lots loaded</th><th class="r">Pallets</th><th class="r">Bags</th><th class="r">Lbs</th><th class="r">Start / done</th><th>Load time vs average</th><th class="r">Gap before</th></tr></thead><tbody>' + rows + foot + '</tbody></table><p class="d-muted d-small">Green bar: faster than the average this shift. The tick marks the average. Gap before is the time between trailers.</p>';
   }
 
   function pPace(s, x) {
     var p = x.pace;
     if (!p) return none("Starts when the shift does.");
-    var proj = p.projected == null ? '<span class="d-muted">Need a few more minutes</span>' : badge(p.projected >= s.goal ? "success" : "warning", p.projected >= s.goal ? "i-check-circle" : "i-warning", p.projected + " pallets");
-    var goal = p.met ? badge("success", "i-check-circle", "Goal met") : p.at == null ? '<span class="d-muted">Need a few more minutes</span>' : p.byEnd ? badge("success", "i-clock", "About " + clock(p.at)) : badge("warning", "i-warning", "Not by shift end: need " + p.needRate + "/hr");
+    var proj = p.projected == null ? '<span class="d-muted">Not enough data yet</span>' : badge(p.projected >= s.goal ? "success" : "warning", p.projected >= s.goal ? "i-check-circle" : "i-warning", p.projected + " pallets");
+    var goal = p.met ? badge("success", "i-check-circle", "Goal met") : p.at == null ? '<span class="d-muted">Not enough data yet</span>' : p.byEnd ? badge("success", "i-clock", "About " + clock(p.at)) : badge("warning", "i-warning", "Not by shift end: need " + p.needRate + "/hr");
     var vs = x.vs || {}, st = vs.cur == null ? '<span class="d-muted">After the first timed trailer</span>' : vs.avg == null ? badge("", "i-info", "No past shifts to compare") : vs.cur >= vs.avg * 0.95 ? badge("success", "i-check-circle", "On pace") : badge("warning", "i-warning", "Behind: " + Math.round(vs.avg - vs.cur) + "/hr below average");
     return kv([["At " + clock(p.end), proj + ' <span class="d-muted">goal ' + s.goal + "</span>"], ["Goal reached", goal], ["Pace", st], ["Overall rate", p.perHour == null ? "–" : p.perHour + " pallets/hr"]]);
   }
@@ -159,8 +159,8 @@
     var tv = x.trailer;
     if (!tv) return none("After your first full trailer.");
     var el = tv.elapsed + (live ? Date.now() - r.snap.at : 0), diff = tv.diff + (live ? Date.now() - r.snap.at : 0);
-    var st = Math.abs(diff) < 30000 ? badge("success", "i-check-circle", "On your average") : diff <= 0 ? badge("success", "i-check-circle", "Ahead by " + fmt(-diff)) : badge("warning", "i-warning", "Behind by " + fmt(diff));
-    return kv([["Running", '<span class="d-mono">' + fmt(el) + "</span>"], ["Your average", '<span class="d-mono">' + fmt(tv.avg) + "</span>"], ["Status", st], ["Finish at this rate", tv.projected == null ? "–" : fmt(tv.projected)]]);
+    var st = Math.abs(diff) < 30000 ? badge("success", "i-check-circle", "On average") : diff <= 0 ? badge("success", "i-check-circle", "Ahead by " + fmt(-diff)) : badge("warning", "i-warning", "Behind by " + fmt(diff));
+    return kv([["Running", '<span class="d-mono">' + fmt(el) + "</span>"], ["Average", '<span class="d-mono">' + fmt(tv.avg) + "</span>"], ["Status", st], ["Finish at this rate", tv.projected == null ? "–" : fmt(tv.projected)]]);
   }
 
   function pDown(x, live, r) {
@@ -173,7 +173,7 @@
   function pFloor(x) {
     var f = x.floor;
     if (!f) return none("No data.");
-    return kv([["Open rejects", f.rejects ? badge("warning", "i-warning", f.rejects + " open") : badge("success", "i-check-circle", "None open")], ["Equipment check", f.equip ? badge(f.equip.ok ? "success" : "danger", f.equip.ok ? "i-check-circle" : "i-x-circle", (f.equip.ok ? "Passed " : "Problems ") + day(f.equip.at) + " " + clock(f.equip.at)) : badge("warning", "i-warning", "Not done")]]);
+    return kv([["Open rejects", f.rejects ? badge("warning", "i-warning", f.rejects + " open") : badge("success", "i-check-circle", "None open")], ["Equipment check", f.equip ? badge(f.equip.ok ? "success" : "danger", f.equip.ok ? "i-check-circle" : "i-x-circle", (f.equip.ok ? "OK " : "Problem ") + day(f.equip.at) + " " + clock(f.equip.at)) : badge("warning", "i-warning", "Not done")]]);
   }
 
   function pStock(x) {
@@ -192,8 +192,8 @@
     return '<div class="d-next">' + nx.map(function (f, k) {
       var start = cursor, end = avg ? (k === 0 && s.open && s.open.start ? s.open.start + avg : start + avg) : null;
       if (end) cursor = end;
-      var eta = !avg ? "Time shows after your first full trailer" : k === 0 && s.open && s.open.start ? "Done about " + clock(end) : "About " + clock(start) + " to " + clock(end);
-      var state = f.current && f.loaded ? badge("accent", "i-clock", "Loading " + f.loaded + " of " + s.tsz) : badge("", "i-caret-right", ["Next", "Then", "After that"][k - (nx[0].current && nx[0].loaded ? 1 : 0)] || "Later");
+      var eta = !avg ? "Time shows after your first full trailer" : k === 0 && s.open && s.open.start ? "Done about " + clock(end) : "About " + clock(start) + " – " + clock(end);
+      var state = f.current && f.loaded ? badge("accent", "i-clock", "Current: " + f.loaded + " of " + s.tsz) : badge("", "i-caret-right", ["Next", "Then", "After that"][k - (nx[0].current && nx[0].loaded ? 1 : 0)] || "Later");
       var cm = colorsFor(f.segs);
       var by = {};
       f.segs.forEach(function (g) { var k2 = g.lot || "?"; if (!by[k2]) by[k2] = { lot: g.lot, n: 0, from: g.from, to: null }; by[k2].n += g.n; if (g.from != null) by[k2].to = g.from + g.n - 1; });
@@ -266,13 +266,13 @@
     if (vs.cur != null && vs.avg != null) {
       if (vs.cur >= vs.avg * 0.95) return { k: "ok", ic: "i-check-circle", t: "ON PACE", d: vs.cur + " pallets/hr · avg " + vs.avg + goalTxt(s, p) };
       var under = Math.round(vs.avg * hrs - s.pallets);
-      return { k: "behind", ic: "i-warning", t: "BEHIND", d: (under > 0 ? under + " pallets under your average · " : "") + (p && p.needRate && !p.met && !p.byEnd ? "need " + p.needRate + "/hr for goal " + s.goal : vs.cur + " vs " + vs.avg + " pallets/hr") };
+      return { k: "behind", ic: "i-warning", t: "BEHIND", d: (under > 0 ? under + " pallets under average · " : "") + (p && p.needRate && !p.met && !p.byEnd ? "need " + p.needRate + "/hr for goal " + s.goal : vs.cur + " vs " + vs.avg + " pallets/hr") };
     }
     if (p && (p.met || p.byEnd != null)) {
       if (p.met || p.byEnd) return { k: "ok", ic: "i-check-circle", t: "ON PACE", d: (p.perHour != null ? p.perHour + " pallets/hr" : "") + goalTxt(s, p) };
       return { k: "behind", ic: "i-warning", t: "BEHIND", d: "need " + p.needRate + "/hr for goal " + s.goal };
     }
-    return { k: "wait", ic: "i-clock", t: "PACE", d: "Shows once there is enough data" };
+    return { k: "wait", ic: "i-clock", t: "PACE", d: "Not enough data yet" };
   }
 
   function lotInfo(s, x) {
@@ -305,7 +305,7 @@
     var tv = x.trailer;
     if (!tv) return null;
     var diff = tv.diff + (live ? Date.now() - r.snap.at : 0);
-    return Math.abs(diff) < 30000 ? { k: "success", ic: "i-check-circle", t: "On your average" } : diff <= 0 ? { k: "success", ic: "i-arrow-down", t: fmt(-diff) + " ahead of avg" } : { k: "warning", ic: "i-arrow-up", t: fmt(diff) + " behind avg" };
+    return Math.abs(diff) < 30000 ? { k: "success", ic: "i-check-circle", t: "On average" } : diff <= 0 ? { k: "success", ic: "i-arrow-down", t: fmt(-diff) + " ahead of avg" } : { k: "warning", ic: "i-arrow-up", t: fmt(diff) + " behind avg" };
   }
 
   function attention(r, s, x, now, li, end) {
@@ -354,7 +354,7 @@
   function liveHtml(r, s, x, P, live, t, colorsFor) {
     var now = r.endedAt || (live ? t : r.snap.at), goal = s.goal || 0, st = status(s, x, now), end = shiftEnd(s, x), p = x.pace, li = lotInfo(s, x), vs = x.vs || {};
     var hdr = r.endedAt ? badge("", "i-check", "Ended " + clock(r.endedAt)) : live && resting(r) ? badge("info", "i-clock", "Synced " + clock(LS.seen())) : live ? badge("success", "i-check-circle", "Live") : badge("warning", "i-warning", "As of " + clock(r.snap.at));
-    var stb = st.k === "wait" ? badge("", "i-clock", "Pace shows soon") : badge(st.k === "ok" ? "success" : st.k === "down" ? "danger" : "warning", st.ic, st.t.charAt(0) + st.t.slice(1).toLowerCase());
+    var stb = st.k === "wait" ? badge("", "i-clock", "Not enough data yet") : badge(st.k === "ok" ? "success" : st.k === "down" ? "danger" : "warning", st.ic, st.t.charAt(0) + st.t.slice(1).toLowerCase());
     var rate = vs.cur != null ? vs.cur + (vs.avg != null ? " vs " + vs.avg + "/hr avg" : "/hr") : s.pph != null ? s.pph + "/hr" : "";
     var rows = [];
     rows.push(["Goal " + goal, p && p.met ? badge("success", "i-check-circle", "Met") : p && p.at ? (p.byEnd ? "about " + clock(p.at) : badge("warning", "i-warning", "Need " + p.needRate + "/hr")) : "–"]);
@@ -418,7 +418,7 @@
     if (dn) cur = '<div class="d-w-card d-fx d-fx-done"' + fxs("done") + '><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(dn.data.n) + '</span><span class="d-w-tag d-w-ok">' + icon("i-check-circle", "lg") + " Done" + (dn.data.dur ? " in " + fmt(dn.data.dur) : "") + "</span></div>" + trailerMap(dn.data.segs, s.tsz, colorsFor, false) + "</div>";
     else if (o) {
       var vi = vsInfo(x, live, r);
-      cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(o.n) + '</span><span class="d-w-tag">now loading' + (s.door ? " · door " + esc(s.door) : "") + '</span><span class="d-grow"></span><span class="d-wall-mid">' + o.cnt + '<span class="d-muted">/' + s.tsz + "</span></span></div>" + trailerMap(o.segs, s.tsz, colorsFor, true, fxOn("plus") ? o.cnt - 1 : -1) + '<div class="d-w-sub"><span class="d-grow"></span><span class="d-mono">' + fmt(o.start ? now - o.start : null) + "</span>" + (vi ? '<span class="d-w-' + (vi.k === "success" ? "ok" : "warn") + '">' + icon(vi.ic) + " " + vi.t + "</span>" : "") + "</div></div>";
+      cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(o.n) + '</span><span class="d-w-tag">current' + (s.door ? " · door " + esc(s.door) : "") + '</span><span class="d-grow"></span><span class="d-wall-mid">' + o.cnt + '<span class="d-muted">/' + s.tsz + "</span></span></div>" + trailerMap(o.segs, s.tsz, colorsFor, true, fxOn("plus") ? o.cnt - 1 : -1) + '<div class="d-w-sub"><span class="d-grow"></span><span class="d-mono">' + fmt(o.start ? now - o.start : null) + "</span>" + (vi ? '<span class="d-w-' + (vi.k === "success" ? "ok" : "warn") + '">' + icon(vi.ic) + " " + vi.t + "</span>" : "") + "</div></div>";
     } else cur = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(s.nextTrailer) + '</span><span class="d-w-tag">up next' + (s.door ? " · door " + esc(s.door) : "") + '</span></div>' + trailerMap([], s.tsz, colorsFor, true) + '<div class="d-w-sub d-muted">Waiting for the first pallet</div></div>';
     var nx = nextUp(s, x), nc;
     if (nx) { var ncm = colorsFor(nx.segs); nc = '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Trailer ' + esc(nx.n) + '</span><span class="d-w-tag">next' + (s.upDoor ? " · door " + esc(s.upDoor) : "") + '</span></div>' + nextMap(nx, s.tsz, ncm, "d-w-nmap") + ends() + '<div class="d-w-sub">' + lotSummary(nx, ncm) + '<span class="d-grow"></span><span class="d-muted">' + nextEta(s, x) + "</span></div></div>"; }
@@ -449,7 +449,7 @@
     var lay = dock ? dock.layout : D.sample(), st = D.states(lay, s, nextUp(s, x)), cur = st.list[0], nx = st.list.filter(function (t) { return t.k === "next"; })[0], done = st.list.filter(function (t) { return t.k === "done"; });
     function where(t) { return t.at === "none" ? '<span class="d-muted">No door entered</span>' : t.at === "missing" ? '<span class="d-w-warn">' + icon("i-warning") + "Door " + esc(t.door) + ", not on the map</span>" : "<b>Door " + esc(t.door) + "</b>"; }
     var h = '<div class="d-w-dockwrap">' + dockCard(s, x) + '<div class="d-w-drow">';
-    h += '<div class="d-w-tile"><span class="d-w-sub d-w-k-load">' + icon(V.KIND[cur.k].ic) + (cur.k === "load" ? "Loading now" : "Up next") + '</span><div class="d-w-num"><span class="d-w-title">Trailer ' + esc(cur.n) + '</span><span class="d-grow"></span><span class="d-w-title">' + (cur.k === "load" ? cur.cnt + '<span class="d-muted">/' + s.tsz + "</span>" : "") + '</span></div><div class="d-w-sub">' + where(cur) + "</div></div>";
+    h += '<div class="d-w-tile"><span class="d-w-sub d-w-k-load">' + icon(V.KIND[cur.k].ic) + (cur.k === "load" ? "Current" : "Up next") + '</span><div class="d-w-num"><span class="d-w-title">Trailer ' + esc(cur.n) + '</span><span class="d-grow"></span><span class="d-w-title">' + (cur.k === "load" ? cur.cnt + '<span class="d-muted">/' + s.tsz + "</span>" : "") + '</span></div><div class="d-w-sub">' + where(cur) + "</div></div>";
     h += '<div class="d-w-tile"><span class="d-w-sub d-w-k-next">' + icon("i-caret-right") + 'Next</span><div class="d-w-num"><span class="d-w-title">' + (nx ? "Trailer " + esc(nx.n) : "–") + '</span></div><div class="d-w-sub">' + (nx ? where(nx) : '<span class="d-muted">Add lots on the phone to plan it</span>') + "</div></div>";
     h += '<div class="d-w-tile"><span class="d-w-sub d-w-ok">' + icon("i-check-circle") + "Done this shift: " + done.length + "</span>" + (done.length ? '<div class="d-w-dlist">' + done.slice(0, 3).map(function (t) { return "<span><b>Trailer " + esc(t.n) + '</b> <span class="d-muted">' + (t.door ? "door " + esc(t.door) + " · " : "") + (t.end ? clock(t.end) : "") + "</span></span>"; }).join("") + "</div>" : '<span class="d-w-sub d-muted">None yet</span>') + "</div>";
     return h + "</div></div>";
@@ -467,12 +467,12 @@
     var usual = x.load ? x.load.avg : s.avgMs, bars = s.trailers.filter(function (t) { return t.dur > 0; }).slice(-9).map(function (t) { return { v: min(t.dur), l: "T" + t.n }; });
     if (s.open && s.open.start) bars.push({ v: min(now - s.open.start), l: "T" + s.open.n + " now", now: true });
     h += '<div class="d-w-card"><div class="d-w-h"><span class="d-w-title">Load time per trailer</span><span class="d-grow"></span><span class="d-w-tag">minutes</span></div>';
-    h += bars.length ? tbars(bars, usual ? min(usual) : 0, x.load ? "Usual " + min(usual) + " min, from full trailers over " + x.load.shifts + (x.load.shifts === 1 ? " past shift" : " past shifts") : usual ? "Average this shift " + min(usual) + " min" : "") : '<p class="d-w-sub d-muted">Fills in once the first trailer starts.</p>';
+    h += bars.length ? tbars(bars, usual ? min(usual) : 0, x.load ? "Average " + min(usual) + " min, from full trailers over " + x.load.shifts + (x.load.shifts === 1 ? " past shift" : " past shifts") : usual ? "Average this shift " + min(usual) + " min" : "") : '<p class="d-w-sub d-muted">Fills in once the first trailer starts.</p>';
     var hrs = x.hours || [];
-    h += '</div><div class="d-w-card"><div class="d-w-h"><span class="d-w-title">This shift by hour</span></div>' + (hrs.length ? tbars(hrs.map(function (v) { return { v: Math.round(v.pallets), l: new Date(v.start).toLocaleTimeString([], { hour: "numeric" }) }; }), x.goalRate, "Goal pace " + x.goalRate + " pallets per hour") : '<p class="d-w-sub d-muted">Fills in as pallets are loaded.</p>') + "</div>";
+    h += '</div><div class="d-w-card"><div class="d-w-h"><span class="d-w-title">This shift by hour</span></div>' + (hrs.length ? tbars(hrs.map(function (v) { return { v: Math.round(v.pallets), l: new Date(v.start).toLocaleTimeString([], { hour: "numeric" }) }; }), x.goalRate, "Goal pace " + x.goalRate + " pallets/hr") : '<p class="d-w-sub d-muted">Fills in as pallets are loaded.</p>') + "</div>";
     var st = x.stock, items = st && st.items;
     h += '<div class="d-w-card d-w-inv"><div class="d-w-h"><span class="d-w-title">Inventory</span></div>';
-    if (!st) h += '<p class="d-w-sub d-muted">No count yet. Take inventory on the phone.</p>';
+    if (!st) h += '<p class="d-w-sub d-muted">No inventory count yet. Start one on the phone.</p>';
     else if (!items) h += '<p class="d-w-sub d-muted">Needs v0.31 or newer on the phone.</p>';
     else {
       var low = function (i) { return i.min != null && i.have < i.min; }, ratio = function (i) { return i.min ? i.have / i.min : Infinity; };
@@ -520,12 +520,12 @@
   }
 
   function loadDocks() { return V.layouts().then(function (l) { docks = l; dock = l[0] || null; }); }
-  function addLayout(lay, msg) { return V.saveLayout(lay).then(loadDocks).then(function () { paintSetup(); render(); toast(msg, "success"); }).catch(function (e) { toast("Layout not saved: " + e.message, "danger"); }); }
+  function addLayout(lay, msg) { return V.saveLayout(lay).then(loadDocks).then(function () { paintSetup(); render(); toast(msg, "success"); }).catch(function (e) { console.error(e); toast("Could not save the layout. Try again.", "danger"); }); }
 
   function setWset(p) {
     wset = D.settings(Object.assign({}, wset, p));
     cyc = { screen: "main", since: Date.now(), paused: false };
-    V.set("wall", wset).catch(function (e) { toast("Setting not saved: " + e.message, "danger"); });
+    V.set("wall", wset).catch(function (e) { console.error(e); toast("Could not save the setting. Try again.", "danger"); });
     paintSetup(); render();
   }
 
@@ -539,7 +539,7 @@
         editing = false;
         (saved ? loadDocks() : Promise.resolve()).then(function () { render(); if (saved) toast("Dock layout saved", "success"); openSetup(); });
       } });
-    }).catch(function (e) { editing = false; render(); toast("Editor could not open: " + e.message, "danger"); });
+    }).catch(function (e) { editing = false; render(); console.error(e); toast("Could not open the layout editor. Reload the page and try again.", "danger"); });
   }
 
   function openSetup() { paintSetup(); window.DSPanel.open($("d-wdlg"), { opener: $("d-wset") }); }
@@ -548,11 +548,11 @@
     if (!f) return;
     f.text().then(function (txt) {
       var o;
-      try { o = JSON.parse(txt); } catch (e) { toast("That file is not JSON.", "danger"); return; }
+      try { o = JSON.parse(txt); } catch (e) { toast("That is not a dock layout file.", "danger"); return; }
       var c = D.check(o);
       if (c.error) { toast(c.error, "danger"); return; }
       return addLayout(c.layout, "Dock layout opened: " + D.doors(c.layout).length + " doors");
-    }).catch(function (e) { toast("Could not read that file: " + e.message, "danger"); });
+    }).catch(function (e) { console.error(e); toast("Could not read that file. Save it again and retry.", "danger"); });
   }
 
   function saveDockFile() {
@@ -621,7 +621,7 @@
     if (editing) { paintTabs(null); paintStatus(); return; }
     if (!r) {
       paintTabs(null);
-      $("d-main").innerHTML = '<div class="d-empty">' + icon("i-terminal", "lg") + "<h2>No shift yet</h2><p>Choose " + (LS.on() ? "Phone sync" : "Pair phone") + " to see the shift live, or open a snapshot file saved from the phone.</p></div>";
+      $("d-main").innerHTML = '<div class="d-empty">' + icon("p-monitor", "lg") + "<h2>No shift yet</h2><p>Choose " + (LS.on() ? "Automatic sync" : "Pair phone") + " to see the shift live, or open a snapshot file saved from the phone.</p></div>";
       paintStatus();
       return;
     }
@@ -642,7 +642,7 @@
     if (P.floor) g.floor += sec("floor", "Rejects and equipment", pFloor(x));
     if (P.stock) g.floor += sec("stock", "Low stock and orders", pStock(x));
     if (P.pace) g.hist += sec("pace", "Pace outlook", pPace(s, x));
-    if (P.vsavg) g.hist += sec("vsavg", "This trailer vs your average", pVs(s, x, live, r));
+    if (P.vsavg) g.hist += sec("vsavg", "Current trailer vs average", pVs(s, x, live, r));
     if (P.hours) g.hist += sec("hours", "Pallets per hour, by hour", pHours(x), true);
     if (P.hist) g.hist += sec("hist", "This shift vs your last 20", pHist(s, x));
     if (P.rec) g.hist += sec("rec", "Records and schedule", pRec(x, r));
@@ -654,15 +654,16 @@
 
   function paintStatus() {
     var st = link ? link.state : "idle", fresh = lastSeen && Date.now() - lastSeen < STALE;
-    var h = st === "open" ? (fresh ? badge("success", "i-check-circle", "Phone linked") : badge("warning", "i-warning", "Phone quiet")) : st === "lost" ? badge("danger", "i-x-circle", "Link lost") : st === "waiting" || st === "offering" ? badge("info", "i-clock", "Pairing") : badge("", "i-info", "Not linked");
+    var h = st === "open" ? (fresh ? badge("success", "i-check-circle", "Phone paired") : badge("warning", "i-warning", "Phone quiet")) : st === "lost" ? badge("danger", "i-x-circle", "Pairing lost") : st === "waiting" || st === "offering" ? badge("info", "i-clock", "Pairing") : badge("", "i-info", "Not paired");
     var srv = LS.on() && st !== "open" && !(link && (st === "waiting" || st === "offering"));
     if (srv) { st = "server"; h = !LS.up() ? badge("danger", "i-x-circle", "Server stopped") : LS.awake() ? badge("success", "i-check-circle", "Phone syncing") : LS.seen() ? badge("info", "i-clock", "Phone resting") : badge("", "i-info", "Waiting for the phone"); }
     $("d-link").innerHTML = h;
-    $("d-pair-t").textContent = st === "open" ? "Unlink" : LS.on() ? "Phone sync" : st === "lost" ? "Pair again" : "Pair phone";
+    $("d-pair").classList.toggle("btn-primary", st !== "open");
+    $("d-pair-t").textContent = st === "open" ? "End pairing" : LS.on() ? "Automatic sync" : st === "lost" ? "Pair again" : "Pair phone";
     var seen = Math.max(lastSeen, LS.on() ? LS.seen() : 0);
     $("d-seen").textContent = seen ? "Last heard from phone " + clock(seen) : "Phone not heard from yet";
     var b = "";
-    if (st === "lost") b = '<div class="banner warning" role="status">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Link to the phone dropped</div><div class="b-msg">The phone still saves every count. Pair again and this page catches up.</div></div></div>';
+    if (st === "lost") b = '<div class="banner warning" role="status">' + icon("i-warning") + '<div class="b-body"><div class="b-title">Pairing with the phone lost</div><div class="b-msg">The phone still saves every count. Pair again and this page catches up.</div></div></div>';
     if (srv) b = serverBanner();
     if ($("d-sdlg").open) paintSync();
     var cr = recs[shown];
@@ -706,7 +707,7 @@
     chain = chain.then(function () {
       if (m.cur && !recs[m.cur + "|" + m.src]) follow = true;
       return m.snaps.reduce(function (p, s) { return p.then(function () { return syncShift(s, s.shift.key === m.cur); }); }, Promise.resolve());
-    }).then(function () { return endOthers(m.src, m.cur); }).then(render).catch(function (e) { toast("Could not save on this computer: " + e.message, "danger"); });
+    }).then(function () { return endOthers(m.src, m.cur); }).then(render).catch(function (e) { console.error(e); toast("Could not save on this computer. Reload the page. The phone still has the shift.", "danger"); });
   }
 
   function onServerLoad(list, last) {
@@ -724,7 +725,7 @@
     $("d-sync-host").textContent = LS.info().host;
     paintSync();
     window.DSPanel.open($("d-sdlg"), { opener: $("d-pair") });
-    LS.pairCode().then(function (c) { Q.draw($("d-sync-qr"), c); $("d-sync-code").value = c; }).catch(function (e) { toast("Could not load the code: " + e.message, "danger"); });
+    LS.pairCode().then(function (c) { Q.draw($("d-sync-qr"), c); $("d-sync-code").value = c; }).catch(function (e) { console.error(e); toast("Could not load the code. Close this window and open it again.", "danger"); });
   }
 
   function onMsg(m) {
@@ -756,9 +757,9 @@
       setStep(3);
       setTimeout(function () { if ($("d-dlg").open) $("d-dlg").close(); }, 900);
       follow = true;
-      toast("Phone linked", "success");
+      toast("Phone paired", "success");
     }
-    if (s === "lost") { toast("Link to the phone lost", "warning"); if (alertsOn(recs[shown])) beep(); }
+    if (s === "lost") { toast("Pairing with the phone lost", "warning"); if (alertsOn(recs[shown])) beep(); }
     render();
   }
 
@@ -798,7 +799,7 @@
     if (!f) return;
     f.text().then(function (txt) {
       var o;
-      try { o = JSON.parse(txt); } catch (e) { toast("That file is not JSON.", "danger"); return; }
+      try { o = JSON.parse(txt); } catch (e) { toast("That is not a dock layout file.", "danger"); return; }
       return take(o, "file").then(function (res) {
         if (res.error) { toast(res.error, "danger"); return; }
         if (res.stale) { toast("Already have this or a newer copy of that shift.", "info"); shown = res.id; follow = false; render(); return; }
@@ -856,7 +857,7 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wall && !$("d-dlg").open && !$("d-sdlg").open) setWall(false); if (wall && wset.mode === "cycle" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { var sl = D.screens(wset); showScreen(sl[(sl.indexOf(cyc.screen) + (e.key === "ArrowRight" ? 1 : sl.length - 1)) % sl.length]); } });
     try { if (localStorage.getItem("shift-buddy-dash-wall")) { wall = true; document.documentElement.classList.add("d-wall"); $("d-wall-t").textContent = "Exit wallboard"; } } catch (e) {}
     $("d-upd").addEventListener("click", function () { if (waiting) waiting.postMessage({ type: "skip-waiting" }); });
-    openDb().then(function (d) { idb = d; return loadAll(); }).then(function () { return Promise.all([loadDocks(), V.get("wall")]).then(function (a) { wset = D.settings(a[1]); cyc.since = Date.now(); awake.set(wset.awake); }).catch(function (e) { toast("Dock layout unavailable: " + e.message, "danger"); }); }).then(render).then(function () { return LS.start({ onload: onServerLoad, onsync: onSync, onstate: render }); }).catch(function (e) { toast("Storage unavailable: " + e.message, "danger"); render(); });
+    openDb().then(function (d) { idb = d; return loadAll(); }).then(function () { return Promise.all([loadDocks(), V.get("wall")]).then(function (a) { wset = D.settings(a[1]); cyc.since = Date.now(); awake.set(wset.awake); }).catch(function (e) { console.error(e); toast("Could not open the dock layout. Reload the page.", "danger"); }); }).then(render).then(function () { return LS.start({ onload: onServerLoad, onsync: onSync, onstate: render }); }).catch(function (e) { console.error(e); toast("Could not open storage in this browser. Close other Shift Buddy windows and reload.", "danger"); render(); });
     ["click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { awake.ask(); }); });
     setInterval(function () { awake.tick(); if (tickWall()) return; if (recs[shown] && isLive(recs[shown])) render(); else paintStatus(); }, 1000);
     storage();

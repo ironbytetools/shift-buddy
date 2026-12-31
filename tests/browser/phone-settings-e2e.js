@@ -60,7 +60,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('[data-scd="2026-12-08"]'); await p.waitForTimeout(200);
   ok('day editor shows the old times', (await p.textContent('#sc-sum-t')).includes('5:30 AM'));
   await p.click('#sc-cancel'); await p.waitForTimeout(200);
-  ok('edited days from before are kept', (await p.textContent('[data-scd="2026-12-11"]')).includes('OT Day'));
+  ok('edited days from before are kept', (await p.textContent('[data-scd="2026-12-11"]')).includes('OT day'));
   await go('settings');
   ok('weight chart came from the file', (await p.textContent('#set-chart')).includes('40,000'));
   await imp();

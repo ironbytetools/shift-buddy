@@ -40,7 +40,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#flow-next'); await p.waitForTimeout(200);
   ok('unchecked items are named', (await p.textContent('#toasts')).includes('not checked: paperwork is in the trailer'), await p.textContent('#toasts'));
   await tapN(2); await p.click('#close'); await p.waitForTimeout(200);
-  ok('Done trailer opens the same screen', await done() && (await title()) === 'Trailer 600 done' && (await p.textContent('#dn-time')).includes('10 pallets'));
+  ok('Trailer done opens the same screen', await done() && (await title()) === 'Trailer 600 done' && (await p.textContent('#dn-time')).includes('10 pallets'));
   await p.click('#dock-back'); await p.waitForTimeout(200);
   ok('Skip keeps the next number in order', (await title()) === 'Count' && (await p.textContent('#trn')) === '601');
   await tapN(4);

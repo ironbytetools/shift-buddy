@@ -12,14 +12,14 @@ The Mac stays awake while the server runs. Keep the lid open and the charger in:
 
 ## 2. Trust the Mac on the iPhone (once)
 1. Update Shift Buddy on the iPhone to v0.33 or newer.
-2. On the dashboard choose **Phone sync**, then **Save certificate**.
+2. On the dashboard choose **Automatic sync**, then **Save certificate**.
 3. In Finder, right-click `shift-buddy-laptop.crt` in Downloads, Share, AirDrop, your iPhone.
 4. On the iPhone: **Settings, Profile Downloaded, Install**. It says Not Verified, which is expected for a certificate you made.
 5. **Settings, General, About, Certificate Trust Settings**: turn on **Shift Buddy laptop**. Sync fails without this step.
 
 ## 3. Link the phone (once)
 1. Put the iPhone and Mac on the same Wi-Fi.
-2. iPhone: Shift Buddy, **Tools**, **Wallboard Link**, **Scan laptop code**. Scan the code in the Phone sync window.
+2. iPhone: Shift Buddy, **Tools**, **Wallboard link**, **Scan laptop code**. Scan the code in the Automatic sync window.
 3. The card shows **Synced**. Count a pallet: the dashboard moves within a second or two.
 4. Lock the phone, wait a minute, unlock and count again. It should catch up with nothing to scan.
 
@@ -47,12 +47,12 @@ First time only: the dashboard at localhost starts empty. Load your dock map wit
 
 ## If it does not sync
 1. Same Wi-Fi on both? Is the Terminal window open?
-2. On the iPhone, open Safari to `https://YOUR-MAC-NAME.local:8789` (the name is in the Phone sync window).
+2. On the iPhone, open Safari to `https://YOUR-MAC-NAME.local:8789` (the name is in the Automatic sync window).
    - `Nothing here`: the network and certificate are good. Scan the code again.
    - A certificate warning: redo part 2, step 5.
    - Cannot connect: check isolation on the router and the Mac firewall (System Settings, Network, Firewall).
 3. If the name is not found, turn off **Limit IP Address Tracking** for that Wi-Fi on the iPhone and try again.
-4. Still stuck mid-shift: Phone sync, **Use a one-time QR link instead**.
+4. Still stuck mid-shift: Automatic sync, **Use QR pairing instead**.
 
 ## Certificate renewal
 The dashboard warns 30 days before the certificate runs out (820 days). In Terminal, from the newest folder in `builds`, run `bash run.sh --new-certificate`, then repeat part 2. The code and saved shifts stay the same.
@@ -60,4 +60,4 @@ The dashboard warns 30 days before the certificate runs out (820 days). In Termi
 ## Where things are
 `~/Library/Application Support/Shift Buddy`: certificate, code and one file per shift. Do not share or commit the `tls` folder or `token`.
 
-To remove it all from the iPhone: Tools, Wallboard Link, Stop syncing, then Settings, General, VPN & Device Management, and remove the Shift Buddy profile.
+To remove it all from the iPhone: Tools, Wallboard link, Stop syncing, then Settings, General, VPN & Device Management, and remove the Shift Buddy profile.

@@ -31,7 +31,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
   await p.click('#flow-next'); await p.waitForTimeout(600); await go(p, 'notes');
   ok('saved note shows as unread on top', (await p.textContent('#nt-unread')).includes('Dock 4 plate sticks'));
   await p.reload(); await p.waitForTimeout(1500);
-  ok('offline: app opens on the unread note first', !(await p.isHidden('#tool-notes')) && (await p.textContent('#tool-title')) === 'Handoff Notes');
+  ok('offline: app opens on the unread note first', !(await p.isHidden('#tool-notes')) && (await p.textContent('#tool-title')) === 'Handoff notes');
   await p.screenshot({ path: SHOTS + '/n2-open-first.png' });
   await p.click('[data-nt-read]'); await p.waitForTimeout(300);
   ok('mark as read moves it to history', (await p.textContent('#nt-unread')) === '' && (await p.textContent('#nt-hist')).includes('Handoff'));

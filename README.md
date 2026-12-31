@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.39
+**Current version:** v0.40
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -145,11 +145,13 @@ Rules:
 | v0.37 | 2026-12-30 | Simpler Schedule: rotation marked on real dates, 4-week calendar, one-tap day editor |
 | v0.38 | 2026-12-30 | Guided start shift and end shift, one Trailer done screen, lot numbers carried over from the last shift |
 | v0.39 | 2026-12-31 | Shifts stop at the scheduled time: end, continue or correct times on reopen, overtime flags, end marks in the log, auto-close after 24 hours |
+| v0.40 | 2026-12-31 | One style guide for text, icons and buttons across the phone app and laptop dashboard |
 
 ## Open items
 
 - [ ] After updating to v0.34, enter the weight chart (Settings) and rotation (Schedule) once on the iPhone
 - [ ] On the iPhone: check that an edge swipe goes back one screen in the installed app (v0.35)
+- [ ] On the iPhone: read through one shift with the new wording and buttons, and note anything that is not what the floor says (v0.40)
 - [ ] On the iPhone: leave one shift open past its end, lock the phone, reopen and pick a choice (v0.39)
 - [ ] On the iPhone: run one start, one trailer and one end with the new steps (v0.38)
 - [ ] On the iPhone: compare the next 4 weeks in Schedule with your real shifts (v0.37)

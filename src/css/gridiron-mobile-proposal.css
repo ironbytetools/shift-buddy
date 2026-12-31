@@ -157,3 +157,5 @@ body:has(.m-dock:not([hidden]) + .m-tabbar:not([hidden])) .m-toasts{bottom:calc(
 .m-radioseg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .m-radioseg label:has(input:checked){background:var(--color-bg-selected);box-shadow:inset 0 0 0 var(--space-0) var(--color-accent)}
 .m-radioseg label:has(input:focus-visible){outline:var(--space-0) solid var(--color-focus);outline-offset:var(--space-0)}
+.btn{font-weight:var(--fw-semibold)}
+.m-dock-flow .m-dock-btn{min-height:calc(var(--control-h) * 1.5)}

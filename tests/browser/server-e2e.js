@@ -56,7 +56,7 @@ const down = () => new Promise(r => { srv.on('exit', r); srv.kill(); });
   await p.goto(BASE); await d.goto(DASH);
   for (const pg of [p, d]) await pg.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   await p.reload(); await d.reload(); await d.waitForTimeout(800);
-  ok('laptop serves the dashboard and offers Phone sync', (await d.textContent('#d-pair-t')) === 'Phone sync' && (await d.textContent('#d-link')).includes('Waiting for the phone'));
+  ok('laptop serves the dashboard and offers Automatic sync', (await d.textContent('#d-pair-t')) === 'Automatic sync' && (await d.textContent('#d-link')).includes('Waiting for the phone'));
   await d.click('#d-pair'); await d.waitForTimeout(500);
   const qr = await d.evaluate(() => { const c = document.getElementById('d-sync-qr'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height), r = jsQR(x.data, c.width, c.height); return r && r.data; });
   ok('the QR on screen carries the setup code', qr === code);

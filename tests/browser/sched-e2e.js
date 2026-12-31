@@ -48,11 +48,11 @@ const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-
   ok('saving without a change does not mark the day', !(await lab('2026-12-15')).includes('changed'));
   await p.click(row('2026-12-15')); await p.waitForTimeout(200);
   await p.click('[data-sct=otday]');
-  ok('picking OT Day fills day times', (await p.textContent('#sc-sum-t')) === '7 AM – 7 PM', await p.textContent('#sc-sum-t'));
+  ok('picking OT day fills day times', (await p.textContent('#sc-sum-t')) === '7 AM – 7 PM', await p.textContent('#sc-sum-t'));
   await p.waitForTimeout(300);
   await p.screenshot({ path: SHOTS + '/s2b-day.png' });
   await p.click('#sc-more-t'); await p.fill('#sc-end', '15:00'); await p.click('#sc-save'); await p.waitForTimeout(400);
-  ok('edited day shows OT Day, changed', (await lab('2026-12-15')).endsWith('OT Day, changed') && (await p.textContent('#sc-hours')).includes('44 h'));
+  ok('edited day shows OT day, changed', (await lab('2026-12-15')).endsWith('OT day, changed') && (await p.textContent('#sc-hours')).includes('44 h'));
   await p.click(row('2026-12-18')); await p.waitForTimeout(200);
   await p.click('#sc-more-t'); await p.fill('#sc-date', '2026-12-16'); await p.click('#sc-save'); await p.waitForTimeout(500);
   ok('changing the date moves the shift: Dec 16 night, Dec 18 off', (await lab('2026-12-16')).includes('Night') && (await lab('2026-12-18')).includes('Off'));
@@ -61,7 +61,7 @@ const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-
   await p.click('#sc-reset'); await p.waitForTimeout(400);
   ok('reset restores the rotation for that day', (await lab('2026-12-18')).endsWith('Night'));
   await p.click(row('2026-12-22')); await p.waitForTimeout(200); await p.click('[data-sct=otnight]'); await p.click('#sc-save'); await p.waitForTimeout(400);
-  ok('a later day can be made OT Night', (await lab('2026-12-22')).includes('OT Night'));
+  ok('a later day can be made OT night', (await lab('2026-12-22')).includes('OT night'));
   await p.click('#sc-cal-next'); await p.waitForTimeout(150);
   ok('next 4 weeks: Jan 11 to Feb 7', (await p.textContent('#sc-cal h2')) === 'Jan 11 – Feb 7');
   await p.click('#sc-cal-prev'); await p.waitForTimeout(150);
@@ -90,7 +90,7 @@ const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-
 
   await p.reload(); await p.waitForTimeout(900);
   await go(p, 'sched');
-  ok('offline reload keeps the rotation and edits', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-16'))).includes('Night'));
+  ok('offline reload keeps the rotation and edits', (await p.textContent(row('2026-12-15'))).includes('OT day') && (await p.textContent(row('2026-12-16'))).includes('Night'));
   await p.click('#sc-settings'); await p.waitForTimeout(200);
   ok('Change my rotation reopens on the same dates and marks', (await p.locator('#sc-pat .night').count()) === 3 && (await p.locator('#sc-pat .day').count()) === 3 && (await p.getAttribute('[data-pat="3"]', 'aria-label')).endsWith('Night'));
   await p.click('[data-pat="0"]'); await p.click('#dock-back'); await p.waitForTimeout(200); await p.click('#sc-settings'); await p.waitForTimeout(200);
@@ -98,7 +98,7 @@ const rot = async pg => { await pg.click('#sc-wk-less'); await pg.click('#sc-wk-
   await p.click('#sc-setup-cancel'); await p.waitForTimeout(200);
   ok('Cancel drops them', (await p.getAttribute(row('2026-12-14'), 'aria-label')).endsWith('Off'));
   await p.click('#sc-settings'); await p.waitForTimeout(200); await p.click('[data-pat="0"]'); await p.click('[data-pat="4"]'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
-  ok('a changed rotation applies and keeps edited days', (await p.getAttribute(row('2026-12-28'), 'aria-label')).endsWith('Day') && (await p.getAttribute(row('2026-12-15'), 'aria-label')).includes('OT Day'), await p.getAttribute(row('2026-12-28'), 'aria-label'));
+  ok('a changed rotation applies and keeps edited days', (await p.getAttribute(row('2026-12-28'), 'aria-label')).endsWith('Day') && (await p.getAttribute(row('2026-12-15'), 'aria-label')).includes('OT day'), await p.getAttribute(row('2026-12-28'), 'aria-label'));
   for (const a of ['sched', 'rec']) {
     await go(p, a);
     const r = await p.evaluate(() => { const d = document.getElementById('dock').getBoundingClientRect(); return d.bottom <= window.innerHeight + 0.5 && d.top > 0; });

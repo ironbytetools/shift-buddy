@@ -1,7 +1,7 @@
 # Shift Buddy: spec (project folder: Warehouse Shift Hub)
 
 ## What it is
-A phone web app (PWA) with three tools on one local database: Trailer Counter, Trends and Handoff Notes. Hosted on GitHub Pages (ironbytetools), installed to the iPhone home screen, and fully usable with no signal.
+A phone web app (PWA) with three tools on one local database: Trailer Counter, Trends and Handoff notes. Hosted on GitHub Pages (ironbytetools), installed to the iPhone home screen, and fully usable with no signal.
 
 ## Hard requirements
 - Offline-first: open, count, save and view history with no connection.
@@ -18,7 +18,7 @@ IndexedDB `warehouse-shift-hub`, stores:
 - `meta` {key, value}: schemaVersion, createdAt, lastVersion, lastBackupAt, importedLive, legacyChecked.
 - `live` {key: "live", state, updatedAt}: the shift in progress.
 - `shifts` {id, ...}: saved shift records.
-- `notes`: reserved for Handoff Notes.
+- `notes`: reserved for Handoff notes.
 - `snapshots`: import log, and pre-migration snapshots in later versions.
 - `materials` {id, name, unit, min, place (warehouse, machine, both), order, createdAt, updatedAt, archivedAt, edits[], revs[]}: added in IndexedDB version 2 (schema v3). Archive instead of delete; edits keep the old values.
 - `inventories` {id, at, kind (start or check), counts[{materialId, name, unit, min, place, warehouse, machine}], updatedAt}: IndexedDB version 3 (schema v4). Counts copy the material's name and minimum at the time, so later edits don't rewrite history.
@@ -45,7 +45,7 @@ Home is the first tab: weekday and date, a status card (shift in progress with t
 
 ## v0.17 changes
 - Weight chart: was built in from v0.17 to v0.33. Since v0.34 it is a phone setting only (see below).
-- Next trailer prompt: after M.add or Done trailer finishes a trailer and L.nextTrailer was not set, dialog mode "nexttr" asks for the next # (prefilled +1; Skip keeps it). If the lot also ran out, "needlot" is asked first, then "nexttr".
+- Next trailer prompt: after M.add or Trailer done finishes a trailer and L.nextTrailer was not set, dialog mode "nexttr" asks for the next # (prefilled +1; Skip keeps it). If the lot also ran out, "needlot" is asked first, then "nexttr".
 - meta.backupReminders (default on): off hides the backup banner and the strip's backup item.
 - The app bar no longer shows the version; Settings > About does. The Update button and banner show only on the launcher and in Settings.
 
@@ -53,7 +53,7 @@ Home is the first tab: weekday and date, a status card (shift in progress with t
 PJ.forecast(L, 6, now) simulates +1 on a copy of the live state until 6 trailers finish, starting with the open one (its loaded count shown). When the lot list runs out, placeholder lots stand in, shown as "Next lot", "Next lot +1" and so on, with "Not entered yet" as the Lot # on their bills. Partly used lots contribute only what's left. Bills use today's date; finished trailers keep their finish date. Example with 32 per lot and 20 per trailer: T1 A20; T2 A12 B8; T3 B20; T4 B4 C16.
 
 ## Trailer projections (v0.14)
-Weight chart: bags per pallet and pounds per pallet, stored in meta.weightChart (backups carry it; import adopts it only when none is set). Weight = round(pallets x lbs per pallet). Projection simulates +1 on a copy of the live state until the open trailer is full, following the lot list; if the list runs out, the rest shows as "Lot needed". Bills of lading: one per lot per trailer with date, lot, trailer, pallets (with sticker range), bags and total weight, copyable as text. Finished trailers this shift list theirs. Next trailer #: optional, set in the trailer edit dialog; Done trailer uses it once, then numbering goes back to +1. Lot colors: index in the lot list (hash for lots not on it), rotating through Gridiron chart slots 1 to 8, always with a text legend.
+Weight chart: bags per pallet and lbs per pallet, stored in meta.weightChart (backups carry it; import adopts it only when none is set). Weight = round(pallets x lbs per pallet). Projection simulates +1 on a copy of the live state until the open trailer is full, following the lot list; if the list runs out, the rest shows as "Lot needed". Bills of lading: one per lot per trailer with date, lot, trailer, pallets (with sticker range), bags and total weight, copyable as text. Finished trailers this shift list theirs. Next trailer #: optional, set in the trailer edit dialog; Trailer done uses it once, then numbering goes back to +1. Lot colors: index in the lot list (hash for lots not on it), rotating through Gridiron chart slots 1 to 8, always with a text legend.
 
 ## Guided flows (v0.38)
 Shared frame: numbered steps, "Step n of N", Back on the left and the next action on the right of the bottom dock, no tab bar. The flow in progress is kept on the phone, so a reload or an update comes back to the same step with typed values. Leaving a start setup keeps it for 12 hours (Home shows Continue setup); leaving End shift or Trailer done drops the step screen and changes nothing.
@@ -71,7 +71,7 @@ Take inventory in the Inventory tool still works at any time, on its own.
 ## Shift end (v0.39)
 - The end is the scheduled end of the window the shift started in (from 1 hour before start), or the corrected end. A shift started off the schedule has no end until its times are corrected.
 - A closed app can't run or alert, so the end is applied on the next open. Reopening or unlocking past the end asks: End shift at that time, Continue shift (asks again in 30 minutes) or Correct shift times. It also asks while the app stays open. Closing the app without choosing asks again.
-- End shift opens the review with that end time. "Save now" skips the checklist and note. Running downtime stops at the shift end.
+- End shift opens the review with that end time. "Save now" skips the check and note. Running downtime stops at the shift end.
 - Correct shift times: start and end, up to 24 hours, start not in the future. An end still ahead keeps the shift running and becomes its new end. Old times are kept in timeEdits. Also on every end review.
 - Overtime: pallets counted after the end are kept and flagged. In the review, one tap moves them to the next shift, which starts at the first of them. A trailer split by the end stays open in the first shift, and its pallets are marked already loaded in the next.
 - Log marks: Ended on schedule (within 15 minutes), Ended late, Times corrected, Auto-closed. A late end counts hours up to the schedule or the last pallet, whichever is later. A trailer started before the end and finished over an hour after it is left out of load times and Trends rates.
@@ -82,12 +82,12 @@ Take inventory in the Inventory tool still works at any time, on its own.
 Setup → Materials: add, edit, archive and restore. Each material has a name, unit, minimum on hand and where it is kept. A starter list (pallets, stretch wrap, film, top sheets, bottom sheets) is offered when the list is empty. Inventory counts and order suggestions are not built yet.
 
 ## Trailer Counter (v0.1)
-Full port of the prototype: +1 showing the next sticker, +5, Undo, Next lot, Done trailer; lots that fill across trailer boundaries; ordered lot list that blocks counting and asks for the next lot when it runs out; jump to any lot; editable trailer and lot; live timer, last, average and pallets per hour; pre-shift and post-shift checklists; End shift, Discard, Past shifts, CSV export.
+Full port of the prototype: +1 showing the next sticker, +5, Undo, Next lot, Trailer done; lots that fill across trailer boundaries; ordered lot list that blocks counting and asks for the next lot when it runs out; jump to any lot; editable trailer and lot; live timer, last, average and pallets per hour; pre-shift and post-shift checklists; End shift, Discard, Past shifts, CSV export.
 
 ## Trends (v0.4)
 Range: 7 days, 30 days or all, by shift end time. Only saved shifts that aren't archived count. Pallets per hour = pallets on timed trailers / their total time. Trailer time = average of full trailers (total >= pallets per trailer, not closed early). Day of week = the day the shift started. Spread = histogram of full-trailer minutes with median and the 10th to 90th percentile. Best and worst = top and bottom 3 shifts by pallets per hour (never overlapping). Checklist = share of items done, plus the three most-missed items.
 
-## Handoff Notes (v0.5)
+## Handoff notes (v0.5)
 Note record: id, createdAt, updatedAt, equip (ok, issue or down), equipText, issues, left, snapshot, readAt, archivedAt. The snapshot is taken at save time from the live shift, or from the newest saved shift when the live shift is empty: open trailer, next trailer, current lot and next sticker, lot queue, unchecked items by label, pallets and trailers. The draft autosaves to meta.noteDraft plus a localStorage mirror. At startup the newest non-archived note opens first if it is unread. Import merges notes by content, ignoring readAt.
 
 ## Backup and import
@@ -136,7 +136,7 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 ## Navigation (v0.35)
 - Tab bar on every screen: Home, Count, Lots, Log, Tools. It hides only during start-of-shift setup, so a stray tap can't drop the setup.
 - Home is shift status only. Gauge and Pace open Pace, Trailers done opens Log, Loading opens Count, Last shift opens that shift in Log.
-- Tools holds 12 icons in three groups: During the shift (Pace, Downtime, Rejects, Projections), Start and end (Checks, Inventory, Handoff Notes, Schedule), History and app (Trends, Records, Wallboard Link, Settings).
+- Tools holds 12 icons in three groups: During the shift (Pace, Downtime, Rejects, Projections), Start and end (Checks, Inventory, Handoff notes, Schedule), History and app (Trends, Records, Wallboard link, Settings).
 - Checks has two tabs: Shift checklists and Equipment. Settings has two: Backup and app, Trailer and goal. Previous shift is in Log, Past shifts.
 - Every screen inside a tool has a Back button above the tab bar that names where it goes. An edge swipe does the same. A swipe under an open popup does nothing.
 - Each tool has one name, the same on its icon and its screen.
@@ -149,3 +149,6 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 - Change my rotation: pick a shift, tap the dates, set how many weeks before it repeats (1 to 8), check the next 3 shifts. No start date or rotation day to enter.
 - Hours (week list, week and rotation totals) and Auto start and alerts each have their own page.
 - Going Back from the rotation keeps unsaved marks until Schedule is opened again from Tools. Cancel drops them.
+
+## Text, icons and buttons (v0.40)
+The rules are in docs/style-guide.md. Follow it for every new screen, and add retired terms to tests/text-style.test.js.

@@ -1,6 +1,6 @@
 (function (root) {
   var M = root.WSHModel || (typeof require !== "undefined" ? require("./model.js") : null);
-  var EQUIP = [["ok", "Equipment OK"], ["issue", "Issue, still running"], ["down", "Down"]];
+  var EQUIP = [["ok", "Equipment OK"], ["issue", "Problem, still running"], ["down", "Down"]];
 
   function unchecked(checks, defs) {
     return defs.filter(function (d) { return !(checks && checks[d[0]]); }).map(function (d) { return d[1]; });

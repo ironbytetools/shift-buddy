@@ -225,7 +225,7 @@
       if (!sh.length && obj.length) throw new Error("This file has a list, but none of it looks like saved shifts.");
       return { kind: "prototype", live: null, shifts: sh, notes: [], materials: [], inventories: [], schemaVersion: 0 };
     }
-    if (!isObj(obj)) throw new Error("This file is not a backup the hub can read.");
+    if (!isObj(obj)) throw new Error("This file is not a backup Shift Buddy can read.");
     if (obj.format === FORMAT) {
       var v = num(obj.schemaVersion, 0);
       if (v > SCHEMA) throw new Error("This backup is from a newer version of the app (schema " + v + "). Update the app first, then import again.");
@@ -247,7 +247,7 @@
     if (obj.format === PROTO_FORMAT) { live = parseMaybe(obj.live); shifts = parseMaybe(obj.shifts); }
     else if (obj[PROTO_LIVE] !== undefined || obj[PROTO_SHIFTS] !== undefined) { live = parseMaybe(obj[PROTO_LIVE]); shifts = parseMaybe(obj[PROTO_SHIFTS]); }
     else if (obj.lotLabel !== undefined || (obj.segs && obj.log)) { live = obj; }
-    else throw new Error("This file is not a backup the hub can read.");
+    else throw new Error("This file is not a backup Shift Buddy can read.");
     return {
       kind: "prototype",
       live: fromPrototypeLive(live),
