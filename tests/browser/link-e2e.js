@@ -14,7 +14,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   for (const [pg, n] of [[p, 'phone'], [d, 'laptop']]) pg.on('pageerror', e => errs.push(n + ': ' + e.message));
   await p.addLocatorHandler(p.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await p.click('#ov-c'); });
   await p.addLocatorHandler(p.locator('#dlg-depart[open]'), async () => { await p.click('#dp-skip'); });
-  const go = async a => { if (await p.isVisible('#dock-home')) await p.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await p.click('[data-app=' + a + ']'); await p.waitForTimeout(150); };
+  const go = async a => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await p.evaluate(t => document.getElementById('tab-' + t).click(), tab); await p.waitForTimeout(120); if (tab === 'tools') await p.click('[data-app=' + (sub || a) + ']'); if (sub) await p.click('[data-swap=' + a + ']:visible'); await p.waitForTimeout(150); };
 
   await p.goto(BASE);
   await d.goto(BASE + 'dash.html');
@@ -42,7 +42,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await lc.route('**/*', r => r.abort('internetdisconnected'));
   ok('from here no web requests reach any server (Wi-Fi or hotspot with no internet)', await d.evaluate(() => fetch('/sw-probe-' + Date.now()).then(() => false, () => true)));
   await go('link');
-  ok('Laptop link tile opens its screen', (await p.textContent('#tool-title')) === 'Laptop link' && await p.isVisible('#lk-go'));
+  ok('Wallboard Link tile opens its screen', (await p.textContent('#tool-title')) === 'Wallboard Link' && await p.isVisible('#lk-go'));
   ok('phone shows Not linked with icon and text', (await p.textContent('#lk-status')).includes('Not linked') && (await p.locator('#lk-status svg').count()) === 1);
   await p.screenshot({ path: SHOTS + '/link-01-phone-start.png' });
 
@@ -128,7 +128,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go('count');
   await p.click('#add1');
   ok('counting still saves on the phone after the link drops', (await p.textContent('#cnt')) === String(Number(afterUndo) + 1));
-  ok('Laptop link tile flags the lost link', (await p.textContent('#tool-link-s')) === 'Link lost');
+  ok('Wallboard Link tile flags the lost link', (await p.textContent('#tool-link-s')) === 'Link lost');
 
   await go('link');
   const dl = p.waitForEvent('download');

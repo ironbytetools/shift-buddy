@@ -85,3 +85,12 @@ Request: Brad wants 10 rotating lot colors. Add `--chart-9` and `--chart-10` (wi
 | Facility map | `.dk`, `.dk-door`, `.dk-lane`, `.dk-area` | Grid-placed map with status cells (icon, text and border). Wallboard and editor share it. (v0.31) |
 | Wall column chart | `.d-tb` | Columns with direct labels and a dashed goal line at wallboard type sizes. (v0.31) |
 | Short wallboard | `html.d-short` | Smaller type steps for windows under 900 high. Gridiron has no height-based density. (v0.31) |
+
+## v0.35 navigation (proposed for 1.1)
+| Pattern | Classes | Why |
+|---|---|---|
+| Tab bar | `.m-tabbar`, `.m-tabbar-item` | Back in use, replacing the v0.15 Home and Count dock. |
+| Back row | `.m-dock`, `.m-dock-btn` | Full-width Back above the tab bar, naming the screen it returns to. |
+| Tappable status list | `.m-kvlist`, `.m-kvrow`, `.m-kvrow-l`, `.m-kvrow-v` | Key/value rows at least hit-min tall. Rows that open something are buttons with a caret. |
+| Tappable status | `.m-pace-chip`, `.m-sb-go`, `.m-gauge-btn` | Badge, strip item and gauge as buttons with an extended hit area. |
+| Icons | `icons/phosphor-proposal.svg` | 17 Phosphor regular icons (2.1.1, MIT) missing from 1.0.1: house, stack-plus, barcode, list-numbers, toolbox, gauge, pause-circle, prohibit, truck-trailer, list-checks, package, note-pencil, calendar-dots, chart-line-up, monitor, file-text, flag-checkered. |

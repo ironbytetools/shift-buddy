@@ -22,7 +22,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.clock.install({ time: new Date('2026-12-12T10:00:00-06:00') });
   await p.goto(BASE);
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
-  const go = async a => { if (await p.isVisible('#dock-home')) await p.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await p.click('[data-app=' + a + ']'); await p.waitForTimeout(200); };
+  const go = async a => { if (await p.locator('#tabs').count() === 0) { if (await p.isVisible('#dock-home')) await p.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await p.click('[data-app=' + a + ']'); await p.waitForTimeout(200); return; } const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await p.evaluate(t => document.getElementById('tab-' + t).click(), tab); await p.waitForTimeout(120); if (tab === 'tools') await p.click('[data-app=' + (sub || a) + ']'); if (sub) await p.click('[data-swap=' + a + ']:visible'); await p.waitForTimeout(150); };
   await go('count');
   for (let i = 0; i < 3; i++) await p.tap('#add1');
   await p.waitForTimeout(400);
