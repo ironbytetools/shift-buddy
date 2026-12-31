@@ -11,14 +11,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.goto(BASE);
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
   await ctx.setOffline(true);
-  await p.reload(); await p.waitForSelector('[data-app=lots]');
+  await p.reload(); await p.waitForSelector('#tab-lots');
   ok('app reopens offline', true);
   await p.evaluate(() => {
     const L = WSHApp.state();
     L.lots = ['1001', '1002']; L.lotLabel = '1001'; L.used = 0; L.needLot = false; L.shiftStart = Date.now();
     WSHModel.add(L, 28, Date.now());
   });
-  await p.click('[data-app=count]'); await p.waitForTimeout(150);
+  await p.click('#tab-count'); await p.waitForTimeout(150);
   const fit = () => p.evaluate(() => {
     const e = document.getElementById('cp-count'), a = document.getElementById('add1').getBoundingClientRect(), r = s => document.querySelector(s).getBoundingClientRect();
     const t = document.getElementById('addsub').getBoundingClientRect(), n = document.getElementById('addb').getBoundingClientRect();
@@ -33,7 +33,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.tap('[data-tq=bol]'); await p.waitForSelector('#dlg-quick[open]');
   ok('BOL without a weight chart shows a dash and asks for it', (await p.textContent('#tq-b')).includes('No weight chart on this phone') && (await p.textContent('#tq-b')).includes('Total weight–'));
   await p.tap('#tq-b [data-chart-go]'); await p.fill('#pj-bags', '40'); await p.fill('#pj-lbs', '2000'); await p.tap('#pj-save'); await p.waitForTimeout(250);
-  await p.click('#dock-count'); await p.waitForTimeout(150);
+  await p.click('#tab-count'); await p.waitForTimeout(150);
   const before = await p.evaluate(() => JSON.stringify(WSHApp.state()));
   const open = async k => { await p.tap(`[data-tq=${k}]`); await p.waitForSelector('#dlg-quick[open]'); };
   const close = async () => { await p.tap('#tq-x'); await p.waitForSelector('#dlg-quick', { state: 'hidden' }); };
@@ -57,19 +57,19 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.tap('[data-tqt=map]');
   ok('tabs switch back in place', (await sel()) === 'true' && await p.isVisible('.m-qmap'));
   await close();
-  await open('map');
+  await open('plan');
   const cells = sel => p.$$eval(sel + ' .m-mini i', e => e.map(x => [x.className, x.textContent]));
-  ok('Map is the Count graphic: same boxes, numbers, colors and next box', (await p.locator('.m-qmap i:not(.empty)').count()) === 8 && (await p.locator('.m-qmap i.next').count()) === 1 && JSON.stringify(await cells('.m-qmap')) === JSON.stringify(await cells('#cmap')));
+  ok('Plan map draws the next trailer upright from the lot list', (await p.locator('.m-qmap i:not(.empty)').count()) > 0 && (await p.locator('.m-qmap i').count()) === 20);
   const upright = () => p.$$eval('.m-qmap .m-mini i', e => { const b = e.map(x => x.getBoundingClientRect()); return b.length === 20 && b[0].top === b[1].top && b[1].left > b[0].left && b[2].top > b[0].top && b[2].left === b[0].left; });
   ok('Map stands upright: 2 across, front at the top', await upright());
   await close();
   ok('looking changes nothing in the shift', before === await p.evaluate(() => JSON.stringify(WSHApp.state())));
-  await p.tap('#add1'); await open('map');
-  ok('Map follows the count', (await p.locator('.m-qmap i:not(.empty)').count()) === 9);
+  await p.tap('#add1'); await open('plan');
+  ok('Plan follows the count', (await p.textContent('#tq-b')).includes('11 to go'));
   await p.tap('#tq-all'); await p.waitForTimeout(150);
-  ok('All trailers opens Projections', (await p.textContent('#tool-title')) === 'Trailer projections' && await p.isHidden('#dlg-quick'));
+  ok('All trailers opens Projections', (await p.textContent('#tool-title')) === 'Projections' && await p.isHidden('#dlg-quick'));
   const projNow = await bills('#home-proj');
-  await p.tap('#dock-count'); await open('bol');
+  await p.tap('#tab-count'); await open('bol');
   ok('bills match the Projections tool exactly', projNow.length === 2 && JSON.stringify(projNow) === JSON.stringify(await bills('#dlg-quick')));
   await close();
   await p.evaluate(() => { const L = WSHApp.state(); L.lots = ['1001']; });

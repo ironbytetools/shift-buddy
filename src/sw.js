@@ -1,4 +1,4 @@
-var VERSION = "0.34";
+var VERSION = "0.35";
 var CACHE = "shift-hub-v" + VERSION;
 var ASSETS = [
   "./",
@@ -46,6 +46,7 @@ var ASSETS = [
   "vendor/gridiron-1.0.1/fonts/ibm-plex-sans-latin-600-normal.woff2",
   "vendor/gridiron-1.0.1/fonts/ibm-plex-mono-latin-400-normal.woff2",
   "vendor/gridiron-1.0.1/fonts/ibm-plex-mono-latin-600-normal.woff2",
+  "icons/phosphor-proposal.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",

@@ -7,7 +7,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
 const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i of [0, 1, 2, 10, 11, 12]) for (let n = 0; n < (i < 7 ? 1 : 2); n++) await pg.click('[data-pat="' + i + '"]'); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: 'America/Chicago' });
   const p = await ctx.newPage(); await skipNext(p);
@@ -20,7 +20,7 @@ const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i 
   await ctx.setOffline(true);
   const row = d => '[data-scd="' + d + '"]';
 
-  ok('Schedule and Records tiles on Home', await p.isVisible('[data-app=sched]') && await p.isVisible('[data-app=rec]') && (await p.textContent('#tool-sched-s')) === 'Set up rotation');
+  await p.click('#tab-tools'); ok('Schedule and Records tiles on Tools', await p.isVisible('[data-app=sched]') && await p.isVisible('[data-app=rec]') && (await p.textContent('#tool-sched-s')) === 'Set up rotation');
   await go(p, 'sched');
   ok('first open is a blank 4-week rotation: every day off', (await p.locator('[data-pat]').count()) === 28 && (await p.locator('.m-pat-d.off').count()) === 28);
   await p.click('#sc-setup-save'); await p.waitForTimeout(150);
@@ -68,7 +68,7 @@ const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i 
   await p.waitForTimeout(200);
   await go(p, 'home');
   await p.click('#home-end'); await p.waitForTimeout(200); await p.click('#cf-ok'); await p.waitForTimeout(600);
-  if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
+  if (await p.isVisible('#nt-compose')) await p.click('#dock-back');
   await go(p, 'rec');
   ok('Records: most pallets 21 and fastest trailer after one saved shift', (await p.textContent('#rec-best')).includes('21') && (await p.textContent('#rec-best')).includes('Fastest trailer') && (await p.textContent('#rec-tot')).includes('21'));
   ok('Records: goal streak shown', (await p.textContent('#rec-streak')).includes('Current') && (await p.textContent('#rec-streak')).includes('Best'));

@@ -7,7 +7,7 @@ const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); await skipNext(p);
@@ -17,14 +17,14 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(600);
   ok('home shows the date and no shift in progress', (await p.textContent('#home-date')).length > 5 && (await p.textContent('#home-status')).includes('No shift in progress') && (await p.textContent('#home-start-t')) === 'Start shift');
-  ok('previous shift disabled with no saved shifts', await p.isDisabled('#home-prev'));
+  ok('last shift row is not tappable with no saved shifts', (await p.locator('#home-status [data-go=last]').count()) === 0);
   await p.screenshot({ path: SHOTS + '/h1-home.png' });
-  const tiles = await p.$$eval('#home-main [data-app]', b => b.map(x => x.dataset.app).join(','));
-  ok('launcher has a tile for every mini app', tiles === 'count,lots,check,pace,log,down,stock,proj,notes,equip,reject,link,trends,prev,sched,rec,setup,settings', tiles);
-  ok('launcher has no dock and no tab bar', await p.isHidden('#dock') && (await p.locator('.m-tabbar,.m-subtabs').count()) === 0);
+  const tiles = await p.$$eval('#tool-tools [data-app]', b => b.map(x => x.dataset.app).join(','));
+  ok('launcher has a tile for every mini app', tiles === 'pace,down,reject,proj,check,stock,notes,sched,trends,rec,link,settings', tiles);
+  ok('Home has the five tabs, Home current, and no Back row', await p.isHidden('#dock') && (await p.$$eval('#tabs button', b => b.map(x => x.textContent).join(','))) === 'Home,Count,Lots,Log,Tools' && (await p.getAttribute('#tab-home', 'aria-current')) === 'page');
   await p.screenshot({ path: SHOTS + '/h2-tools.png' });
   await go(p, 'count');
-  ok('Count tile opens Count with a Home button and no Count shortcut', (await p.textContent('#tool-title')) === 'Count' && await p.isVisible('#cp-count') && await p.isVisible('#dock-home') && await p.isHidden('#dock-count'));
+  ok('Count tab opens Count with the tab bar and no Back row', (await p.textContent('#tool-title')) === 'Count' && await p.isVisible('#cp-count') && await p.isHidden('#dock') && (await p.getAttribute('#tab-count', 'aria-current')) === 'page');
   ok('lot panel reads Current Lot with a tap-to-edit hint', (await p.textContent('#lotbtn small')).includes('Current Lot') && (await p.textContent('#lotbtn small')).includes('Tap to edit') && (await p.textContent('#trbtn small')) === 'Current Trailer' && (await p.textContent('#trbtn')).includes('Tap to edit'));
   const hintFits = await p.evaluate(() => [...document.querySelectorAll('.m-chip small')].every(s => s.scrollWidth <= s.clientWidth + 1));
   ok('chip labels fit without clipping on iPhone SE width', hintFits);
@@ -78,7 +78,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('Current Trailer panel shows the next trailer', (await p.textContent('#trnext')) === 'Next: 77');
   await p.screenshot({ path: SHOTS + '/p0-count-next.png' });
   await go(p, 'proj');
-  ok('mid-shift, other mini apps show the Count shortcut', (await p.textContent('#tool-title')) === 'Trailer projections' && await p.isVisible('#dock-count'));
+  ok('mid-shift, tools keep the Count tab in reach', (await p.textContent('#tool-title')) === 'Projections' && await p.isVisible('#tab-count'));
   ok('no weight chart yet: projections still work, weight shows a dash and a way to enter it', (await p.textContent('#pj-body')).includes('No weight chart on this phone') && (await p.textContent('#pj-fc .m-tr.open')).includes('Total weight–') && (await p.locator('#pj-fc > .m-tr').count()) === 6);
   await p.click('#pj-body [data-chart-go]'); await p.waitForTimeout(150);
   ok('Enter weights opens the empty form in Settings', await p.isVisible('#pj-bags') && (await p.inputValue('#pj-bags')) === '' && (await p.locator('#pj-cancel').count()) === 0);
@@ -118,8 +118,8 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
     await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(400);
   if (await p.isVisible('#dlg-note[open]').catch(() => false)) await p.keyboard.press('Escape');
   await go(p, 'home');
-  ok('after End shift, home shows the last shift', (await p.textContent('#home-status')).includes('Last shift') && !(await p.isDisabled('#home-prev')));
-  await go(p, 'prev');
+  ok('after End shift, home shows the last shift', (await p.textContent('#home-status')).includes('Last shift') && await p.isVisible('#home-status [data-go=last]'));
+  await p.click('#home-status [data-go=last]'); await p.waitForTimeout(150);
   ok('Previous shift opens it expanded in Past shifts', await p.isVisible('#lm-past') && (await p.locator('#pastlist [aria-expanded=true]').count()) === 1);
   ok('saved shift lists its trailers as tappable', (await p.locator('#pastlist [data-tv]').count()) === 3);
   const ref = await p.getAttribute('#pastlist [data-tv]:not([data-tv$="|open"])', 'data-tv');
@@ -135,7 +135,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('materials: empty list offers a starter list', await p.isVisible('#mat-starter'));
   await p.click('#mat-starter'); await p.waitForTimeout(300);
   ok('materials: starter list adds 5', (await p.locator('#matlist [data-mat]').count()) === 5);
-  await p.click('#mat-add'); await p.fill('#mt-name', 'Glue'); await p.fill('#mt-min', '2'); await p.fill('#mt-unit', 'tubs'); await p.check('input[name="mt-place"][value="machine"]');
+  await p.click('#mat-add'); await p.waitForTimeout(150); await p.fill('#mt-name', 'Glue'); await p.fill('#mt-min', '2'); await p.fill('#mt-unit', 'tubs'); await p.check('input[name="mt-place"][value="machine"]');
   await p.screenshot({ path: SHOTS + '/t6-mat-dialog.png' });
   await p.click('#mt-save'); await p.waitForTimeout(300);
   ok('materials: add with min, unit and place', (await p.textContent('#matlist [data-mat]:has-text("Glue")')).includes('2 tubs') && (await p.textContent('#matlist [data-mat]:has-text("Glue")')).includes('Machine'));

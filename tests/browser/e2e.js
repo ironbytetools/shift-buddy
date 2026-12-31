@@ -10,7 +10,7 @@ const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, acceptDownloads: true });
   const p = await ctx.newPage(); await skipNext(p);
@@ -79,7 +79,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#cf-ok');
   await p.waitForTimeout(400);
   ok('offline: end shift saves record and opens a handoff note', await p.isVisible('#nt-compose') && (await p.textContent('#tp')) === '0');
-  await p.click('#nt-cancel');
+  await p.click('#dock-back');
   await go(p, 'count');
   ok('Count opens for the next shift', await p.isVisible('#cp-count'), await p.textContent('#lotbtn'));
   await go(p, 'log'); await p.click('[data-lm=past]');
@@ -96,7 +96,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.tap('#add5');
   ok('Setup has no Shift panel', (await p.locator('#endshift, #discard').count()) === 0);
   await go(p, 'home'); await p.click('#home-end'); await p.click('#cf-ok'); await p.waitForTimeout(400);
-  if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
+  if (await p.isVisible('#nt-compose')) await p.click('#dock-back');
   await go(p, 'log'); await p.click('[data-lm=past]');
   await p.click('#pastlist .m-shift-hd >> nth=0'); await p.click('[data-arch]'); await p.click('#cf-ok'); await p.waitForTimeout(300);
   if (!(await p.isVisible('#archlist .m-shift-hd'))) await p.click('#toggle-arch');

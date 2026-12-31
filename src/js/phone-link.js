@@ -136,7 +136,7 @@
       beat = setInterval(function () { if (!link || link.state !== "open") return; if (Date.now() - lastSent >= 30000) sendNow(); else link.send({ t: "beat", src: src, at: Date.now() }); }, 10000);
       app.toast("Linked to laptop", "success");
     }
-    if (s === "lost") { clearInterval(beat); app.toast("Laptop link lost. Counts still save here.", "warning"); }
+    if (s === "lost") { clearInterval(beat); app.toast("Wallboard Link lost. Counts still save here.", "warning"); }
     paint();
   }
 

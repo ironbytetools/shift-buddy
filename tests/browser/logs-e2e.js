@@ -6,7 +6,7 @@ const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); await skipNext(p);
@@ -33,7 +33,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
 
   await go(p, 'home');
   ok('Home shows End shift while a shift runs', await p.isVisible('#home-end'));
-  ok('Downtime, Equipment check and Rejects tiles on Home', await p.isVisible('[data-app=down]') && await p.isVisible('[data-app=equip]') && await p.isVisible('[data-app=reject]'));
+  await p.click('#tab-tools'); ok('Downtime, Checks and Rejects tiles on Tools', await p.isVisible('[data-app=down]') && await p.isVisible('[data-app=check]') && await p.isVisible('[data-app=reject]'));
   await go(p, 'down');
   ok('Downtime offers one-tap reasons', (await p.locator('[data-dn]').count()) === 6);
   await p.click('[data-dn="Machine down"]'); await p.waitForTimeout(300);
@@ -94,7 +94,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.click('#home-end'); await p.waitForTimeout(200);
   ok('End shift on Home asks to confirm', await p.isVisible('#dlg-confirm[open]') && (await p.textContent('#cf-t')) === 'End shift?');
   await p.click('#cf-ok'); await p.waitForTimeout(600);
-  if (await p.isVisible('#nt-cancel')) await p.click('#nt-cancel');
+  if (await p.isVisible('#nt-compose')) await p.click('#dock-back');
   await go(p, 'home');
   ok('after ending, Home offers Start shift and hides End shift', (await p.textContent('#home-start-t')) === 'Start shift' && !(await p.isVisible('#home-end')));
   await go(p, 'log');
@@ -119,10 +119,10 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
     const bad = [];
     for (const a of ['count', 'lots', 'check', 'pace', 'log', 'down', 'stock', 'notes', 'equip', 'reject', 'trends', 'setup', 'settings']) {
       await go(p, a);
-      const r = await p.evaluate(() => { const d = document.getElementById('dock'), s = document.querySelector('.m-strip'), h = window.innerHeight; const db = d.hidden ? null : d.getBoundingClientRect(); const sb = s && !s.hidden && s.offsetParent ? s.getBoundingClientRect() : null; return { h, dock: db && db.bottom, dockTop: db && db.top, strip: sb && sb.bottom }; });
+      const r = await p.evaluate(() => { const d = document.getElementById('tabs'), s = document.querySelector('.m-strip'), h = window.innerHeight; const db = d.hidden ? null : d.getBoundingClientRect(); const sb = s && !s.hidden && s.offsetParent ? s.getBoundingClientRect() : null; return { h, dock: db && db.bottom, dockTop: db && db.top, strip: sb && sb.bottom }; });
       if (r.dock == null || r.dock > r.h + 0.5 || r.dockTop < 0 || (r.strip != null && r.strip > r.h + 0.5)) bad.push(a + ':' + JSON.stringify(r));
     }
-    ok('dock and status strip fully on screen on every tool at ' + vp.width + 'x' + vp.height, bad.length === 0, bad.join(' '));
+    ok('tab bar and status strip fully on screen on every tool at ' + vp.width + 'x' + vp.height, bad.length === 0, bad.join(' '));
   }
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(out.join('\n'));

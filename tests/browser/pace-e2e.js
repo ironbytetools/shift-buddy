@@ -7,7 +7,7 @@ const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
-  const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.click('#dock-home'); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
+  const go = async (pg, a) => { const sub = { equip: 'check', setup: 'settings' }[a]; const tab = ['home', 'count', 'lots', 'log'].includes(a) ? a : 'tools'; await pg.evaluate(t => document.getElementById('tab-' + t).click(), tab); await pg.waitForTimeout(120); if (tab === 'tools') await pg.click('[data-app=' + (sub || a) + ']'); if (sub) await pg.click('[data-swap=' + a + ']:visible'); await pg.waitForTimeout(150); };
   const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); await skipNext(p);
@@ -22,7 +22,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await p.setInputFiles('#import-file', require('path').resolve(__dirname, '../fixtures/sample-backup-24-shifts.json'));
   await p.waitForSelector('#dlg-confirm[open]'); await p.click('#cf-ok'); await p.waitForTimeout(500);
   await ctx.setOffline(true);
-  ok('launcher has a Pace tile and an Inventory tile for Inventory Management', (await p.locator('#home-main [data-app=pace]').count()) === 1 && (await p.locator('#home-main [data-app=stock]').count()) === 1);
+  ok('Tools has a Pace tile and an Inventory tile for Inventory', (await p.locator('#tool-tools [data-app=pace]').count()) === 1 && (await p.locator('#tool-tools [data-app=stock]').count()) === 1);
   await go(p, 'count');
   const load = async (n, mins) => { for (let i = 0; i < n; i++) { await p.clock.fastForward(mins * 60000); await p.tap('#add5'); } await p.waitForTimeout(150); };
   await p.tap('#add1'); await p.tap('#undo');
@@ -47,7 +47,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p, 'home');
   ok('Home shows this shift\'s trailer bars', await p.isVisible('#home-bars') && (await p.locator('#home-bars .m-hbar').count()) === 2);
   await go(p, 'stock');
-  ok('Inventory Management holds the materials list', (await p.textContent('#tool-title')) === 'Inventory Management' && await p.isVisible('#mat-card') && await p.isVisible('#mat-starter'));
+  ok('Inventory holds the materials list', (await p.textContent('#tool-title')) === 'Inventory' && await p.isVisible('#mat-card') && await p.isVisible('#mat-starter'));
   ok('Setup no longer has materials', (await p.locator('#cp-setup #mat-card').count()) === 0);
   await p.click('#mat-starter'); await p.waitForTimeout(300);
   await p.click('#matlist [data-mat]:has-text("Stretch wrap")'); await p.fill('#mt-min', '6'); await p.click('#mt-save'); await p.waitForTimeout(300);
@@ -57,7 +57,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   for (let i = 0; i < ins.length; i++) await ins[i].fill('40');
   for (const el of await p.$$('#inv-list .m-inv:has-text("Stretch wrap") input')) await el.fill('1');
   await p.click('#inv-save'); await p.waitForTimeout(300); await p.click('#inv-next'); await p.waitForTimeout(200);
-  ok('Done returns to Inventory Management', await p.isVisible('#tool-stock'));
+  ok('Done returns to Inventory', await p.isVisible('#tool-stock'));
   const sb = await p.textContent('#stock-body');
   ok('on hand vs minimum bars with a Low badge and minimum line', (await p.locator('#stock-body .m-hbar').count()) === 5 && (await p.locator('#stock-body .badge.warning').count()) === 1 && sb.includes('min 6') && sb.includes('Minimum'), sb.slice(0, 200));
   ok('order suggestion banner', sb.includes('Order 1') && sb.includes('Stretch wrap: 5 rolls'), sb.slice(-160));
@@ -69,7 +69,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p, 'notes'); await p.click('#nt-new'); await p.waitForTimeout(200);
   const snap = await p.textContent('#nt-snap');
   ok('handoff note carries the pace summary and low stock', /Pace: 4\d of 80 goal/.test(snap) && snap.includes('Low stock') && snap.includes('Stretch wrap need 5 rolls'), snap.slice(-260));
-  await p.click('#nt-cancel');
+  await p.click('#dock-back');
   await go(p, 'trends'); await p.click('[data-tr=all]'); await p.waitForTimeout(300);
   const tg = await p.textContent('#tr-goal');
   ok('Trends: pallets per shift vs goal with hit count and goal line', /\d+ of 24 shifts hit 80/.test(tg) && (await p.locator('#tr-goal .m-hbar').count()) === 10 && tg.includes('Goal 80 pallets'), tg.slice(0, 120));
