@@ -4,6 +4,7 @@ const SHOTS = process.env.SHOTS_DIR || '/tmp/shots';
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const out = [];
 const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : '')); };
+const rot = async pg => { await pg.selectOption('#sc-weeks', '2'); for (const i of [0, 1, 2, 10, 11, 12]) for (let n = 0; n < (i < 7 ? 1 : 2); n++) await pg.click('[data-pat="' + i + '"]'); };
 (async () => {
   const skipNext = async pg => { await pg.addLocatorHandler(pg.locator('#dlg-edit[open][data-mode=nexttr]'), async () => { await pg.click('#ov-c'); }); await pg.addLocatorHandler(pg.locator('#dlg-depart[open]'), async () => { await pg.click('#dp-skip'); }); };
   const go = async (pg, a) => { if (await pg.isVisible('#dock-home')) await pg.evaluate(() => document.getElementById('dock-home').click()); if (a !== 'home') await pg.click('[data-app=' + a + ']'); await pg.waitForTimeout(150); };
@@ -21,12 +22,18 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
 
   ok('Schedule and Records tiles on Home', await p.isVisible('[data-app=sched]') && await p.isVisible('[data-app=rec]') && (await p.textContent('#tool-sched-s')) === 'Set up rotation');
   await go(p, 'sched');
-  ok('first open asks for the rotation start date and day', await p.isVisible('#sc-anchor') && (await p.locator('#sc-aday option').count()) === 28 && (await p.textContent('#sc-aday option >> nth=10')).includes('Week 2 Thu · Night'));
+  ok('first open is a blank 4-week rotation: every day off', (await p.locator('[data-pat]').count()) === 28 && (await p.locator('.m-pat-d.off').count()) === 28);
+  await p.click('#sc-setup-save'); await p.waitForTimeout(150);
+  ok('a rotation with no shifts is refused', await p.isVisible('#sc-setup') && (await p.textContent('#toasts')).includes('Mark at least one'));
+  await rot(p);
+  const cell = await p.locator('[data-pat="10"]').boundingBox();
+  ok('rotation days are tap-sized and fit the screen', cell.height >= 44 && cell.width >= 40 && (await p.evaluate(() => document.getElementById('tool-sched').scrollWidth <= innerWidth)), JSON.stringify(cell));
+  ok('first open asks for the rotation start date and day', await p.isVisible('#sc-anchor') && (await p.locator('#sc-aday option').count()) === 14 && (await p.textContent('#sc-aday option >> nth=10')).includes('Week 2 Thu · Night'));
   await p.screenshot({ path: SHOTS + '/s1-setup.png' });
-  await p.fill('#sc-anchor', '2026-12-07'); await p.selectOption('#sc-aday', '0'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
+  await p.fill('#sc-ds', '07:00'); await p.fill('#sc-ns', '19:00'); await p.fill('#sc-anchor', '2026-12-07'); await p.selectOption('#sc-aday', '0'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
   ok('next shift: on shift now, Thursday night 7 PM to 7 AM', (await p.textContent('#sc-next')).includes('On shift now') && (await p.textContent('#sc-next')).includes('Night 7:00 PM – 7:00 AM'), await p.textContent('#sc-next'));
-  ok('week of Dec 14: Mon-Wed off, Thu-Sun night', (await p.locator('#sc-week [data-scd]').count()) === 7 && (await p.textContent(row('2026-12-14'))).includes('Off') && (await p.textContent(row('2026-12-17'))).includes('Night') && (await p.textContent(row('2026-12-20'))).includes('Night'));
-  ok('hours this week: 48 scheduled regular', (await p.textContent('#sc-hours-w')).includes('48 h'));
+  ok('week of Dec 14: Mon-Wed off, Thu-Sat night', (await p.locator('#sc-week [data-scd]').count()) === 7 && (await p.textContent(row('2026-12-14'))).includes('Off') && (await p.textContent(row('2026-12-17'))).includes('Night') && (await p.textContent(row('2026-12-20'))).includes('Off'));
+  ok('hours this week: 36 scheduled regular', (await p.textContent('#sc-hours-w')).includes('36 h'));
   await p.screenshot({ path: SHOTS + '/s2-week.png' });
 
   await p.click(row('2026-12-15')); await p.waitForTimeout(200);
@@ -71,9 +78,9 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   await go(p, 'sched');
   ok('offline reload keeps the rotation and edits', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-16'))).includes('Night'));
   await p.click('#sc-settings'); await p.waitForTimeout(200);
-  ok('rotation settings reopen with saved values', (await p.inputValue('#sc-anchor')) === '2026-12-07' && (await p.inputValue('#sc-aday')) === '0');
+  ok('rotation settings reopen with saved values', (await p.inputValue('#sc-anchor')) === '2026-12-07' && (await p.inputValue('#sc-aday')) === '0' && (await p.locator('.m-pat-d.night').count()) === 3 && (await p.locator('.m-pat-d.day').count()) === 3);
   await p.selectOption('#sc-aday', '7'); await p.click('#sc-setup-save'); await p.waitForTimeout(300);
-  ok('changing the rotation day keeps edited days', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-18'))).includes('Day') && !(await p.textContent(row('2026-12-18'))).includes('Night'));
+  ok('changing the rotation day keeps edited days', (await p.textContent(row('2026-12-15'))).includes('OT Day') && (await p.textContent(row('2026-12-14'))).includes('Day') && !(await p.textContent(row('2026-12-18'))).includes('Night'));
   for (const a of ['sched', 'rec']) {
     await go(p, a);
     const r = await p.evaluate(() => { const d = document.getElementById('dock').getBoundingClientRect(); return d.bottom <= window.innerHeight + 0.5 && d.top > 0; });

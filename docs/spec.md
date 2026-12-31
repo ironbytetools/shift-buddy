@@ -44,7 +44,7 @@ Home is a launcher: date, shift status, Start or Continue shift, and tile groups
 Home is the first tab: weekday and date, a status card (shift in progress with totals, or the last saved shift), a big Start shift or Continue shift button, and tiles for Shift log (this shift) and Previous shift (newest saved shift, opened expanded). Start shift opens Shift Tools: Lot and trailer tracker, Take inventory (v0.12), Trailer projections (v0.14). The app opens on Home when no shift is running, on the counter mid-shift, and on Notes when a handoff note is unread.
 
 ## v0.17 changes
-- Weight chart: PJ.DEFAULT_CHART {bags 30, lbs 1653.75} from Brad's chart, built in at his request (owner decision 2026-12-18, overrides the public-repo caution for this chart). meta.weightChart is now only an override, set or cleared in Settings.
+- Weight chart: was built in from v0.17 to v0.33. Since v0.34 it is a phone setting only (see below).
 - Next trailer prompt: after M.add or Done trailer finishes a trailer and L.nextTrailer was not set, dialog mode "nexttr" asks for the next # (prefilled +1; Skip keeps it). If the lot also ran out, "needlot" is asked first, then "nexttr".
 - meta.backupReminders (default on): off hides the backup banner and the strip's backup item.
 - The app bar no longer shows the version; Settings > About does. The Update button and banner show only on the launcher and in Settings.
@@ -106,3 +106,9 @@ Bills on Count are the Projections bill cards (bolCard), one per lot, each with 
 - The phone sends its shift after every count, on unlock and when Wi-Fi returns, while the app is open. iOS stops it while locked.
 - One way, phone to laptop. The laptop never changes phone data.
 - The one-time QR link still works without the server.
+
+## Phone-only work settings (v0.34)
+- The weight chart (meta.weightChart: bags, lbs per pallet) and the rotation (meta.schedule.pattern: one letter per day, D, N or O, 1 to 8 whole weeks) are typed on the phone. The app ships neither.
+- No weight chart: bills and projections still work, bags and weight show a dash, and a banner links to the form in Settings.
+- No pattern: Schedule asks for it. Settings saved before v0.34 keep their start date, times and edited days; Home shows a banner because auto start and end wait for the pattern.
+- Both are in backups. Import fills in what is missing and never replaces a saved chart or rotation. A setup file is a backup file with only `meta` in it; its schedule may hold just `pattern`.

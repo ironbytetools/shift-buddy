@@ -6,7 +6,7 @@
 
 **Status:** In development, live at https://ironbytetools.github.io/shift-buddy/
 
-**Current version:** v0.33
+**Current version:** v0.34
 
 **Platform / stack:** iPhone PWA: plain HTML, CSS and JS, IndexedDB, service worker, Gridiron 1.0.1, GitHub Pages
 
@@ -51,6 +51,7 @@ App Name/
 - Each version folder holds the shippable output plus a short `CHANGES.md`.
 - Never edit a build after it is made. Fixes go into `src/` and become the next version.
 - The newest version is also recorded in the header of this README.
+- The public repo leaves out builds v0.17 to v0.33. The project folder keeps every build.
 
 ### tests/
 - Test files mirror the structure of `src/`.
@@ -138,9 +139,11 @@ Rules:
 | v0.31 | 2026-12-29 | Wallboard dock map and 3-screen cycle, dock layout editor, door # on the phone, Update button on the wallboard |
 | v0.32 | 2026-12-29 | Laptop page keeps the Mac screen on, with a switch and status in Wallboard setup |
 | v0.33 | 2026-12-30 | Laptop server: the phone syncs by itself on every count and on unlock, QR link kept as fallback |
+| v0.34 | 2026-12-30 | Weight chart and rotation are phone settings, no longer in the code |
 
 ## Open items
 
+- [ ] After updating to v0.34, enter the weight chart (Settings) and rotation (Schedule) once on the iPhone
 - [ ] Review the Gridiron phone proposal in docs/gridiron-proposal-mobile.md
 - [ ] Run one shift in airplane mode on the iPhone
 - [ ] Set up the Shortcuts shift-start alert (Schedule, Shift-start alert on iPhone) and confirm Shift Buddy shows in Open App

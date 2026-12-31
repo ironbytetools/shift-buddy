@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const S = require('../src/js/schedule.js');
 
-const cfg = S.norm({ anchor: '2026-12-07', anchorDay: 0 });
+const PATTERN = 'DDDOOOOOOONNNO';
+const cfg = S.norm({ pattern: PATTERN, anchor: '2026-12-07', anchorDay: 0, dayStart: '07:00', nightStart: '19:00', hours: 12 });
 const at = (k, h) => S.parse(k).getTime() + h * 3600000;
 const H = 3600000;
 

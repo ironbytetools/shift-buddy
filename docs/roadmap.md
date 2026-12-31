@@ -26,6 +26,7 @@
 - v0.23 (2026-12-18): Shift Schedule, Records, app-icon Home, Setup Shift panel removed.
 - v0.24 (2026-12-20): shifts start and end from the schedule, iPhone Shortcuts shift-start alert, ?start=1 link.
 - v0.25 (2026-12-20): already-loaded trailer entered on the 2 x 10 pallet map (fill to here, one pallet, lot per position).
+- v0.34 (2026-12-30): weight chart and rotation are phone settings, no longer in the code.
 - v0.33 (2026-12-30): laptop server on the Mac with automatic phone sync over HTTPS, one-time certificate and code, QR link kept as fallback.
 - v0.32 (2026-12-29): laptop page keeps the Mac screen on.
 - v0.31 (2026-12-29): wallboard dock map, 3-screen cycle, trends and inventory screen, dock layout editor and file, dock door on the phone, Update button on the wallboard.
@@ -36,7 +37,7 @@
 - v0.26 (2026-12-20): Laptop link (WebRTC over Wi-Fi or hotspot, QR pairing), laptop dashboard with every panel chosen from the phone, detailed Trailers and Next trailers panels, wallboard, laptop alerts, snapshot file.
 
 ## Next (picked 2026-12-18)
-- Dropped 2026-12-18: trailer inspection, seal numbers, multi-line (Brad does not inspect or record seals and loads from one line).
+- Dropped 2026-12-18: trailer inspection, seal numbers, multi-line.
 
 ## Brad's ideas (2026-12-20), not picked yet
 - **Simplify inventory:** ideas to be proposed as a pick list.
@@ -57,7 +58,7 @@
 
 ## From Brad's notes (2026-12-17)
 - **Home / Start screen and Shift Tools menu:** date, Start, Shift log, Previous shift; tools grid (Lot/Trailer tracker, Take inventory, Trailer projections).
-- **Trailer projections:** v0.14 projects the open trailer. **Done in v0.16:** project the next 6 trailers (crew averages 4 a shift) from the lot list: 20 pallets per trailer, lots load in list order and spill into the next trailer, with bills of lading per lot per trailer from the weight chart.
+- **Trailer projections:** v0.14 projects the open trailer. **Done in v0.16:** project the next 6 trailers from the lot list: 20 pallets per trailer, lots load in list order and spill into the next trailer, with bills of lading per lot per trailer from the weight chart.
 - **Start-of-shift module:** done in v0.12. Possible next: inventory history view, end-of-shift count. Was: inventory counts (warehouse and in machine), suggested orders against minimums (skippable), check trailers for pallets already loaded (lot numbers and quantity). Brad wants to discuss before building.
 
 - **Shift manager app:** tabled 2026-12-17. Pushing settings from a manager app would need a server or a shared file; revisit later.

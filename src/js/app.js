@@ -447,6 +447,7 @@
     if (swState === "waiting" && (tool === "settings" || (tool === "home" && homePage === "main"))) h += banner("info", "i-arrows-clockwise", "Update ready" + (waitingVer ? ": v" + waitingVer : ""), "Your data stays on this phone. The update applies when you tap Update.", '<button class="btn btn-primary" id="apply-update">Update</button>');
     var as = autoState();
     if (as && as.act === "start" && ((tool === "home" && homePage === "main") || tool === "notes")) h += banner("info", "i-calendar-blank", SC.TYPES[as.win.type] + " shift " + clock(as.win.start) + " – " + clock(as.win.end), as.win.start > now() ? "Starts in " + fmtMin(as.win.start - now()) + "." : "Started at " + clock(as.win.start) + ". No shift running.", '<button class="btn btn-primary" id="auto-go">Start shift setup</button>');
+    if (tool === "home" && homePage === "main" && !schedCfg() && SC.partial(meta.schedule)) h += banner("warning", "i-calendar-blank", "Enter your rotation", "It now lives only on this phone. Auto start and end are off until you add it.", '<button class="btn btn-primary" id="rot-go">Set up</button>');
     if (remindOn() && backupDue() && tool !== "settings" && !quiet) h += banner("warning", "i-warning", "Back up your shifts", meta.lastBackupAt ? "Last backup " + Math.floor(daysSince(meta.lastBackupAt)) + " days ago." : "No backup yet. One file keeps everything.", '<button class="btn" id="go-backup">Back up</button>');
     $("banners").innerHTML = h;
     $("strip").hidden = quiet && !saveFailed;
@@ -506,7 +507,7 @@
     if (a === "inv") { goHome("main"); openInv(); return; }
     if (a === "pace") { setTool("pace"); $("tool-pace").scrollTop = 0; return; }
     if (a === "stock") { setTool("stock"); $("tool-stock").scrollTop = 0; return; }
-    if (a === "sched") { scWeek = null; scSetup = false; }
+    if (a === "sched") { scWeek = null; scSetup = false; scPat = null; }
     if (a === "down" || a === "equip" || a === "reject" || a === "sched" || a === "rec" || a === "link") { setTool(a); $("tool-" + a).scrollTop = 0; return; }
     if (a === "proj") { pjOpen = "f0"; goHome("proj"); return; }
     if (a === "prev") { var last = sortedShifts(false)[0]; if (!last) return; openShift = last.id; logMode = "past"; setPane("log"); setTool("counter"); return; }
@@ -835,9 +836,9 @@
     x.stock = li ? { at: li.at, order: MAT.suggest(li.counts).order.map(function (o) { return { name: o.name, short: o.short, unit: o.unit || "" }; }), items: li.counts.filter(function (c) { return MAT.total(c) != null; }).map(function (c) { return { name: c.name, unit: c.unit || "", have: MAT.total(c), min: c.min }; }) } : null;
     var ld = shifts.filter(function (sh) { return !sh.archivedAt && sh.status !== "discarded"; }).sort(function (a, b) { return b.startedAt - a.startedAt; }).slice(0, 20).map(TR.shiftStats).filter(function (q) { return q.fullCount; }), ln = ld.reduce(function (a, q) { return a + q.fullCount; }, 0);
     x.load = ln ? { avg: Math.round(ld.reduce(function (a, q) { return a + q.avgFullMs * q.fullCount; }, 0) / ln), trailers: ln, shifts: ld.length } : null;
-    var ch = PJ.normChart(meta.weightChart) || PJ.DEFAULT_CHART;
+    var ch = weightChart();
     x.next = PJ.forecast(L, 3, t).map(function (f) { return { n: f.trailer, loaded: f.loaded, current: f.current, segs: f.segs.map(function (g) { return { lot: PJ.isUnknown(g.lot) ? "" : String(g.lot), from: g.from != null ? g.from : null, n: g.n }; }) }; });
-    x.chart = { bags: ch.bags, lbs: ch.lbs };
+    x.chart = ch ? { bags: ch.bags, lbs: ch.lbs } : null;
     var rc = RC.compute(shifts, goal);
     x.rec = { best: rc.best ? rc.best.value : null, fastest: rc.fastest ? rc.fastest.value : null, streak: rc.streak };
     var scc = schedCfg(), nx = scc ? SC.next(scc, SC.overrides(logs), t) : null;
@@ -915,8 +916,19 @@
     if (homePage === "proj") renderProj();
   }
 
-  function weightChart() { return PJ.normChart(meta.weightChart) || PJ.DEFAULT_CHART; }
-  function chartOverride() { return !!PJ.normChart(meta.weightChart); }
+  function weightChart() { return PJ.normChart(meta.weightChart); }
+
+  function chartHint() {
+    return weightChart() ? "" : '<div class="banner info m-chart-hint" role="note">' + icon("i-info") + '<div class="b-body"><div class="b-title">No weight chart on this phone</div><div class="b-msg">Bags and weight show once you enter bags and pounds per pallet.</div></div><div class="b-act"><button class="btn" type="button" data-chart-go>Enter weights</button></div></div>';
+  }
+
+  function goChart() {
+    if ($("dlg-quick").open) $("dlg-quick").close();
+    setTool("settings");
+    chartEdit = true; renderSetChart();
+    $("set-chart").scrollIntoView();
+    $("pj-bags").focus();
+  }
 
   function bolCard(b, key) {
     return '<div class="card m-bol"><div class="m-card-head"><h3 class="form-title">Bill of lading · ' + (b.unknown ? esc(PJ.lotName(b)) : "Lot " + esc(b.lot)) + '</h3><button class="btn" type="button" data-bol="' + esc(key) + '">' + icon("i-copy") + "Copy</button></div>" +
@@ -947,7 +959,7 @@
   }
 
   function quickBol(p) {
-    return quickState(p) + quickLots(p) + p.bills.map(function (b, i) { return bolCard(b, "q" + i); }).join("");
+    return quickState(p) + quickLots(p) + chartHint() + p.bills.map(function (b, i) { return bolCard(b, "q" + i); }).join("");
   }
 
   function quickPlan(p) {
@@ -974,13 +986,13 @@
   var chartEdit = false, chartCheck = false;
   function renderSetChart() {
     var c = weightChart(), ch = '<h2 class="form-title">Weight chart</h2>';
-    if (chartEdit) {
-      ch += '<p class="field-help">Override the built-in pallet weight chart. Kept on this phone and in backups.</p><div class="m-form-grid">' +
-        '<div class="field-group"><label class="field-label" for="pj-bags">Bags per pallet</label><input class="input m-input" id="pj-bags" type="number" inputmode="numeric" min="1" value="' + c.bags + '"></div>' +
-        '<div class="field-group"><label class="field-label" for="pj-lbs">Pounds per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + c.lbs + '"></div></div>' +
-        '<div class="form-actions"><button class="btn m-action" id="pj-cancel">Cancel</button><button class="btn btn-primary m-action" id="pj-save">Save chart</button></div>';
+    if (chartEdit || !c) {
+      ch += '<p class="field-help">Used for bags and weight on bills of lading. Kept on this phone and in backups.</p><div class="m-form-grid">' +
+        '<div class="field-group"><label class="field-label" for="pj-bags">Bags per pallet</label><input class="input m-input" id="pj-bags" type="number" inputmode="numeric" min="1" value="' + (c ? c.bags : "") + '"></div>' +
+        '<div class="field-group"><label class="field-label" for="pj-lbs">Pounds per pallet</label><input class="input m-input" id="pj-lbs" type="number" inputmode="decimal" min="1" step="any" value="' + (c ? c.lbs : "") + '"></div></div>' +
+        '<div class="form-actions">' + (c ? '<button class="btn m-action" id="pj-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action" id="pj-save">Save chart</button></div>';
     } else {
-      ch += '<dl class="kv m-kvp"><dt>Bags per pallet</dt><dd class="m-mono">' + c.bags + '</dd><dt>Lbs per pallet</dt><dd class="m-mono">' + c.lbs + '</dd><dt>20 pallets</dt><dd class="m-mono">' + PJ.fmtLbs(PJ.weight(20, c)) + "</dd><dt>Source</dt><dd>" + (chartOverride() ? "Your override" : "Built in (your chart)") + '</dd></dl><div class="m-btnrow"><button class="btn m-action" id="pj-edit">Override</button><button class="btn m-action" id="pj-check" aria-expanded="' + chartCheck + '">' + icon(chartCheck ? "i-caret-up" : "i-caret-down") + "Check 1 to " + L.tsz + "</button></div>" + (chartOverride() ? '<button class="btn m-wide" id="pj-reset">Use the built-in chart</button>' : "");
+      ch += '<dl class="kv m-kvp"><dt>Bags per pallet</dt><dd class="m-mono">' + c.bags + '</dd><dt>Lbs per pallet</dt><dd class="m-mono">' + c.lbs + '</dd><dt>20 pallets</dt><dd class="m-mono">' + PJ.fmtLbs(PJ.weight(20, c)) + '</dd></dl><div class="m-btnrow"><button class="btn m-action" id="pj-edit">Change</button><button class="btn m-action" id="pj-check" aria-expanded="' + chartCheck + '">' + icon(chartCheck ? "i-caret-up" : "i-caret-down") + "Check 1 to " + L.tsz + "</button></div>";
       if (chartCheck) ch += '<div class="m-table"><div class="m-table-head m-pjrow-cols"><span>Pallets</span><span class="r">Bags</span><span class="r">Weight (lbs)</span></div>' + PJ.table(c, L.tsz).map(function (r) { return '<div class="m-trow m-pjrow-cols"><span class="m-mono">' + r.pallets + '</span><span class="m-c-num">' + r.bags + '</span><span class="m-c-num">' + r.lbs.toLocaleString("en-US") + "</span></div>"; }).join("") + "</div>";
     }
     $("set-chart").innerHTML = ch;
@@ -992,7 +1004,7 @@
     var b = "", today = M.ymd(now());
     var fc = PJ.forecast(L, PJ.AHEAD, now()), anyUnk = false;
     b += '<h3 class="form-title m-pj-h">Next ' + fc.length + " trailers</h3>";
-    b += '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Setup); " + c.bags + " bags and " + c.lbs.toLocaleString("en-US") + " lbs per pallet from your weight chart. Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
+    b += chartHint() + '<p class="field-help">' + L.lsz + " pallets per lot, " + L.tsz + " per trailer (Setup)" + (c ? "; " + c.bags + " bags and " + c.lbs.toLocaleString("en-US") + " lbs per pallet from your weight chart" : "") + ". Lots fill in list order and spill into the next trailer. Tap a trailer for its bills of lading.</p>";
     b += '<div class="m-table" id="pj-fc">';
     fc.forEach(function (f, k) {
       var ls = PJ.bols(f.segs, f.trailer, today, c), open = pjOpen === "f" + k;
@@ -1350,7 +1362,7 @@
     var iplan = X.planMerge(inventories, inc.inventories || [], t);
     var lplan = X.planMerge(logs, inc.logs || [], t);
     var inChart = !PJ.normChart(meta.weightChart) && inc.meta ? PJ.normChart(inc.meta.weightChart) : null;
-    var inSched = !SC.norm(meta.schedule) && inc.meta ? SC.norm(inc.meta.schedule) : null;
+    var inSched = inc.meta ? SC.adopt(meta.schedule, inc.meta.schedule) : null;
     var haveNames = materials.filter(function (m) { return !m.archivedAt; }).map(function (m) { return m.name.toLowerCase(); });
     mplan.add = mplan.add.filter(function (m) { return m.archivedAt || haveNames.indexOf(m.name.toLowerCase()) < 0; });
     var body = "<p>From <strong>" + esc(sourceName) + "</strong> (" + (inc.kind === "hub" ? "Shift Buddy backup" : "prototype data") + ")</p><ul class='m-ul'>" +
@@ -1577,7 +1589,7 @@
     });
   }
 
-  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scSetup = false, scEdit = null, scGuide = false;
+  var SC = window.WSHSchedule, RC = window.WSHRecords, scWeek = null, scSetup = false, scPat = null, scEdit = null, scGuide = false;
   function fmtH(x) { return (Math.round(x * 10) / 10) + " h"; }
   function schedCfg() { return SC.norm(meta.schedule); }
   function workedList() {
@@ -1595,14 +1607,41 @@
     return (n.now ? "" : dayLabel(n.start) + " · ") + SC.TYPES[n.plan.type] + " " + clock(n.start) + " – " + clock(n.end);
   }
 
+  function patGrid() {
+    var h = "";
+    for (var w = 0; w * 7 < scPat.length; w++) {
+      h += '<div class="m-pat" role="group" aria-label="Week ' + (w + 1) + '"><b>Week ' + (w + 1) + "</b>";
+      for (var d = 0; d < 7; d++) {
+        var i = w * 7 + d, t = SC.letterType(scPat[i]);
+        h += '<button class="btn m-pat-d ' + t + '" type="button" data-pat="' + i + '" aria-label="' + SC.rotLabel(i, scPat) + '"><small>' + SC.dayName(i).slice(-3) + "</small>" + SC.TYPES[t] + "</button>";
+      }
+      h += "</div>";
+    }
+    return h;
+  }
+  function adayOptions(sel) {
+    var h = "";
+    for (var i = 0; i < scPat.length; i++) h += '<option value="' + i + '"' + (i === sel ? " selected" : "") + ">" + (i + 1) + ". " + SC.rotLabel(i, scPat) + "</option>";
+    return h;
+  }
+  function setPat(p) {
+    var sel = +$("sc-aday").value;
+    scPat = p;
+    $("sc-pat").innerHTML = patGrid();
+    $("sc-aday").innerHTML = adayOptions(sel < p.length ? sel : 0);
+  }
+
   function renderSched() {
     var cfg = schedCfg(), h = "", t = now(), today = SC.keyOf(t);
     if (!cfg || scSetup) {
-      var c = cfg || { anchor: today, anchorDay: 0, dayStart: SC.DEF.dayStart, nightStart: SC.DEF.nightStart };
-      h += '<div class="card m-form" id="sc-setup"><h2 class="form-title">' + (cfg ? "Rotation settings" : "Set up your rotation") + '</h2><p class="field-help">The 12-hour rotation repeats every 4 weeks. Pick a date and which day of the rotation it is; the app fills in the rest.</p>';
+      var c = cfg || SC.partial(meta.schedule) || { anchor: today, anchorDay: 0, dayStart: SC.DEF.dayStart, nightStart: SC.DEF.nightStart };
+      if (!scPat) scPat = cfg ? cfg.pattern : new Array(29).join("O");
+      h += '<div class="card m-form" id="sc-setup"><h2 class="form-title">' + (cfg ? "Rotation settings" : "Set up your rotation") + '</h2><p class="field-help">Tap each day to switch it between Off, Day and Night. The rotation repeats after the last week. Kept on this phone and in backups.</p>';
+      h += '<div class="field-group"><label class="field-label" for="sc-weeks">Weeks in the rotation</label><select class="select" id="sc-weeks">';
+      for (var w = 1; w <= SC.MAX_WEEKS; w++) h += '<option value="' + w + '"' + (w * 7 === scPat.length ? " selected" : "") + ">" + w + "</option>";
+      h += '</select></div><div id="sc-pat">' + patGrid() + "</div>";
       h += '<div class="field-group"><label class="field-label" for="sc-anchor">Rotation start date</label><input class="input" type="date" id="sc-anchor" value="' + esc(c.anchor) + '"></div>';
-      h += '<div class="field-group"><label class="field-label" for="sc-aday">That date is rotation day</label><select class="select" id="sc-aday">';
-      for (var i = 0; i < 28; i++) h += '<option value="' + i + '"' + (i === c.anchorDay ? " selected" : "") + ">" + (i + 1) + ". " + SC.rotLabel(i) + "</option>";
+      h += '<div class="field-group"><label class="field-label" for="sc-aday">That date is rotation day</label><select class="select" id="sc-aday">' + adayOptions(c.anchorDay);
       h += "</select></div>";
       h += '<div class="m-form-2"><div class="field-group"><label class="field-label" for="sc-ds">Day shift starts</label><input class="input" type="time" id="sc-ds" value="' + esc(c.dayStart) + '"></div><div class="field-group"><label class="field-label" for="sc-ns">Night shift starts</label><input class="input" type="time" id="sc-ns" value="' + esc(c.nightStart) + '"></div></div>';
       h += '<div class="m-btnrow">' + (cfg ? '<button class="btn m-action" id="sc-setup-cancel">Cancel</button>' : "") + '<button class="btn btn-primary m-action grow" id="sc-setup-save">' + icon("i-floppy-disk") + "Save rotation</button></div>";
@@ -1629,7 +1668,7 @@
     }
     h += hoursCard("sc-hours-w", "Hours this week", wk);
     var ps = SC.periodStart(cfg, ws);
-    h += hoursCard("sc-hours-p", "Hours this rotation (" + new Date(SC.parse(ps)).toLocaleDateString([], { month: "short", day: "numeric" }) + " – " + new Date(SC.parse(SC.add(ps, 27))).toLocaleDateString([], { month: "short", day: "numeric" }) + ")", SC.summary(cfg, ovr, workedList(), ps, 28));
+    h += hoursCard("sc-hours-p", "Hours this rotation (" + new Date(SC.parse(ps)).toLocaleDateString([], { month: "short", day: "numeric" }) + " – " + new Date(SC.parse(SC.add(ps, cfg.pattern.length - 1))).toLocaleDateString([], { month: "short", day: "numeric" }) + ")", SC.summary(cfg, ovr, workedList(), ps, cfg.pattern.length));
     h += '<p class="field-help">Worked hours come from your shift start and end. Hours on an OT or off day count as OT.</p>';
     if (!scSetup) h += '<button class="btn m-wide" id="sc-settings">' + icon("i-gear") + "Rotation settings</button>";
     $("sched-body").innerHTML = h;
@@ -1704,16 +1743,29 @@
   }
 
   function bindSched() {
+    $("sched-body").addEventListener("change", function (e) {
+      if (e.target.id !== "sc-weeks") return;
+      var n = +e.target.value * 7;
+      setPat((scPat + new Array(n + 1).join("O")).slice(0, n));
+    });
     $("sched-body").addEventListener("click", function (e) {
       if (e.target.closest("#sc-setup-save")) {
         var a = $("sc-anchor").value;
         if (!SC.valid(a)) { toast("Pick the rotation start date", "warning"); return; }
-        var c = { anchor: a, anchorDay: +$("sc-aday").value, dayStart: $("sc-ds").value || SC.DEF.dayStart, nightStart: $("sc-ns").value || SC.DEF.nightStart, hours: 12 };
-        meta.schedule = c; scSetup = false;
+        if (!SC.validPattern(scPat)) { toast("Mark at least one day or night shift", "warning"); return; }
+        var c = { pattern: scPat, anchor: a, anchorDay: +$("sc-aday").value, dayStart: $("sc-ds").value || SC.DEF.dayStart, nightStart: $("sc-ns").value || SC.DEF.nightStart, hours: 12 };
+        meta.schedule = c; scSetup = false; scPat = null;
         enqueue(function () { return db.setMeta("schedule", c); }).then(function () { if (!saveFailed) toast("Rotation saved", "success"); render(); });
         return;
       }
-      if (e.target.closest("#sc-setup-cancel")) { scSetup = false; renderSched(); return; }
+      var pd = e.target.closest("[data-pat]");
+      if (pd) {
+        var pi = +pd.dataset.pat;
+        setPat(scPat.slice(0, pi) + { O: "D", D: "N", N: "O" }[scPat[pi]] + scPat.slice(pi + 1));
+        document.querySelector('[data-pat="' + pi + '"]').focus();
+        return;
+      }
+      if (e.target.closest("#sc-setup-cancel")) { scSetup = false; scPat = null; renderSched(); return; }
       if (e.target.closest("#sc-settings")) { scSetup = true; renderSched(); $("tool-sched").scrollTop = 0; return; }
       if (e.target.closest("#sc-prev")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), -7); renderSched(); return; }
       if (e.target.closest("#sc-next-w")) { scWeek = SC.add(scWeek || SC.weekStart(SC.keyOf(now())), 7); renderSched(); return; }
@@ -1925,10 +1977,10 @@
       if (t.closest("#pj-save")) {
         c = PJ.normChart({ bags: $("pj-bags").value, lbs: $("pj-lbs").value });
         if (!c) { toast("Enter bags per pallet and pounds per pallet", "warning"); return; }
-      } else if (!t.closest("#pj-reset")) return;
+      } else return;
       enqueue(function () { return db.setMeta("weightChart", c); }).then(function () {
         if (saveFailed) { toast("Could not save the chart", "danger"); return; }
-        meta.weightChart = c; chartEdit = false; renderSetChart(); toast(c ? "Weight chart override saved" : "Using the built-in chart", "success");
+        meta.weightChart = c; chartEdit = false; renderSetChart(); toast("Weight chart saved", "success");
       });
     });
     $("home-proj").addEventListener("click", function (e) {
@@ -2116,10 +2168,12 @@
     $("persist-btn").onclick = function () {
       requestPersist(true).then(function (g) { toast(g ? "The phone will keep this data" : "The phone declined. Installing to the home screen usually fixes this.", g ? "success" : "warning"); refreshStorage(); });
     };
+    document.addEventListener("click", function (e) { if (e.target.closest("[data-chart-go]")) goChart(); });
     $("banners").addEventListener("click", function (e) {
       if (e.target.closest("#go-backup")) setTool("settings");
       if (e.target.closest("#apply-update")) applyUpdate();
       if (e.target.closest("#auto-go")) startSetup();
+      if (e.target.closest("#rot-go")) openApp("sched");
     });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { render(); autoCheck("show"); } });
   }

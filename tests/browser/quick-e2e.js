@@ -30,13 +30,17 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
     ok(`Count fits ${w}x${h}: buttons on top, no scroll, +1 label not clipped`, f.over <= 1 && f.add >= min && f.label && f.top && f.hit >= 44, JSON.stringify(f));
   }
   await p.setViewportSize({ width: 375, height: 667 });
+  await p.tap('[data-tq=bol]'); await p.waitForSelector('#dlg-quick[open]');
+  ok('BOL without a weight chart shows a dash and asks for it', (await p.textContent('#tq-b')).includes('No weight chart on this phone') && (await p.textContent('#tq-b')).includes('Total weight–'));
+  await p.tap('#tq-b [data-chart-go]'); await p.fill('#pj-bags', '40'); await p.fill('#pj-lbs', '2000'); await p.tap('#pj-save'); await p.waitForTimeout(250);
+  await p.click('#dock-count'); await p.waitForTimeout(150);
   const before = await p.evaluate(() => JSON.stringify(WSHApp.state()));
   const open = async k => { await p.tap(`[data-tq=${k}]`); await p.waitForSelector('#dlg-quick[open]'); };
   const close = async () => { await p.tap('#tq-x'); await p.waitForSelector('#dlg-quick', { state: 'hidden' }); };
   await open('bol');
   const bills = sel => p.$$eval(sel + ' .m-bol', e => e.map(x => x.innerHTML.replace(/data-bol="[^"]*"/, '')));
   const quick = await bills('#dlg-quick');
-  ok('BOL shows one bill per lot with lot, trailer, pallets, bags and weight', quick.length === 2 && ['1001', '#21–32', '360', '19,845 lbs'].every(x => quick[0].includes(x)) && ['1002', '#1–8', '240', '13,230 lbs'].every(x => quick[1].includes(x)));
+  ok('BOL shows one bill per lot with lot, trailer, pallets, bags and weight', quick.length === 2 && ['1001', '#21–32', '480', '24,000 lbs'].every(x => quick[0].includes(x)) && ['1002', '#1–8', '320', '16,000 lbs'].every(x => quick[1].includes(x)));
   await p.locator('#dlg-quick [data-bol]').nth(1).tap(); await p.waitForTimeout(150);
   const clip = await p.evaluate(() => navigator.clipboard.readText());
   ok('Copy takes that lot\'s bill and keeps the dialog open', clip.includes('Lot #: 1002') && clip.includes('Trailer #: 2') && await p.isVisible('#dlg-quick'));
@@ -47,7 +51,7 @@ const ok = (name, cond, extra) => { out.push((cond ? 'PASS ' : 'FAIL ') + name +
   ok('next trailer map: 20 planned boxes in the Count style, starts where trailer 2 ends', (await p.locator('.m-qmap i:not(.empty)').count()) === 20 && (await p.locator('.m-qmap .next').count()) === 0 && (await p.textContent('.m-qmap i')) === '9');
   await p.tap('[data-tqt=bol]');
   const nextBills = await bills('#dlg-quick');
-  ok('BOL tab shows the next trailer bill', (await sel()) === 'false' && await p.isHidden('.m-qmap') && nextBills.length === 1 && ['1002', '#9–28', '600', '33,075 lbs'].every(x => nextBills[0].includes(x)));
+  ok('BOL tab shows the next trailer bill', (await sel()) === 'false' && await p.isHidden('.m-qmap') && nextBills.length === 1 && ['1002', '#9–28', '800', '40,000 lbs'].every(x => nextBills[0].includes(x)));
   await p.locator('#dlg-quick [data-bol]').tap(); await p.waitForTimeout(150);
   ok('Copy on the next BOL carries the next trailer number', (await p.evaluate(() => navigator.clipboard.readText())).includes('Trailer #: 3'));
   await p.tap('[data-tqt=map]');
